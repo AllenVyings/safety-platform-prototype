@@ -292,7 +292,7 @@ var MobilePageConfig = (function() {
     if (ctx.portalType === 'gov') {
       roleTag = '监管人员';
     } else {
-      roleTag = '安全管理人员';
+      roleTag = '安全主管';
     }
 
     return {

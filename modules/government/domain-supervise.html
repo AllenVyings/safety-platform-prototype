@@ -8,7 +8,10 @@
   <link rel="stylesheet" href="../../css/framework.css">
   <style>
     /* ========== 分屏视图 ========== */
-    .split-view { display: flex; gap: 20px; flex: 1; min-height: 0; position: relative; }
+    html, body { height: 100%; overflow: hidden; }
+    .module-page.page-container { height: 100%; min-height: 0; padding: var(--page-inset); display: flex; flex-direction: column; overflow: hidden; }
+    .page-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .split-view { display: flex; gap: var(--card-gap); flex: 1; min-height: 0; position: relative; }
     .tree-panel { width: 280px; flex-shrink: 0; background: var(--bg-primary); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); }
     .tree-header { padding: var(--spacing-md); border-bottom: 1px solid var(--border-section); display: flex; justify-content: space-between; align-items: center; background: var(--bg-section); }
     .tree-title { font-size: var(--font-size-md); font-weight: 600; }
@@ -98,11 +101,72 @@
 
 
 
-    /* 任务清单弹窗优化 */
-    .task-list-header { background: linear-gradient(135deg, var(--primary-light, #e6f0ff), var(--info-light, #e6f0ff)); padding: 12px 20px; border-radius: var(--radius-md); margin-bottom: 16px; display: flex; align-items: center; gap: 12px; }
-    .task-list-header .hl-item { font-size: var(--font-size-sm); color: var(--text-secondary); }
-    .task-list-header .hl-item strong { color: var(--text-primary); font-weight: 600; }
-    .task-list-header .hl-divider { color: var(--border); }
+    /* ========== 卡片标题与筛选行（V7.0.258：模块名与字段名分层） ========== */
+    .card-head { padding: 12px 16px; font-size: var(--font-size-md); font-weight: 600; color: var(--text-primary); border-bottom: 1px solid var(--border-section); }
+    .card-filter { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--border-section); }
+    .card-filter select { width: 160px; height: 30px; padding: 0 8px; border: 1px solid var(--border-light); border-radius: var(--radius-md); font-size: var(--font-size-sm); background: var(--bg-primary); color: var(--text-primary); box-sizing: border-box; cursor: pointer; }
+    .card-filter select:focus { outline: none; border-color: var(--primary); box-shadow: var(--shadow-input-focus); }
+
+    /* ========== 任务清单弹窗（V7.0.255 视觉重构） ==========
+       原则：① 表头只出现一次（分组用分隔行，不重复表头）
+             ② 颜色只承担「执行方」一种语义，状态用中性圆点+文字
+             ③ 单层容器，去掉盒中盒与多余灰底 */
+    .tl-summary { display: flex; align-items: center; gap: 0; padding: 0 0 14px; border-bottom: 1px solid var(--border-section); margin-bottom: 12px; }
+    .tl-summary .tl-legend { margin-left: auto; padding-left: 20px; }
+    .tl-stat { display: flex; flex-direction: column; gap: 2px; padding: 0 22px; border-right: 1px solid var(--border-section); align-self: stretch; justify-content: center; }
+    .tl-stat:first-child { padding-left: 0; }
+    .tl-stat:last-child { border-right: none; }
+    .tl-stat-label { font-size: var(--font-size-xs); color: var(--text-tertiary); letter-spacing: .2px; }
+    .tl-stat-value { font-size: var(--font-size-xxl); font-weight: 600; line-height: 1.15; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .tl-stat-value.is-done { color: var(--text-primary); }
+    .tl-stat-value.is-todo { color: var(--danger); }
+    .tl-stat-value.is-zero { color: var(--text-tertiary); }
+
+    .tl-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+    .tl-toolbar-left { display: flex; align-items: center; gap: 8px; }
+    .tl-toolbar-left select { height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--font-size-sm); color: var(--text-primary); background: var(--bg-primary); cursor: pointer; }
+    .tl-toolbar-left select:focus { outline: none; border-color: var(--primary); box-shadow: var(--shadow-input-focus); }
+    .tl-legend { display: flex; align-items: center; gap: 16px; font-size: var(--font-size-sm); color: var(--text-secondary); }
+    .tl-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .tl-legend-item b { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    /* 执行方标记：色点 + 文字，避免大面积色块抢主体 */
+    .tl-exec { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); white-space: nowrap; }
+    .tl-exec::before { content: ''; width: 6px; height: 6px; border-radius: var(--radius-full); flex-shrink: 0; }
+    .tl-exec.gov { color: var(--primary); }
+    .tl-exec.gov::before { background: var(--primary); }
+    .tl-exec.ent { color: var(--success); }
+    .tl-exec.ent::before { background: var(--success); }
+
+    /* 单表结构：外层只有一个边框容器 */
+    .tl-table-wrap { border: 1px solid var(--border-section); border-radius: var(--radius-lg); overflow: hidden; }
+    .tl-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .tl-table thead th { padding: 9px 14px; text-align: left; font-size: var(--font-size-xs); font-weight: 600; color: var(--text-tertiary); background: var(--bg-primary); border-bottom: 1px solid var(--border); white-space: nowrap; letter-spacing: .2px; }
+    .tl-table thead th.ta-c { text-align: center; }
+    .tl-table tbody td { padding: 11px 14px; font-size: var(--font-size-sm); color: var(--text-primary); border-bottom: 1px solid var(--border-light); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+    .tl-table tbody tr:last-child td { border-bottom: none; }
+    .tl-table tbody tr.tl-row:hover td { background: var(--bg-hover); }
+    .tl-table .tl-name { font-weight: 500; white-space: normal; word-break: break-all; }
+    .tl-table .tl-sub { color: var(--text-secondary); white-space: nowrap; }
+    .tl-table .tl-date { color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tl-table .tl-freq { color: var(--text-secondary); font-size: var(--font-size-xs); white-space: normal; }
+    .tl-table .tl-src { font-size: var(--font-size-xs); color: var(--text-tertiary); }
+
+    /* 分组分隔行：替代「每组一个盒子 + 重复表头」 */
+    .tl-table tbody tr.tl-group td { padding: 7px 14px; background: var(--bg-section-alt); border-bottom: 1px solid var(--border-section); border-top: 1px solid var(--border-section); }
+    .tl-table tbody tr.tl-group:first-child td { border-top: none; }
+    .tl-group-title { font-size: var(--font-size-sm); font-weight: 600; color: var(--text-primary); }
+
+    /* 状态：中性圆点 + 文字，不引入第三套色相 */
+    .tl-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); white-space: nowrap; }
+    .tl-status::before { content: ''; width: 6px; height: 6px; border-radius: var(--radius-full); flex-shrink: 0; }
+    .tl-status.done { color: var(--text-secondary); }
+    .tl-status.done::before { background: var(--success); }
+    .tl-status.todo { color: var(--warning); }
+    .tl-status.todo::before { background: var(--warning); }
+
+    .tl-empty { text-align: center; padding: 44px 20px; color: var(--text-tertiary); font-size: var(--font-size-sm); }
+    .tl-empty svg { display: block; margin: 0 auto 10px; color: var(--border-dark); }
 
     /* ========== 安全码标准样式 ========== */
     .code-cell { display: inline-flex; align-items: center; cursor: help; }
@@ -111,7 +175,7 @@
     .code-cell.yellow .qrcode-icon { color: var(--warning); }
     .code-cell.green .qrcode-icon { color: var(--success); }
 
-    /* ========== 任务配置Tab ========== */
+    /* ========== 监管配置Tab ========== */
     .config-section-title { font-size: var(--font-size-md); font-weight: 600; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid var(--primary); }
     .config-block { background: var(--bg-section); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 20px; }
 
@@ -158,30 +222,129 @@
     .radio-group { display: flex; gap: var(--spacing-md); align-items: center; }
     .radio-group label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: var(--font-size-sm); }
 
-    /* ========== 检查表弹窗 —— 优化排版 ========== */
-    #modal-checklist .modal-body { padding: 16px 20px; }
-    #modal-checklist .modal-title { margin: 0; padding-left: 12px; position: relative; }
-    #modal-checklist .modal-title::before { content: ''; position: absolute; left: 0; top: 2px; width: 4px; height: 16px; background: var(--primary); border-radius: 2px; }
-    #modal-checklist .modal-footer { background: var(--bg-section); gap: var(--spacing-md); padding: 12px 20px; }
-    #modal-checklist .form-section { margin-bottom: 14px; background: var(--bg-section); border-radius: var(--radius-md); padding: 14px 16px; }
-    #modal-checklist .form-section:last-child { margin-bottom: 0; }
-    #modal-checklist .section-title { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 12px; padding-left: 10px; position: relative; }
-    #modal-checklist .section-title::before { content: ''; position: absolute; left: 0; top: 3px; width: 3px; height: 14px; background: var(--primary); border-radius: 2px; }
-    #modal-checklist .section-title .required { margin-left: 4px; }
-    #modal-checklist .form-row { display: flex; gap: var(--spacing-lg); margin-bottom: 10px; }
-    #modal-checklist .form-row:last-child { margin-bottom: 0; }
-    #modal-checklist .form-item { flex: 1; min-width: 0; }
-    #modal-checklist .form-item.full-width { flex: 0 0 100%; }
-    #modal-checklist .form-label { width: 80px; text-align: right; padding-right: 8px; flex-shrink: 0; line-height: 32px; }
-    #modal-checklist .form-label .required { margin-left: 2px; }
-    #modal-checklist .form-hint { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-top: var(--spacing-xs); }
-    #modal-checklist .switch-wrapper { display: flex; align-items: center; gap: var(--spacing-sm); }
-    #modal-checklist .switch { position: relative; flex-shrink: 0; width: 44px; height: 22px; background: var(--border-dark); border-radius: 11px; cursor: pointer; transition: background-color var(--duration-normal); }
-    #modal-checklist .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--bg-primary); border-radius: 50%; transition: transform var(--duration-normal); box-shadow: var(--shadow-sm); }
-    #modal-checklist .switch.active { background: var(--primary); }
-    #modal-checklist .switch.active::after { transform: translateX(22px); }
-    #modal-checklist .switch-label { font-size: var(--font-size-sm); color: var(--text-secondary); }
-    #modal-checklist .cl-obj-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: var(--spacing-sm) var(--spacing-md); }
+    /* ========== 检查表弹窗 —— 优化排版（V7.0.259：两弹窗同规格） ========== */
+    /* ④ 头部/底部固定、中间滚动：dialog 改 flex 纵向，body 独占滚动条 */
+    #modal-checklist .modal-dialog, #modal-ent-checklist .modal-dialog { display: flex; flex-direction: column; overflow: hidden; }
+    #modal-checklist .modal-header, #modal-ent-checklist .modal-header { flex: 0 0 auto; }
+    #modal-checklist .modal-body, #modal-ent-checklist .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 20px; background: var(--bg-section-alt); }
+    #modal-checklist .modal-footer, #modal-ent-checklist .modal-footer { flex: 0 0 auto; box-shadow: 0 -2px 8px rgba(0,0,0,0.04); }
+    #modal-checklist .modal-title, #modal-ent-checklist .modal-title { margin: 0; padding-left: 12px; position: relative; }
+    #modal-checklist .modal-title::before, #modal-ent-checklist .modal-title::before { content: ''; position: absolute; left: 0; top: 2px; width: 4px; height: 16px; background: var(--primary); border-radius: 2px; }
+    #modal-checklist .modal-footer, #modal-ent-checklist .modal-footer { background: var(--bg-section); gap: var(--spacing-md); padding: 12px 20px; }
+    /* V7.0.260 B：白底卡片 + 1px 边框，板块间 20px；内部表格/列表落白底，消除灰底套灰底 */
+    #modal-checklist .form-section, #modal-ent-checklist .form-section {
+      margin-bottom: 20px; background: var(--bg-primary);
+      border: 1px solid var(--border-light); border-radius: var(--radius-lg);
+      padding: 18px 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    #modal-checklist .form-section:last-child, #modal-ent-checklist .form-section:last-child { margin-bottom: 0; }
+    /* ① 区块标题：显式清掉全局 .section-title 的负 margin / 背景 / 2px 蓝下划线 / 圆角，
+       三段（基础信息 / 责任配置 / 检查内容）统一为「4px 蓝竖条 + 15px 半粗」，不再一段有线两段没线 */
+    #modal-checklist .section-title, #modal-ent-checklist .section-title {
+      display: flex; align-items: center; gap: 0;
+      font-size: 15px; font-weight: 600; color: var(--text-primary);
+      margin: 0 0 14px 0; padding: 0 0 0 10px;
+      background: none; border-bottom: none; border-radius: 0; position: relative;
+    }
+    /* 竖条只保留这一层（全局 .section-title::before 被下面这条覆盖，不再叠两层） */
+    #modal-checklist .section-title::before, #modal-ent-checklist .section-title::before {
+      content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 14px; background: var(--primary); border-radius: 2px;
+    }
+    #modal-checklist .section-title .required, #modal-ent-checklist .section-title .required { margin-left: 4px; }
+    /* 标题行：标题在左、操作按钮在右，标题自身不再带 margin-bottom */
+    #modal-checklist .section-head, #modal-ent-checklist .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    #modal-checklist .section-head .section-title, #modal-ent-checklist .section-head .section-title { margin-bottom: 0; }
+    #modal-checklist .section-head-actions, #modal-ent-checklist .section-head-actions { display: flex; gap: var(--spacing-sm); }
+    #modal-checklist .form-row, #modal-ent-checklist .form-row { display: flex; gap: var(--spacing-lg); margin-bottom: 10px; }
+    #modal-checklist .form-row:last-child, #modal-ent-checklist .form-row:last-child { margin-bottom: 0; }
+    #modal-checklist .form-item, #modal-ent-checklist .form-item { flex: 1; min-width: 0; }
+    #modal-checklist .form-item.full-width, #modal-ent-checklist .form-item.full-width { flex: 0 0 100%; }
+    /* ① 字段名：显式 display:flex + white-space:nowrap，覆盖全局 display:block，
+       彻底消除「检查表名称 *」星号掉到第二行；宽度按最长字段名给足 */
+    #modal-checklist .form-label, #modal-ent-checklist .form-label {
+      display: flex; align-items: center; justify-content: flex-end;
+      width: 88px; text-align: right; padding-right: 8px; margin-bottom: 0;
+      flex-shrink: 0; line-height: 32px; white-space: nowrap;
+    }
+    #modal-checklist .form-label .required, #modal-ent-checklist .form-label .required { margin-left: 2px; }
+    #modal-checklist .form-hint, #modal-ent-checklist .form-hint { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-top: var(--spacing-xs); }
+    #modal-checklist .switch-wrapper, #modal-ent-checklist .switch-wrapper { display: flex; align-items: center; gap: var(--spacing-sm); }
+    #modal-checklist .switch, #modal-ent-checklist .switch { position: relative; flex-shrink: 0; width: 44px; height: 22px; background: var(--border-dark); border-radius: 11px; cursor: pointer; transition: background-color var(--duration-normal); }
+    #modal-checklist .switch::after, #modal-ent-checklist .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: var(--bg-primary); border-radius: 50%; transition: transform var(--duration-normal); box-shadow: var(--shadow-sm); }
+    #modal-checklist .switch.active, #modal-ent-checklist .switch.active { background: var(--primary); }
+    #modal-checklist .switch.active::after, #modal-ent-checklist .switch.active::after { transform: translateX(22px); }
+    #modal-checklist .cl-obj-list, #modal-ent-checklist .cl-obj-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: var(--spacing-sm) var(--spacing-md); }
+    /* ② 基础信息栅格：第一行 名称 + 频次 并排，第二行 过滤节假日 单独一行 */
+    #modal-checklist .cl-basic-row, #modal-ent-checklist .cl-basic-row { display: flex; gap: var(--spacing-lg); align-items: center; margin-bottom: 14px; }
+    #modal-checklist .cl-basic-row:last-child, #modal-ent-checklist .cl-basic-row:last-child { margin-bottom: 0; }
+    #modal-checklist .cl-field, #modal-ent-checklist .cl-field { display: flex; align-items: center; min-width: 0; }
+    #modal-checklist .cl-field-name, #modal-ent-checklist .cl-field-name { flex: 1 1 auto; }
+    #modal-checklist .cl-field-freq, #modal-ent-checklist .cl-field-freq { flex: 0 0 auto; }
+    #modal-checklist .cl-freq-ctrl, #modal-ent-checklist .cl-freq-ctrl { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); white-space: nowrap; }
+    #modal-checklist .cl-freq-ctrl .form-input, #modal-ent-checklist .cl-freq-ctrl .form-input { width: 56px; height: 32px; text-align: center; padding: 0 6px; box-sizing: border-box; }
+    #modal-checklist .cl-freq-ctrl .form-select, #modal-ent-checklist .cl-freq-ctrl .form-select { width: 84px; height: 32px; padding: 0 8px; box-sizing: border-box; }
+    /* ③ 检查项列头：浅色一行，与行内控件左边缘对齐；行内不再加 label */
+    #modal-checklist .checkitem-colhead, #modal-ent-checklist .checkitem-colhead {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 12px; background: var(--bg-tertiary);
+      border: 1px solid var(--border-section); border-bottom: none;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      font-size: var(--font-size-sm); color: var(--text-primary); font-weight: 600;
+      /* 对齐保持与行内控件左边缘一致（列头是控件列名，居中会错位），仅字号/字重/颜色修回基准 */
+      /* V7.0.260 C：列头位于滚动容器之外，天然常驻可见，不再需要 sticky 跟随弹窗滚动 */
+      position: static;
+    }
+    #modal-checklist .checkitem-colhead + .checkitem-list, #modal-ent-checklist .checkitem-colhead + .checkitem-list { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+    /* V7.0.260 C：检查内容区固定上限 320px + 内滚，列头在容器外常驻吸顶。
+       三个板块高度全部收敛，弹窗总高不再随检查项数量无限撑大 */
+    #modal-checklist .checkitem-list, #modal-ent-checklist .checkitem-list { max-height: 320px; overflow-y: auto; }
+    #modal-checklist .checkitem-list:empty, #modal-ent-checklist .checkitem-list:empty { border: none; }
+    /* B5 企业侧检查内容空态沿用 96px 双按钮规格（V7.0.263 只改政府侧，企业侧不动） */
+    #modal-ent-checklist #entCheckitemEmpty {
+      height: 96px; box-sizing: border-box; padding: 0 16px;
+      flex-direction: column; gap: 10px;
+      align-items: center; justify-content: center;
+      border: 1px dashed var(--border-light); border-radius: var(--radius-lg);
+      background: var(--bg-primary);
+    }
+    /* V7.0.263：政府侧检查内容空态改用移动端「暂无数据」插画图例（用户定稿方案 2）。
+       区块恒高 140px、插画宽 120px（534×450 原图等比 → 高约 101px），文案「暂无检查内容」在图下方。
+       两按钮移到标题行右上角且空态常显（推翻 V7.0.261 空态隐藏右上角规则，框内已无按钮不存在重复入口）。
+       高度构成：140 = 边框 2 + 内容 138；内容 138 = 插画 101.12 + gap 8 + 文案行盒 20 + 上下留白各 4.44。
+       插画用独立文件 ../../images/empty-data.png（公共目录），不内联 base64 避免 HTML 体积翻倍。 */
+    #modal-checklist #checkitemEmpty {
+      height: 140px; box-sizing: border-box; padding: 0 16px;
+      flex-direction: column; gap: 8px;
+      align-items: center; justify-content: center;
+      border: 1px dashed var(--border-light); border-radius: var(--radius-lg);
+      background: var(--bg-primary);
+    }
+    #modal-checklist #checkitemEmpty .ci-empty-img { width: 120px; height: auto; display: block; flex-shrink: 0; }
+    /* 文案行盒显式 20px（13px 字号），避免继承塌陷；墨迹约 16px，上下各 2px 半行距 */
+    #modal-checklist #checkitemEmpty .empty-text { line-height: 20px; }
+    /* V7.0.261 E：空态引导按钮居中（「下一步做什么」的最短路径） */
+    #modal-checklist .ci-empty-actions, #modal-ent-checklist .ci-empty-actions { display: flex; align-items: center; gap: var(--spacing-sm); }
+    #modal-checklist #checkitemEmpty .empty-text, #modal-ent-checklist #entCheckitemEmpty .empty-text { color: var(--text-tertiary); }
+    /* 空态时右上角操作区整体隐藏，避免同一动作两个入口；有数据后恢复显示。
+       用 class 而非行内 style，保留既有 btnRefLib / btnAddItem 的行内显隐逻辑（编辑态/系统表） */
+    #modal-checklist .section-head-actions.ci-empty-hide, #modal-ent-checklist .section-head-actions.ci-empty-hide { display: none; }
+    /* 列头字号提到 13px 后「序号」两字需 26px，24px 会折行把列头撑到 42px。
+       用 nowrap 防折行 + 允许溢出（两侧各 1px，仍落在 12px padding 内），
+       保持与行内 24px 序号徽标同宽同中心，不破坏既有对齐 */
+    #modal-checklist .colhead-num, #modal-ent-checklist .colhead-num { flex: 0 0 24px; text-align: center; white-space: nowrap; overflow: visible; }
+    #modal-checklist .colhead-name, #modal-ent-checklist .colhead-name { flex: 1 1 auto; padding-left: var(--spacing-sm); }
+    #modal-checklist .colhead-act, #modal-ent-checklist .colhead-act { flex: 0 0 150px; text-align: right; padding-right: 2px; }
+    /* 检查内容子行列头（缩进对齐 .checkitem-contents 的 52px） */
+    #modal-checklist .checkitem-subhead, #modal-ent-checklist .checkitem-subhead {
+      display: flex; align-items: center; gap: var(--spacing-sm);
+      padding: 6px var(--spacing-md) 6px 52px;
+      font-size: var(--font-size-sm); color: var(--text-primary); font-weight: 600;
+      background: var(--bg-primary); border-bottom: 1px dashed var(--border-light);
+    }
+    #modal-checklist .subhead-name, #modal-ent-checklist .subhead-name { flex: 2; padding-left: 2px; }
+    #modal-checklist .subhead-std, #modal-ent-checklist .subhead-std { flex: 1; }
+    #modal-checklist .subhead-act, #modal-ent-checklist .subhead-act { flex: 0 0 46px; text-align: right; }
 
     /* ========== 检查库引用弹窗 ========== */
     #modal-ref-lib .modal-body { padding: 16px 20px; }
@@ -229,6 +392,10 @@
     .shuttle-item:last-child { border-bottom: none; }
     .shuttle-item:hover { background: var(--bg-section); }
     .shuttle-item input[type="checkbox"] { flex-shrink: 0; }
+    #entShuttleLeft .shuttle-item.is-chosen,
+    #entShuttleLeft .shuttle-item.is-chosen:hover { color: var(--text-tertiary); cursor: not-allowed; background: var(--bg-secondary); }
+    #entShuttleLeft .shuttle-item.is-chosen span { color: var(--text-tertiary); }
+    #entShuttleLeft .shuttle-item.is-chosen input { cursor: not-allowed; }
     .shuttle-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .shuttle-item-tag { font-size: var(--font-size-xs); color: var(--text-tertiary); background: var(--bg-section); padding: 1px 6px; border-radius: var(--radius-sm); flex-shrink: 0; }
     .shuttle-actions { display: flex; flex-direction: column; gap: var(--spacing-sm); padding: 20px 4px; flex-shrink: 0; }
@@ -293,13 +460,9 @@
 
     /* ========== 空状态 ========== */
     .empty-state { text-align: center; padding: 12px 16px; color: var(--text-secondary); }
-    .empty-state .empty-icon { font-size: 20px; margin-bottom: 4px; }
     .empty-state .empty-text { font-size: var(--font-size-sm); }
-    .empty-state .empty-hint { font-size: var(--font-size-xs); margin-top: 2px; }
 
     /* ========== 提示条 ========== */
-    .context-bar { background: var(--info-light, #e6f0ff); color: var(--info); padding: 8px 16px; border-radius: var(--radius-md); font-size: var(--font-size-sm); margin-bottom: var(--spacing-md); display: flex; align-items: center; gap: 8px; }
-
     .detail-panel .tab-nav { display: flex; justify-content: space-between; align-items: center; }
 
     /* ========== 开关 ========== */
@@ -324,12 +487,105 @@
     }
     /* 级联面板允许内部滚动，防止内容穿模溢出 */
     .cascade-panel { overflow: auto !important; }
+
+    /* ========== V7.0.260 A：责任配置汇总（固定表头 + 固定高度 + 单行） ========== */
+    #modal-checklist .assign-sum-wrap, #modal-ent-checklist .assign-sum-wrap {
+      border: 1px solid var(--border-section); border-radius: var(--radius-lg);
+      overflow: hidden; background: var(--bg-primary);
+    }
+    /* V7.0.262：边框模型由 collapse 改 separate + border-spacing:0。
+       原因：collapse 下 th 的 border-bottom:1px 会被相邻两行各分 0.5px，
+       td 是 border-box，内容可用高只剩 55.5px；纵向空态框「48 + 上下 padding 8 = 56」
+       超出 0.5px，行盒被撑成 56.5px，整块恒高从 96 退化为 96.5。
+       separate 下边框归属单元格自身，几何全为整数。
+       已实测：已配置态 wrap/table/th/tr/td/标签高全部不变，border-spacing:0 不引入间隙。 */
+    #modal-checklist .assign-sum, #modal-ent-checklist .assign-sum { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+    /* V7.0.261：表头修回全站基准（.table-scroll th = 13px/600/主文字色/居中）。
+       V7.0.260 曾擅自降为 12px/500/次要色/左对齐，属退化，此处纠正 */
+    #modal-checklist .assign-sum th, #modal-ent-checklist .assign-sum th {
+      height: 38px; padding: 0 12px; background: var(--bg-section);
+      font-size: var(--font-size-sm); font-weight: 600; color: var(--text-primary);
+      text-align: center; white-space: nowrap; border-bottom: 1px solid var(--border-section);
+    }
+    /* 表体恒一行、行高恒定：配置量再大也不撑高弹窗 */
+    #modal-checklist .assign-sum td, #modal-ent-checklist .assign-sum td {
+      height: 56px; padding: 0 12px; vertical-align: middle; text-align: center;
+      font-size: var(--font-size-sm); color: var(--text-primary);
+    }
+    /* 标签/长名单列左对齐（用户选定）：表头居中，名单内容左对齐便于纵向扫读 */
+    #modal-checklist .assign-sum td.as-cell-tags, #modal-ent-checklist .assign-sum td.as-cell-tags { text-align: left; }
+    #modal-checklist .assign-sum .as-act, #modal-ent-checklist .assign-sum .as-act { text-align: center; }
+    #modal-checklist .assign-sum .as-act .btn-link, #modal-ent-checklist .assign-sum .as-act .btn-link { padding: 2px 4px; }
+    /* 名称标签：前 3 个 + 「+N」，nowrap + overflow hidden 保证永不换行撑高 */
+    .as-tags { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+    .as-tag {
+      flex: 0 1 auto; min-width: 0; max-width: 132px; padding: 2px 8px;
+      background: var(--primary-light); color: var(--primary); border-radius: var(--radius-sm);
+      font-size: var(--font-size-xs); line-height: 18px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .as-more {
+      flex: 0 0 auto; padding: 2px 8px; border: 1px dashed var(--border-dark);
+      background: var(--bg-primary); color: var(--text-secondary); border-radius: var(--radius-sm);
+      font-size: var(--font-size-xs); line-height: 18px; cursor: pointer; white-space: nowrap;
+    }
+    .as-more:hover { border-color: var(--primary); color: var(--primary); }
+    .as-scope { white-space: nowrap; }
+    .as-dash { color: var(--text-tertiary); }
+    /* V7.0.262：骨架占位（.as-skel / .as-empty-cell / .as-cell-empty / .as-skel-inline）
+       已被跨列虚线空态框取代，无使用点，随之移除。
+       .as-empty-hint 保留——「未分配对象」文案仍在用 */
+    .as-empty-hint { font-size: var(--font-size-sm); color: var(--text-tertiary); white-space: nowrap; flex: 0 0 auto; }
+    /* V7.0.264：责任配置未配置态完全同构检查内容插画空态（v263，用户选定，两侧都改）。
+       空态不再渲染表格（表头隐藏），整块为独立 140px 虚线框：插画 120px + 文案。
+       引导按钮移右上角且空态常显（推翻 v262 入口互斥——框内已无按钮，不存在重复入口）。
+       高度构成与 #checkitemEmpty 完全一致：140 = 边框 2 + 内容 138；
+       V7.0.265：引导按钮移回框内（用户定稿），右上角入口彻底删除。
+       V7.0.266：去掉说明文案（用户定稿），框内两层纵向居中 = 插画 + 标准主按钮。
+       高度精算：插画 101.11（450/534×120）+ gap 8 + 按钮 31 + 边框 2 = 142.11，
+       取整 150px → 内容 148，上下留白各 2.95（与 v265 三层时的留白手感一致）。
+       按钮用标准 .btn.btn-primary（本页覆盖为 13px 字号 + 6px 上下 padding，实测高 31px），
+       与弹窗底部主按钮同级，不用 btn-sm（24px 在框内偏小、点击目标弱）。
+       .as-void-text 规则已随文案删除（无引用点，不留死 CSS）。
+       已配置态表格规格（38 表头 + 56 表体 + 2 边框 = 96px、separate 边框模型）不动。
+       检查内容区不动：政府 v263 140px、企业 v261 96px，两侧仍各自保留说明文案。 */
+    .as-void {
+      height: 150px; box-sizing: border-box; width: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      border: 1px dashed var(--border-light); border-radius: var(--radius-lg);
+      background: var(--bg-primary); padding: 0 16px;
+    }
+    .as-void .as-void-img { width: 120px; height: auto; display: block; flex-shrink: 0; }
+    /* 框内引导按钮：标准主按钮，不参与 flex 压缩 */
+    .as-void .as-void-btn { flex-shrink: 0; }
+
+    /* ========== V7.0.260 A：责任配置只读明细弹窗 ========== */
+    #modal-assign-detail .modal-dialog { display: flex; flex-direction: column; overflow: hidden; }
+    #modal-assign-detail .modal-header { flex: 0 0 auto; }
+    #modal-assign-detail .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 20px; }
+    #modal-assign-detail .modal-footer { flex: 0 0 auto; background: var(--bg-section); padding: 12px 20px; }
+    #modal-assign-detail .modal-title { margin: 0; padding-left: 12px; position: relative; }
+    #modal-assign-detail .modal-title::before { content: ''; position: absolute; left: 0; top: 2px; width: 4px; height: 16px; background: var(--primary); border-radius: 2px; }
+    .ad-meta { font-size: var(--font-size-sm); color: var(--text-secondary); padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); }
+    .ad-meta b { color: var(--text-primary); font-weight: 600; }
+    .ad-sec { margin-bottom: 18px; }
+    .ad-sec:last-child { margin-bottom: 0; }
+    .ad-sec-title { display: flex; align-items: center; gap: 8px; font-size: var(--font-size-sm); font-weight: 600; color: var(--text-primary); margin-bottom: 10px; }
+    .ad-note { font-size: var(--font-size-xs); font-weight: 400; color: var(--text-tertiary); }
+    .ad-tags { display: flex; flex-wrap: wrap; gap: 6px; max-height: 200px; overflow-y: auto; padding: 10px 12px; border: 1px solid var(--border-section); border-radius: var(--radius-lg); background: var(--bg-primary); }
+    .ad-tags .as-tag { max-width: 100%; }
+    .ad-table-wrap { border: 1px solid var(--border-section); border-radius: var(--radius-lg); max-height: 260px; overflow-y: auto; }
+    .ad-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .ad-table th { position: sticky; top: 0; z-index: 1; height: 36px; padding: 0 12px; background: var(--bg-section); font-size: var(--font-size-sm); font-weight: 600; color: var(--text-primary); text-align: center; border-bottom: 1px solid var(--border-section); }
+    .ad-table td { padding: 8px 12px; font-size: var(--font-size-sm); color: var(--text-primary); text-align: left; border-bottom: 1px solid var(--border-light); word-break: break-all; }
+    .ad-table tbody tr:last-child td { border-bottom: none; }
+    .ad-empty { padding: 20px; text-align: center; font-size: var(--font-size-sm); color: var(--text-tertiary); }
   </style>
 </head>
 <body>
   <div class="module-page page-container" data-module="government/domain-supervise">
 
-<div style="height: 100vh; box-sizing: border-box; display: flex; flex-direction: column;">
+<div class="page-fill">
   <div class="split-view">
     <!-- 左侧树 -->
     <div class="tree-panel">
@@ -346,7 +602,6 @@
       </div>
       <div class="tree-body" id="treeContainer"></div>
       <div class="empty-state" id="treeSearchEmpty" style="display:none;padding:24px 16px;">
-        <div class="empty-icon" style="font-size:32px;">🔍</div>
         <div class="empty-text" style="font-size:var(--font-size-sm);">未找到匹配节点</div>
       </div>
     </div>
@@ -359,22 +614,26 @@
       <!-- Tab 导航 -->
       <div class="tab-nav" id="tabNav">
         <div style="display:flex;">
-          <button class="tab-btn active" onclick="switchTab('tab-config',event)">任务配置</button>
+          <button class="tab-btn active" onclick="switchTab('tab-config',event)">监管配置</button>
+          <button class="tab-btn" onclick="switchTab('tab-responsibility',event)">责任配置</button>
           <button class="tab-btn" onclick="switchTab('tab-progress',event)">进度监督</button>
         </div>
       </div>
       <div class="detail-body" id="detailBody">
-        <!-- Tab 1: 任务配置 -->
+        <!-- Tab1: 监管配置（政府自身检查线） -->
         <div class="tab-content active" id="tab-config">
           <div id="configContent"></div>
         </div>
-        <!-- Tab 2: 进度监督 -->
+        <!-- Tab2: 责任配置（政府→企业要求线，V7.0.253；V7.0.256 前移至此，原 Tab3） -->
+        <div class="tab-content" id="tab-responsibility">
+          <div id="responsibilityContent"></div>
+        </div>
+        <!-- Tab3: 进度监督（V7.0.256 后移至此，原 Tab2） -->
         <div class="tab-content" id="tab-progress">
           <div id="progressContent"></div>
         </div>
         <!-- 监管总览（单位/行业大类节点直接展示，无Tab） -->
         <div class="tab-content" id="tab-overview" style="display:none;">
-          <div class="context-bar" id="overviewContext">当前视图：全部领域汇总</div>
           <div id="overviewContent"></div>
         </div>
       </div>
@@ -384,62 +643,72 @@
 
 <!-- ========== 检查表配置弹窗（系统/自定义 + 管控对象勾选） ========== -->
 <div class="modal-overlay" id="modal-checklist">
-  <div class="modal-dialog" style="width: 1100px; max-width: 95vw; max-height: 90vh;">
+  <div class="modal-dialog" style="width: 1100px; max-width: 95vw; max-height: 90vh; height: auto;">
     <div class="modal-header"><h3 class="modal-title" id="clModalTitle">新增检查表配置</h3><button class="modal-close" onclick="closeModal('modal-checklist')">&times;</button></div>
-    <div class="modal-body" style="overflow-y: auto; max-height: calc(90vh - 160px);">
-      <!-- 基础信息 -->
+    <div class="modal-body">
+      <!-- 基础信息（V7.0.259：名称+频次同行，过滤节假日单独行） -->
       <div class="form-section">
         <div class="section-title">基础信息</div>
-        <div class="form-item" style="display:flex;align-items:center;margin-bottom:10px;">
-          <label class="form-label">检查表名称 <span class="required">*</span></label>
-          <input class="form-input" id="clName" placeholder="请输入检查表名称" style="flex:1;min-width:0;">
-        </div>
-        <div class="form-row">
-          <div class="form-item" style="display:flex;align-items:center;">
+        <div class="cl-basic-row">
+          <div class="cl-field cl-field-name">
+            <label class="form-label" for="clName">检查表名称 <span class="required">*</span></label>
+            <input class="form-input" id="clName" placeholder="请输入检查表名称" style="flex:1;min-width:0;">
+          </div>
+          <div class="cl-field cl-field-freq">
             <label class="form-label">检查频次 <span class="required">*</span></label>
-            <div style="display: flex; align-items: center; gap: 6px; font-size: var(--font-size-sm);">
+            <div class="cl-freq-ctrl">
               <span>每</span>
-              <input type="number" class="form-input" id="clCycleN" min="1" max="99" value="1" style="width:56px;text-align:center;height:32px;">
-              <select class="form-select" id="clCycleUnit" style="width:90px;height:32px;"><option>日</option><option>周</option><option selected>月</option><option>季度</option><option>年</option></select>
+              <input type="number" class="form-input" id="clCycleN" min="1" max="99" value="1" aria-label="周期数">
+              <select class="form-select" id="clCycleUnit" aria-label="周期单位"><option>日</option><option>周</option><option selected>月</option><option>季度</option><option>年</option></select>
               <span>检查</span>
-              <input type="number" class="form-input" id="clCycleM" min="1" max="99" value="1" style="width:56px;text-align:center;height:32px;">
+              <input type="number" class="form-input" id="clCycleM" min="1" max="99" value="1" aria-label="检查次数">
               <span>次</span>
             </div>
           </div>
-          <div class="form-item" style="display:flex;align-items:center;">
+        </div>
+        <div class="cl-basic-row">
+          <div class="cl-field">
             <label class="form-label">过滤节假日</label>
             <div class="switch-wrapper">
-              <div class="switch" id="clSkipHoliday" onclick="this.classList.toggle('active')"></div>
-              <span class="switch-label">开启后节假日不生成检查任务</span>
+              <div class="switch" id="clSkipHoliday" role="switch" aria-checked="false" tabindex="0" onclick="this.classList.toggle('active'); this.setAttribute('aria-checked', this.classList.contains('active'))"></div>
             </div>
           </div>
         </div>
       </div>
       <!-- 责任配置（弹窗配置 + 列表回显） -->
       <div class="form-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <div class="section-title" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">责任配置 <span class="required">*</span></div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openAssignModal()">📋 配置责任分配</button>
+        <div class="section-head">
+          <div class="section-title">责任配置 <span class="required">*</span></div>
+          <!-- V7.0.265：右上角入口彻底取消。未配置态在空态框内给引导按钮；
+               已配置态改由汇总行内「编辑」进入同一个配置弹窗（viewAssignDetail） -->
         </div>
-        <!-- 已配置回显列表 -->
+        <!-- 已配置回显列表（未配置态由 renderAssignResult 渲染插画空态 + 框内引导按钮，V7.0.266 无文案） -->
         <div id="clAssignResult">
-          <div style="font-size:var(--font-size-sm);color:var(--text-tertiary);padding:12px 0;">尚未配置——点击"配置责任分配"开始设置</div>
+          <div class="as-void">
+            <img class="as-void-img" src="../../images/empty-data.png" alt="">
+            <button type="button" class="btn btn-primary as-void-btn" onclick="openAssignModal()">配置责任分配</button>
+          </div>
         </div>
       </div>
       <!-- 检查内容 -->
       <div class="form-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <div class="section-title" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">检查内容</div>
-          <div style="display: flex; gap: var(--spacing-sm);">
+        <div class="section-head">
+          <div class="section-title">检查内容</div>
+          <div class="section-head-actions">
             <button type="button" class="btn btn-default btn-sm" id="btnRefLib" onclick="showRefModal()">检查库引用</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="event.stopPropagation(); addInlineCheckItem()">+ 新增检查项</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnAddItem" onclick="event.stopPropagation(); addInlineCheckItem()">+ 新增检查项</button>
           </div>
+        </div>
+        <!-- ③ 列头：有检查项时才显示，空态下不渲染（避免空表头） -->
+        <div class="checkitem-colhead" id="checkitemColhead" style="display:none;">
+          <span class="colhead-num">序号</span>
+          <span class="colhead-name">检查项名称</span>
+          <span class="colhead-act">操作</span>
         </div>
         <div class="checkitem-list" id="checkitemList"></div>
         <div class="empty-state" id="checkitemEmpty" style="display: flex;">
-          <div class="empty-icon">📋</div>
+          <img class="ci-empty-img" src="../../images/empty-data.png" alt="">
           <div class="empty-text">暂无检查内容</div>
-          <div class="empty-hint">点击"检查库引用"或"+ 新增检查项"添加</div>
         </div>
       </div>
     </div>
@@ -480,7 +749,7 @@
 
 <!-- ========== 任务清单弹窗 ========== -->
 <div class="modal-overlay" id="modal-task-list">
-  <div class="modal-dialog" style="width:900px;">
+  <div class="modal-dialog" style="width:960px;">
     <div class="modal-header"><span class="modal-title" id="taskListTitle">任务清单</span><button class="modal-close" onclick="closeModal('modal-task-list')">&times;</button></div>
     <div class="modal-body" id="taskListBody"></div>
     <div class="modal-footer"><button class="btn btn-default" onclick="closeModal('modal-task-list')">关闭</button></div>
@@ -509,7 +778,6 @@
       <div style="display:flex;align-items:center;gap:var(--spacing-md);margin-bottom:var(--spacing-md);padding-bottom:var(--spacing-md);border-bottom:1px solid var(--border-light);">
         <label style="font-size:var(--font-size-sm);white-space:nowrap;">责任科室：</label>
         <span id="assignDeptDisplay" style="font-size:var(--font-size-sm);font-weight:500;color:var(--text-primary);"></span>
-        <span style="font-size:var(--font-size-xs);color:var(--text-tertiary);">从配置页责任科室带入，不可修改</span>
       </div>
       <!-- 步骤指示器 -->
       <div class="wizard-steps" style="display:flex;align-items:center;gap:var(--spacing-md);margin-bottom:var(--spacing-md);padding:8px 12px;background:var(--bg-section);border-radius:var(--radius-md);">
@@ -521,8 +789,7 @@
       <!-- 步骤 1：配置责任人（全局人员穿梭框） -->
       <div class="wizard-panel" id="assignStep1">
         <!-- 批量操作 -->
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--spacing-sm);">
-          <span style="font-size:var(--font-size-xs);color:var(--text-tertiary);">选择的责任人将默认应用到所有管控对象，可在步骤②单独调整</span>
+        <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:var(--spacing-sm);">
           <div style="display:flex;gap:8px;">
             <button type="button" class="btn btn-default btn-sm" onclick="batchAssignAllPersons()">批量设为本科室全员</button>
             <button type="button" class="btn btn-default btn-sm" onclick="clearAllPersons()">清空全部责任人</button>
@@ -606,6 +873,132 @@
 </div>
 
 <!-- 隐患责任配置已改为行内卡片布局，移除此弹窗 -->
+
+<!-- ========== 企业自查检查表弹窗（责任配置 Tab2，V7.0.253） ========== -->
+<div class="modal-overlay" id="modal-ent-checklist">
+  <div class="modal-dialog" style="width: 1000px; max-width: 95vw; max-height: 90vh; height: auto;">
+    <div class="modal-header"><h3 class="modal-title" id="entClModalTitle">新增企业自查检查表</h3><button class="modal-close" onclick="closeModal('modal-ent-checklist')">&times;</button></div>
+    <div class="modal-body">
+      <!-- 基础信息（V7.0.259：名称+频次同行，过滤节假日单独行） -->
+      <div class="form-section">
+        <div class="section-title">基础信息</div>
+        <div class="cl-basic-row">
+          <div class="cl-field cl-field-name">
+            <label class="form-label" for="entClName">检查表名称 <span class="required">*</span></label>
+            <input class="form-input" id="entClName" placeholder="请输入企业自查检查表名称" style="flex:1;min-width:0;">
+          </div>
+          <div class="cl-field cl-field-freq">
+            <label class="form-label">检查频次 <span class="required">*</span></label>
+            <div class="cl-freq-ctrl">
+              <span>每</span>
+              <input type="number" class="form-input" id="entClCycleN" min="1" max="99" value="1" aria-label="周期数">
+              <select class="form-select" id="entClCycleUnit" aria-label="周期单位"><option>日</option><option>周</option><option selected>月</option><option>季度</option><option>年</option></select>
+              <span>检查</span>
+              <input type="number" class="form-input" id="entClCycleM" min="1" max="99" value="1" aria-label="检查次数">
+              <span>次</span>
+            </div>
+          </div>
+        </div>
+        <div class="cl-basic-row">
+          <div class="cl-field">
+            <label class="form-label">过滤节假日</label>
+            <div class="switch-wrapper">
+              <div class="switch" id="entClSkipHoliday" role="switch" aria-checked="false" tabindex="0" onclick="this.classList.toggle('active'); this.setAttribute('aria-checked', this.classList.contains('active'))"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 责任配置（企业选择，只到企业） -->
+      <div class="form-section">
+        <div class="section-head">
+          <div class="section-title">责任配置（责任企业） <span class="required">*</span></div>
+          <!-- V7.0.265：同政府侧，右上角入口彻底取消；已配置态由行内「编辑」进入 openEntAssignModal -->
+        </div>
+        <div id="entClAssignResult">
+          <div class="as-void">
+            <img class="as-void-img" src="../../images/empty-data.png" alt="">
+            <button type="button" class="btn btn-primary as-void-btn" onclick="openEntAssignModal()">选择责任企业</button>
+          </div>
+        </div>
+      </div>
+      <!-- 检查内容 -->
+      <div class="form-section">
+        <div class="section-head">
+          <div class="section-title">检查内容</div>
+          <div class="section-head-actions">
+            <button type="button" class="btn btn-default btn-sm" id="entBtnRefLib" onclick="showRefModal()">检查库引用</button>
+            <button type="button" class="btn btn-primary btn-sm" id="entBtnAddItem" onclick="event.stopPropagation(); addInlineCheckItem()">+ 新增检查项</button>
+          </div>
+        </div>
+        <div class="checkitem-colhead" id="entCheckitemColhead" style="display:none;">
+          <span class="colhead-num">序号</span>
+          <span class="colhead-name">检查项名称</span>
+          <span class="colhead-act">操作</span>
+        </div>
+        <div class="checkitem-list" id="entCheckitemList"></div>
+        <div class="empty-state" id="entCheckitemEmpty" style="display: flex;">
+          <div class="empty-text">暂无检查内容</div>
+          <div class="ci-empty-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="entCiEmptyAdd" onclick="event.stopPropagation(); addInlineCheckItem()">+ 新增检查项</button>
+            <button type="button" class="btn btn-default btn-sm" id="entCiEmptyRef" onclick="showRefModal()">从检查库引用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-ent-checklist')">取消</button>
+      <button class="btn btn-primary" onclick="submitEntChecklist()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 企业选择弹窗（责任配置 Tab2，左右穿梭框，只到企业） ========== -->
+<div class="modal-overlay" id="modal-ent-assign">
+  <div class="modal-dialog" style="width: 900px; max-width: 95vw; max-height: 90vh;">
+    <div class="modal-header">
+      <h3 class="modal-title">选择责任企业</h3>
+      <button class="modal-close" onclick="closeModal('modal-ent-assign')">&times;</button>
+    </div>
+    <div class="modal-body" style="overflow-y: auto; max-height: calc(90vh - 160px);">
+      <div class="shuttle-box">
+        <div class="shuttle-panel">
+          <div class="shuttle-header">
+            <label style="font-size:var(--font-size-sm);font-weight:500;">候选企业</label>
+            <label style="font-size:var(--font-size-xs);cursor:pointer;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="entSelAllLeft" onchange="entShuttleToggleAll(this.checked,'left')"> 全选</label>
+          </div>
+          <div class="shuttle-list" id="entShuttleLeft"></div>
+        </div>
+        <div class="shuttle-actions">
+          <button type="button" class="btn btn-default btn-sm" onclick="entShuttleMove('leftToRight')">添加 &gt;</button>
+          <button type="button" class="btn btn-default btn-sm" onclick="entShuttleMove('rightToLeft')">&lt; 移除</button>
+        </div>
+        <div class="shuttle-panel">
+          <div class="shuttle-header">
+            <label style="font-size:var(--font-size-sm);font-weight:500;">已选责任企业</label>
+            <label style="font-size:var(--font-size-xs);cursor:pointer;display:flex;align-items:center;gap:4px;"><input type="checkbox" id="entSelAllRight" onchange="entShuttleToggleAll(this.checked,'right')"> 全选</label>
+          </div>
+          <div class="shuttle-list" id="entShuttleRight"></div>
+        </div>
+      </div>
+      <div id="entAssignEmpty" style="display:none;padding:24px;text-align:center;color:var(--text-tertiary);font-size:var(--font-size-sm);">该领域暂无可分配的企业主体</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:var(--spacing-md);">
+        <span style="font-size:var(--font-size-sm);color:var(--text-secondary);">已选 <b id="entAssignCount">0</b> 家企业</span>
+        <button type="button" class="btn btn-primary" onclick="confirmEntAssign()">确认配置</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 责任配置只读明细弹窗（V7.0.260：汇总行「+N」入口） ========== -->
+<div class="modal-overlay" id="modal-assign-detail">
+  <div class="modal-dialog" style="width: 720px; max-width: 95vw; max-height: 86vh;">
+    <div class="modal-header"><h3 class="modal-title" id="adTitle">责任配置明细</h3><button class="modal-close" onclick="closeModal('modal-assign-detail')">&times;</button></div>
+    <div class="modal-body" id="adBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-default" onclick="closeModal('modal-assign-detail')">关闭</button>
+    </div>
+  </div>
+</div>
 
 <script src="../../js/gov-user-data.js?v=20261104"></script>
 <script src="../../js/shared/district-data.js"></script>
@@ -984,6 +1377,18 @@
   function getVisibleObjects(domainId) {
     var all = OBJECT_DETAILS[domainId];
     if (!all) return null;
+    // basic/project/other 模式的对象条目本身不带 supervisors（数据源只在领域层给监管单位），
+    // 若直接按视角过滤会全部滤空，导致进度矩阵/任务清单无政府任务。
+    // 与 initConfigStateForDomain 同源：先按领域 supervisors 回退补齐，再做视角过滤（BR-GOV-DS-26）。
+    var domainData = DOMAIN_TABLE_DATA.find(function(dd) { return (DOMAIN_ID_MAP[dd.id] || dd.id) === domainId; });
+    var domainSups = (domainData && domainData.supervisors) || [];
+    if (domainSups.length) {
+      all.forEach(function(o) {
+        if (!o.supervisors || o.supervisors.length === 0) {
+          o.supervisors = domainSups.map(function(s) { return { orgId: s.orgId, name: s.name, type: s.type }; });
+        }
+      });
+    }
     if (isAwbUnit(currentPerspectiveId)) return all;
     return all.filter(function(o) {
       return (o.supervisors || []).some(function(s) { return s.orgId === currentPerspectiveId; });
@@ -1082,6 +1487,11 @@
   var progressDetailPageSize = 10;
   var currentProgressDomainId = null;
   var progressFilterDept = '';
+  // 责任类型（V7.0.258）：''=全部（政府+企业合并）/ 'ent'=企业自查 / 'gov'=政府检查
+  // 取代原 V7.0.253 的二态检查线切换，默认全部
+  var progressRespType = '';
+  var entProgressPage = 1;
+  var entProgressPageSize = 10;
   var DONE_CACHE = {};
 
   // ========== 安全码二维码图标 ==========
@@ -1132,8 +1542,10 @@
     renderTree();
     syncDomainSummary();
     updateDetail();
-    // 切换到"任务配置" Tab（默认 Tab1）
-    var tab1 = document.querySelector('.tab-btn[data-tab="tab-config"]');
+    // 切换到"监管配置" Tab（默认 Tab1）
+    var tab1 = Array.prototype.find.call(document.querySelectorAll('.tab-btn'), function(b) {
+      return (b.getAttribute('onclick') || '').indexOf("'tab-config'") > -1;
+    });
     if (tab1 && !tab1.classList.contains('active')) {
       tab1.click();
     }
@@ -1332,9 +1744,9 @@
       document.getElementById('tab-overview').classList.add('active');
       document.getElementById('tab-overview').style.display = 'block';
     } else {
-      // 领域小类节点：显示2个Tab（任务配置/进度监督）
+      // 领域小类节点：显示3个Tab（监管配置/责任配置/进度监督，V7.0.256）
       if (tabNav) tabNav.style.display = '';
-      // 如果是从非领域节点切换过来（currentTab 为 tab-overview），默认任务配置；否则保持当前Tab
+      // 如果是从非领域节点切换过来（currentTab 为 tab-overview），默认监管配置；否则保持当前Tab
       if (currentTab === 'tab-overview') currentTab = 'tab-config';
       document.querySelectorAll('.tab-btn').forEach(function(btn) {
         btn.classList.toggle('active', btn.getAttribute('onclick') && btn.getAttribute('onclick').indexOf(currentTab) > -1);
@@ -1347,6 +1759,7 @@
     if (currentTab === 'tab-overview') renderOverview();
     else if (currentTab === 'tab-config') renderConfig();
     else if (currentTab === 'tab-progress') renderProgress();
+    else if (currentTab === 'tab-responsibility') renderResponsibility();
   }
 
   function findTreeNode(node, id) {
@@ -1366,14 +1779,21 @@
     document.querySelectorAll('.tab-btn').forEach(function(btn) { btn.classList.remove('active'); });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
     document.getElementById(tabId).classList.add('active');
-    if (evt && evt.target) evt.target.classList.add('active');
+    if (evt && evt.target) {
+      evt.target.classList.add('active');
+    } else {
+      // 无事件对象（如节点切换后代码调用）时按 tabId 回填按钮高亮，避免三个 Tab 均无 active
+      document.querySelectorAll('.tab-btn').forEach(function(btn) {
+        var oc = btn.getAttribute('onclick') || '';
+        if (oc.indexOf("'" + tabId + "'") >= 0) btn.classList.add('active');
+      });
+    }
     updateDetail();
   };
 
   // ========== 监管总览（单位/行业大类节点直接展示，无Tab） ==========
   function renderOverview() {
     var isDomain = currentNode && currentNode.startsWith('domain-');
-    var ctxEl = document.getElementById('overviewContext');
     var contentEl = document.getElementById('overviewContent');
 
     // 领域小类节点不在此渲染（监管总览Tab已移除，详情通过弹窗查看）
@@ -1383,7 +1803,6 @@
       ? function(x) { return x.cat === findTreeNode(TREE_DATA, currentNode).name; }
       : function() { return true; };
     var filtered = DOMAIN_SUMMARY.filter(filterFn);
-    ctxEl.textContent = '当前视图：' + (currentNode === 'root' || !currentNode ? '全部领域汇总' : findTreeNode(TREE_DATA, currentNode).name + ' 下领域汇总');
     renderDomainSummary(filtered, contentEl);
   }
 
@@ -1427,7 +1846,7 @@
 
     // 边界条件：领域无管控对象 → 空态 + 「前往配置」快捷入口
     if (!objects.length) {
-      el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">该领域暂无管控对象</div>' +
+      el.innerHTML = '<div class="empty-state"><div class="empty-text">该领域暂无管控对象</div>' +
         '<div style="margin-top:16px;"><button class="btn btn-primary" onclick="openDomainConfig(\'' + domain.id + '\')">前往配置</button></div></div>';
       return;
     }
@@ -1666,28 +2085,69 @@
     return { planned: planned, done: done, plannedCount: plannedCount, objects: objects.length, pendingObjects: pendingObjects };
   }
 
-  // 收集筛选选项（用于进度监督筛选）
-  // 安委办视角：返回有系统检查表的监管单位列表；普通视角：返回责任科室列表
-  function getFilterOptions() {
-    var isAwb = isAwbUnit(currentPerspectiveId);
-    if (isAwb) {
-      // 安委办视角：收集所有有系统检查表的监管单位（去重）
-      var unitSet = {};
-      Object.keys(CONFIG_DATA).forEach(function(domainId) {
-        var cfg = CONFIG_DATA[domainId];
-        if (cfg && cfg.checklists) {
-          cfg.checklists.forEach(function(cl) {
-            if (cl.checklistType === 'system' && cl.org && cl.enabled !== false) {
-              unitSet[cl.org] = true;
-            }
-          });
-        }
-      });
-      return Object.keys(unitSet).sort();
-    } else {
-      // 普通视角：返回责任科室列表
-      return DEPT_LIST.slice().sort();
-    }
+  // 责任类型判定（V7.0.258）：''=全部 / 'gov'=仅政府检查 / 'ent'=仅企业自查
+  function includeGovLine() { return progressRespType !== 'ent'; }
+  function includeEntLine() { return progressRespType !== 'gov'; }
+
+  // 政府线统计（不含政府线时返回零值，避免无 cfg 领域报错）
+  function govFreqStats(domainId, freqLabel) {
+    if (!includeGovLine()) return { planned: 0, done: 0, pendingObjects: 0 };
+    if (!CONFIG_DATA[domainId]) return { planned: 0, done: 0, pendingObjects: 0 };
+    return getDomainFreqStats(domainId, freqLabel, progressFilterDept);
+  }
+
+  // 企业线统计（不含企业线时返回零值）
+  function entFreqStats(domainId, freqLabel) {
+    if (!includeEntLine()) return { planned: 0, done: 0, pendingEnts: 0 };
+    return getEntDomainFreqStats(domainId, freqLabel);
+  }
+
+  // 合并统计：矩阵单元格 = 政府管控对象任务 + 企业自查任务（口径与统一任务清单一致）
+  function getRespFreqStats(domainId, freqLabel) {
+    var g = govFreqStats(domainId, freqLabel);
+    var e = entFreqStats(domainId, freqLabel);
+    return { planned: g.planned + e.planned, done: g.done + e.done,
+             pending: (g.planned - g.done) + (e.planned - e.done),
+             pendingObjects: g.pendingObjects || 0, pendingEnts: e.pendingEnts || 0 };
+  }
+
+  // 矩阵单元格悬停口径：按当前责任类型只描述纳入统计的主体
+  function respTitle(st) {
+    var scope = [];
+    if (includeGovLine() && st.pendingObjects > 0) scope.push(st.pendingObjects + ' 个管控对象');
+    if (includeEntLine() && st.pendingEnts > 0) scope.push(st.pendingEnts + ' 家企业');
+    return '已完成 ' + st.done + ' / 计划 ' + st.planned + '，待检 ' + st.pending + ' 项'
+      + (scope.length ? '、涉及 ' + scope.join(' + ') : '') + ' · 点击查看任务清单';
+  }
+
+  // 政府线整体（按对象累加，与明细表同源）
+  function govOverallStats(domainId) {
+    if (!includeGovLine()) return { planned: 0, done: 0 };
+    var objects = getVisibleObjects(domainId) || [];
+    var planned = 0, done = 0;
+    objects.forEach(function(o) {
+      planned += getAssignedChecklistCount(domainId, o, progressFilterDept);
+      done += getObjectDoneInfo(domainId, o, progressFilterDept).count;
+    });
+    return { planned: planned, done: done };
+  }
+
+  // 企业线整体（按企业累加）
+  function entOverallStats(domainId) {
+    if (!includeEntLine()) return { planned: 0, done: 0 };
+    var cls = getEntReqChecklists(domainId);
+    var planned = 0, done = 0;
+    getEntCandidates(domainId).forEach(function(e) {
+      planned += getEntPlannedCount(domainId, e.name);
+      done += getEntDoneInfo(domainId, e.name, cls).count;
+    });
+    return { planned: planned, done: done };
+  }
+
+  // 领域整体 = 纳入的责任类型合计
+  function respOverallStats(domainId) {
+    var g = govOverallStats(domainId), e = entOverallStats(domainId);
+    return { planned: g.planned + e.planned, done: g.done + e.done };
   }
 
   // 判断检查表是否匹配筛选条件（统一处理安委办/普通视角）
@@ -1710,36 +2170,81 @@
     renderProgress();
   };
 
+  // 卡片标题（模块名）+ 筛选行：左「责任类型」/ 右「责任科室（安委办视角为责任单位）」
+  // 两侧下拉框共用 .filter-item + .card-filter select，尺寸/边框/圆角完全一致
+  function renderProgressCardHead() {
+    return '<div class="card-head">检查进度矩阵</div>';
+  }
+
   function renderProgressFilterHtml() {
-    var options = getFilterOptions();
     var isAwb = isAwbUnit(currentPerspectiveId);
     var filterLabel = isAwb ? '责任单位：' : '责任科室：';
     var selectId = isAwb ? 'progressFilterUnit' : 'progressFilterDept';
-    var html = '<div style="padding:12px 16px;font-weight:600;font-size:var(--font-size-base);border-bottom:1px solid var(--border-section);display:flex;justify-content:space-between;align-items:center;">';
-    html += '<span>检查进度矩阵</span>';
+    var html = '<div class="card-filter">';
+    // 左：责任类型（全部 / 企业 / 政府）
     html += '<div class="filter-item" style="margin:0;">';
-    html += '<label style="font-weight:400;font-size:var(--font-size-sm);color:var(--text-secondary);">' + filterLabel + '</label>';
-    html += '<select id="' + selectId + '" onchange="changeProgressFilterDept(this.value)" style="width:160px;height:28px;font-size:var(--font-size-sm);">';
-    html += '<option value="">全部</option>';
-    options.forEach(function(d) {
-      html += '<option value="' + d + '"' + (progressFilterDept === d ? ' selected' : '') + '>' + d + '</option>';
-    });
-    html += '</select>';
-    html += '</div>';
+    html += '<label>责任类型：</label>';
+    html += '<select id="progressRespType" onchange="changeProgressRespType(this.value)">';
+    html += '<option value=""' + (progressRespType === '' ? ' selected' : '') + '>全部</option>';
+    html += '<option value="ent"' + (progressRespType === 'ent' ? ' selected' : '') + '>企业</option>';
+    html += '<option value="gov"' + (progressRespType === 'gov' ? ' selected' : '') + '>政府</option>';
+    html += '</select></div>';
+    // 右：责任科室 / 责任单位——仅统计政府检查任务，故责任类型=企业时隐藏
+    if (includeGovLine()) {
+      html += '<div class="filter-item" style="margin:0;">';
+      html += '<label>' + filterLabel + '</label>';
+      html += '<select id="' + selectId + '" onchange="changeProgressFilterDept(this.value)">';
+      html += '<option value="">全部</option>';
+      var options = isAwb ? getAwbFilterUnits() : DEPT_LIST.slice().sort();
+      options.forEach(function(d) {
+        html += '<option value="' + d + '"' + (progressFilterDept === d ? ' selected' : '') + '>' + d + '</option>';
+      });
+      html += '</select></div>';
+    }
     html += '</div>';
     return html;
   }
 
-  // 判断某领域小类在筛选下是否仍有任务（即存在匹配的启用检查表）
-  function hasDeptChecklist(domainId, filter) {
-    if (!filter) return true;
-    var cfg = CONFIG_DATA[domainId];
-    if (!cfg || !cfg.checklists) return false;
-    var isAwb = isAwbUnit(currentPerspectiveId);
-    return cfg.checklists.some(function(cl) { return cl.enabled && isChecklistMatchFilter(cl, filter, isAwb); });
+  // 安委办视角：有启用系统检查表的监管单位列表（去重）
+  function getAwbFilterUnits() {
+    var unitSet = {};
+    Object.keys(CONFIG_DATA).forEach(function(domainId) {
+      var cfg = CONFIG_DATA[domainId];
+      if (cfg && cfg.checklists) {
+        cfg.checklists.forEach(function(cl) {
+          if (cl.checklistType === 'system' && cl.org && cl.enabled !== false) unitSet[cl.org] = true;
+        });
+      }
+    });
+    return Object.keys(unitSet).sort();
   }
 
-  // ========== Tab3: 进度监督 ==========
+  // 切换责任类型（V7.0.258）：矩阵 / 明细 / 任务清单三套数据同步重算
+  window.changeProgressRespType = function(val) {
+    progressRespType = (val === 'ent' || val === 'gov') ? val : '';
+    progressPage = 1;
+    progressDetailPage = 1;
+    entProgressPage = 1;
+    renderProgress();
+  };
+
+  // 判断某领域小类在当前责任类型 + 责任科室下是否仍有任务
+  function hasRespTask(domainId) {
+    if (includeGovLine()) {
+      var cfg = CONFIG_DATA[domainId];
+      var isAwb = isAwbUnit(currentPerspectiveId);
+      if (cfg && cfg.checklists && cfg.checklists.some(function(cl) {
+        return cl.enabled && (!progressFilterDept || isChecklistMatchFilter(cl, progressFilterDept, isAwb));
+      })) return true;
+    }
+    if (includeEntLine()) {
+      if (getEntCandidates(domainId).length > 0
+        && getEntReqChecklists(domainId).some(function(c) { return c.enabled !== false; })) return true;
+    }
+    return false;
+  }
+
+  // ========== Tab3: 进度监督（V7.0.256 位置后移；原注释误标 Tab3、实为 Tab2，一并校正） ==========
 
   // 辅助函数：根据领域小类原始 ID（COMM_001 等）获取责任单位列表
   // 返回单位 ID 数组（如 ['NS-AMB', 'NS-NANSHAN-STREET']）
@@ -1779,6 +2284,7 @@
       ? DOMAIN_SUMMARY.filter(function(x) { return x.id === currentNode; })
       : DOMAIN_SUMMARY.filter(filterFn);
 
+    // V7.0.258：责任类型只影响统计口径，矩阵与明细表结构统一（不再分叉两套渲染）
     if (isDomain) {
       renderProgressDetail(list[0], contentEl);
     } else {
@@ -1786,14 +2292,83 @@
     }
   }
 
+  // ========== 企业自查线进度（V7.0.253，数据源 ENT_REQ_DATA / Tab2） ==========
+
+  // 取某领域企业自查检查表（未初始化时按 Tab2 同源规则初始化）
+  function getEntReqChecklists(domainId) {
+    initEntReqForDomain(domainId);
+    var data = ENT_REQ_DATA[domainId];
+    return (data && data.checklists) || [];
+  }
+
+  // 频次字符串 → 频次标签（与政府线 isChecklistMatchFreq 同口径）
+  function getFreqLabelFromStr(f) {
+    f = f || '';
+    if (/日/.test(f) && !/周/.test(f) && !/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) return '每日';
+    if (/周/.test(f) && !/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) return '每周';
+    if (/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) return '每月';
+    if (/季度/.test(f) && !/年/.test(f)) return '每季度';
+    if (/年/.test(f)) return '每年';
+    return '其他';
+  }
+
+  // 企业自查完成度 mock：与政府线 getObjectDoneInfo 同思路（按企业名 + 检查表索引做稳定散列）
+  // 原型阶段无真实提交数据，用稳定伪随机保证同一企业多次渲染结果一致
+  function getEntDoneInfo(domainId, entName, cls) {
+    var seed = 0;
+    for (var k = 0; k < entName.length; k++) seed += entName.charCodeAt(k);
+    var set = {};
+    var count = 0;
+    cls.forEach(function(c, idx) {
+      if (c.enabled === false) return;
+      if ((c.assignedEnterprises || []).indexOf(entName) < 0) return;
+      var r = Math.abs(Math.sin(seed + idx * 997) * 10000) % 100;
+      // 约 70% 完成率，保证矩阵有绿/黄/红分布
+      if (r < 70) { set[idx] = true; count++; }
+    });
+    return { set: set, count: count };
+  }
+
+  // 某企业被分配的企业自查检查表数（计划次数）
+  function getEntPlannedCount(domainId, entName) {
+    var n = 0;
+    getEntReqChecklists(domainId).forEach(function(c) {
+      if (c.enabled === false) return;
+      if ((c.assignedEnterprises || []).indexOf(entName) >= 0) n++;
+    });
+    return n;
+  }
+
+  // 某领域某频次的企业自查计划/完成统计
+  function getEntDomainFreqStats(domainId, freqLabel) {
+    var ents = getEntCandidates(domainId);
+    var cls = getEntReqChecklists(domainId);
+    var planned = 0, done = 0, pendingEnts = 0;
+    ents.forEach(function(e) {
+      var info = getEntDoneInfo(domainId, e.name, cls);
+      var p = 0, dn = 0;
+      cls.forEach(function(c, idx) {
+        if (c.enabled === false) return;
+        if ((c.assignedEnterprises || []).indexOf(e.name) < 0) return;
+        if (getFreqLabelFromStr(c.frequency) !== freqLabel) return;
+        p++;
+        if (info.set[idx]) dn++;
+      });
+      planned += p; done += dn;
+      if (p > dn) pendingEnts++;
+    });
+    return { planned: planned, done: done, pendingEnts: pendingEnts, ents: ents.length };
+  }
+
+
   function renderProgressSummary(list, el) {
     // 矩阵视图：领域小类 × 检查频次
     var cycles = ['每日', '每周', '每月', '每季度', '每年'];
-    // 按责任科室过滤：只保留有匹配检查表的领域小类
-    list = list.filter(function(d) { return hasDeptChecklist(d.id, progressFilterDept); });
+    // 只保留在当前责任类型 + 责任科室下仍有任务的领域小类
+    list = list.filter(function(d) { return hasRespTask(d.id); });
 
-    var html = '<div class="table-card" style="margin-bottom:16px;">' + renderProgressFilterHtml() + '<div class="table-scroll"><table><thead><tr><th style="min-width:140px;">领域小类</th>';
-    cycles.forEach(function(c) { html += '<th style="min-width:100px;text-align:center;">' + c + '<div style="font-size:var(--font-size-xs);color:var(--text-tertiary);font-weight:400;margin-top:2px;">(待检/对象)</div></th>'; });
+    var html = '<div class="table-card" style="margin-bottom:16px;">' + renderProgressCardHead() + renderProgressFilterHtml() + '<div class="table-scroll"><table><thead><tr><th style="min-width:140px;">领域小类</th>';
+    cycles.forEach(function(c) { html += '<th style="min-width:100px;text-align:center;">' + c + '</th>'; });
     html += '<th style="min-width:100px;text-align:center;">整体</th></tr></thead><tbody>';
 
     if (list.length === 0) {
@@ -1803,36 +2378,19 @@
 
     list.forEach(function(d) {
       html += '<tr><td>' + d.name + '</td>';
-      var totalPlanned = 0, totalDone = 0;
       cycles.forEach(function(c) {
-        var st = getDomainFreqStats(d.id, c, progressFilterDept);
-        var planned = st.planned;
-        var done = st.done;
-        var plannedCount = st.plannedCount;
-        var displayRate = planned > 0 ? Math.round(done / planned * 100) : 0;
-        totalPlanned += planned;
-        totalDone += done;
-        var rateColor = getProgressColor(c, displayRate, new Date());
-        var pending = planned - done;
-        var pendingObjects = st.pendingObjects || 0;
-        var cellContent = planned > 0
-          ? '<span class="tag tag-' + rateColor + '">' + displayRate + '%</span><div style="font-size:var(--font-size-xs);color:var(--text-tertiary);">待' + pending + ' / 对' + pendingObjects + '</div>'
+        var st = getRespFreqStats(d.id, c);
+        var displayRate = st.planned > 0 ? Math.round(st.done / st.planned * 100) : 0;
+        var rateColor = st.planned > 0 ? getProgressColor(c, displayRate, new Date()) : 'gray';
+        var cellContent = st.planned > 0
+          ? '<span class="tag tag-' + rateColor + '">' + displayRate + '%</span>'
           : '<span style="color:var(--text-tertiary);">—</span>';
-        html += '<td style="text-align:center;cursor:pointer;" title="点击查看任务清单" onclick="viewTaskList(\'' + d.id + '\',\'' + c + '\')">' + cellContent + '</td>';
+        html += '<td style="text-align:center;cursor:pointer;" title="' + respTitle(st) + '" onclick="viewTaskList(\'' + d.id + '\',\'' + c + '\')">' + cellContent + '</td>';
       });
-      // 整体列：基于每个对象被分配的检查表数累加，确保与明细表/任务清单完全一致
-      var objects = getVisibleObjects(d.id) || [];
-      var cfg = CONFIG_DATA[d.id];
-      var overallPlanned = 0;
-      var overallDone = 0;
-      objects.forEach(function(o) {
-        var assignedCount = getAssignedChecklistCount(d.id, o, progressFilterDept);
-        overallPlanned += assignedCount;
-        var info = getObjectDoneInfo(d.id, o, progressFilterDept);
-        overallDone += info.count;
-      });
-      var overallRate = overallPlanned > 0 ? Math.round(overallDone / overallPlanned * 100) : 0;
-      html += '<td style="text-align:center;font-weight:600;">' + overallDone + '/' + overallPlanned + ' ' + overallRate + '%</td>';
+      // 整体列：与明细表/任务清单同源（政府按对象累加 + 企业按企业累加）
+      var ov = respOverallStats(d.id);
+      var overallRate = ov.planned > 0 ? Math.round(ov.done / ov.planned * 100) : 0;
+      html += '<td style="text-align:center;font-weight:600;">' + ov.done + '/' + ov.planned + ' ' + overallRate + '%</td>';
       html += '</tr>';
     });
     html += '</tbody></table></div></div>';
@@ -1862,25 +2420,29 @@
     var start = (progressPage - 1) * progressPageSize;
     var pageRows = isAwb ? detailRows.slice(start, start + progressPageSize) : list.slice(start, start + progressPageSize);
 
-    html += '<div class="table-card"><div style="padding:12px 16px;font-weight:600;font-size:var(--font-size-base);border-bottom:1px solid var(--border-section);">汇总明细表</div><div class="table-scroll"><table><thead><tr>';
-    if (isAwb) {
-      html += '<th>领域小类</th><th>责任单位</th><th>管控对象数</th><th>计划检查次数</th><th>已完成次数</th><th>整体完成率</th><th class="action-col">操作</th>';
-    } else {
-      html += '<th>领域小类</th><th>管控对象数</th><th>计划检查次数</th><th>已完成次数</th><th>整体完成率</th><th class="action-col">操作</th>';
-    }
+    html += '<div class="table-card"><div class="card-head">汇总明细表</div><div class="table-scroll"><table><thead><tr>';
+    html += '<th>领域小类</th>';
+    if (isAwb) html += '<th>责任单位</th>';
+    html += '<th>责任类型</th><th>主体数</th><th>计划检查次数</th><th>已完成次数</th><th>整体完成率</th><th class="action-col">操作</th>';
     html += '</tr></thead><tbody>';
     pageRows.forEach(function(row) {
       var d = isAwb ? row.domain : row;
       var objects = isAwb && row.unitId
         ? getObjectsByResponsibleUnit(d.id, row.unitId)
         : (getVisibleObjects(d.id) || []);
-      // 基于每个对象被分配的检查表数累加
-      var planned = 0;
-      var done = 0;
-      objects.forEach(function(o) {
-        planned += getAssignedChecklistCount(d.id, o, progressFilterDept);
-        done += getObjectDoneInfo(d.id, o, progressFilterDept).count;
-      });
+      // 政府线按对象累加 + 企业线按企业累加（与矩阵整体列同源）
+      var gp = 0, gd = 0;
+      if (includeGovLine()) {
+        objects.forEach(function(o) {
+          gp += getAssignedChecklistCount(d.id, o, progressFilterDept);
+          gd += getObjectDoneInfo(d.id, o, progressFilterDept).count;
+        });
+      }
+      var eo = entOverallStats(d.id);
+      var planned = gp + eo.planned;
+      var done = gd + eo.done;
+      var subjectCount = (includeGovLine() ? objects.length : 0)
+        + (includeEntLine() ? getEntCandidates(d.id).length : 0);
       var displayRate = planned > 0 ? Math.round(done / planned * 100) : 0;
       var rateColor = getWorstProgressColor(displayRate, new Date());
       html += '<tr>';
@@ -1888,7 +2450,8 @@
       if (isAwb) {
         html += '<td>' + (row.unitName || '<span style="color:var(--text-tertiary);">未指定</span>') + '</td>';
       }
-      html += '<td>' + objects.length + '</td>';
+      html += '<td>' + respTypeCell() + '</td>';
+      html += '<td>' + subjectCount + '</td>';
       html += '<td>' + planned + '</td>';
       html += '<td>' + done + '</td>';
       html += '<td><div class="coverage-bar"><div class="coverage-track"><div class="coverage-fill ' + rateColor + '" style="width:' + displayRate + '%"></div></div><span class="coverage-text">' + displayRate + '%</span></div></td>';
@@ -1952,8 +2515,86 @@
     return worst;
   }
 
+  // 责任类型单元格文案：全部 / 企业 / 政府（与筛选器字典一致）
+  function respTypeCell() {
+    return progressRespType === 'ent' ? '企业' : (progressRespType === 'gov' ? '政府' : '全部');
+  }
+
+  // 构造合并明细行：政府管控对象在前、企业自查主体在后，组内按名称排序
+  // 行色取各频次最差色（AC-GOV-DS-23 木桶效应），两条线同口径
+  function buildDetailRows(domain, now) {
+    var cycles = ['每日', '每周', '每月', '每季度', '每年'];
+    var colorRank = { red: 3, yellow: 2, green: 1, gray: 0 };
+    var isAwb = isAwbUnit(currentPerspectiveId);
+    var rawId = getRawDomainIdByInternalId(domain.id);
+    var respUnits = rawId ? getDomainResponsibleUnits(rawId) : [];
+    var rows = [];
+
+    if (includeGovLine()) {
+      var objects = getVisibleObjects(domain.id) || [];
+      var cfg = CONFIG_DATA[domain.id];
+      objects.forEach(function(o, idx) {
+        var info = getObjectDoneInfo(domain.id, o, progressFilterDept);
+        var planned = getAssignedChecklistCount(domain.id, o, progressFilterDept);
+        var worst = 'gray';
+        cycles.forEach(function(c) {
+          var p = 0, dn = 0;
+          if (cfg && cfg.checklists) {
+            cfg.checklists.forEach(function(cl, i) {
+              if (!cl.enabled) return;
+              if (progressFilterDept && !isChecklistMatchFilter(cl, progressFilterDept, isAwb)) return;
+              if (!cl.assignedObjects || !cl.assignedObjects.includes(o.name)) return;
+              if (!isChecklistMatchFreq(cfg, i, c)) return;
+              p++;
+              if (info.set[i]) dn++;
+            });
+          }
+          if (p <= 0) return;
+          var fc = getProgressColor(c, Math.round(dn / p * 100), now);
+          if (colorRank[fc] > colorRank[worst]) worst = fc;
+        });
+        rows.push({
+          exec: 'gov', name: o.name, type: o.type || '企业',
+          typeClass: o.type === '企业' ? 'tag-blue' : o.type === '项目' ? 'tag-orange' : (o.type === '重点场所' ? 'tag-green' : 'tag-cyan'),
+          unitName: (isAwb && respUnits.length > 0) ? getUnitNameById(respUnits[idx % respUnits.length]) : '',
+          planned: planned, done: info.count,
+          rate: planned > 0 ? Math.round(info.count / planned * 100) : 0,
+          color: planned > 0 ? worst : 'gray'
+        });
+      });
+    }
+
+    if (includeEntLine()) {
+      var entCls = getEntReqChecklists(domain.id);
+      getEntCandidates(domain.id).forEach(function(e) {
+        var info = getEntDoneInfo(domain.id, e.name, entCls);
+        var planned = getEntPlannedCount(domain.id, e.name);
+        var worst = 'gray';
+        cycles.forEach(function(c) {
+          var p = 0, dn = 0;
+          entCls.forEach(function(cl, i) {
+            if (cl.enabled === false) return;
+            if ((cl.assignedEnterprises || []).indexOf(e.name) < 0) return;
+            if (getFreqLabelFromStr(cl.frequency) !== c) return;
+            p++;
+            if (info.set[i]) dn++;
+          });
+          if (p <= 0) return;
+          var fc = getProgressColor(c, Math.round(dn / p * 100), now);
+          if (colorRank[fc] > colorRank[worst]) worst = fc;
+        });
+        rows.push({
+          exec: 'ent', name: e.name, type: '企业', typeClass: 'tag-blue', unitName: '',
+          planned: planned, done: info.count,
+          rate: planned > 0 ? Math.round(info.count / planned * 100) : 0,
+          color: planned > 0 ? worst : 'gray'
+        });
+      });
+    }
+    return rows;
+  }
+
   function renderProgressDetail(domain, el) {
-    var objects = getVisibleObjects(domain.id) || generateObjects(domain);
     var now = new Date();
 
     if (currentProgressDomainId !== domain.id) {
@@ -1961,126 +2602,78 @@
       progressDetailPage = 1;
     }
 
-    var totalPages = Math.max(1, Math.ceil(objects.length / progressDetailPageSize));
-    if (progressDetailPage > totalPages) progressDetailPage = totalPages;
-    var start = (progressDetailPage - 1) * progressDetailPageSize;
-    var pageObjects = objects.slice(start, start + progressDetailPageSize);
-
     // ① 检查进度矩阵
     var cycles = ['每日', '每周', '每月', '每季度', '每年'];
-    var hasMatch = hasDeptChecklist(domain.id, progressFilterDept);
-    var html = '<div class="table-card" style="margin-bottom:16px;">' + renderProgressFilterHtml() + '<div class="table-scroll"><table><thead><tr><th style="min-width:140px;">领域小类</th>';
-    cycles.forEach(function(c) { html += '<th style="min-width:100px;text-align:center;">' + c + '<div style="font-size:var(--font-size-xs);color:var(--text-tertiary);font-weight:400;margin-top:2px;">(待检/对象)</div></th>'; });
+    var hasMatch = hasRespTask(domain.id);
+    var html = '<div class="table-card" style="margin-bottom:16px;">' + renderProgressCardHead() + renderProgressFilterHtml() + '<div class="table-scroll"><table><thead><tr><th style="min-width:140px;">领域小类</th>';
+    cycles.forEach(function(c) { html += '<th style="min-width:100px;text-align:center;">' + c + '</th>'; });
     html += '<th style="min-width:100px;text-align:center;">整体</th></tr></thead><tbody>';
 
     if (!hasMatch) {
-      html += '<tr><td colspan="7" style="text-align:center;color:var(--text-tertiary);padding:24px;">该科室暂无检查任务</td></tr>';
+      html += '<tr><td colspan="7" style="text-align:center;color:var(--text-tertiary);padding:24px;">该筛选条件下暂无检查任务</td></tr>';
       html += '</tbody></table></div></div>';
     } else {
       html += '<tr><td>' + domain.name + '</td>';
-      var mTotalPlanned = 0, mTotalDone = 0;
       cycles.forEach(function(c) {
-        var st = getDomainFreqStats(domain.id, c, progressFilterDept);
-      var mPlanned = st.planned;
-      var mDone = st.done;
-      var plannedCount = st.plannedCount;
-      var mDisplayRate = mPlanned > 0 ? Math.round(mDone / mPlanned * 100) : 0;
-      mTotalPlanned += mPlanned; mTotalDone += mDone;
-      var mColor = mPlanned > 0 ? getProgressColor(c, mDisplayRate, now) : 'gray';
-      var mPending = mPlanned - mDone;
-      var mPendingObjects = st.pendingObjects || 0;
-      var cellContent = mPlanned > 0
-        ? '<span class="tag tag-' + mColor + '">' + mDisplayRate + '%</span><div style="font-size:var(--font-size-xs);color:var(--text-tertiary);">待' + mPending + ' / 对' + mPendingObjects + '</div>'
-        : '<span style="color:var(--text-tertiary);">—</span>';
-      html += '<td style="text-align:center;cursor:pointer;" title="点击查看任务清单" onclick="viewTaskList(\'' + domain.id + '\',\'' + c + '\')">' + cellContent + '</td>';
-    });
-    // 整体列：基于每个对象被分配的检查表数累加，确保与明细表/任务清单完全一致
-    var overallPlanned = 0;
-    var overallDone = 0;
-    objects.forEach(function(o) {
-      overallPlanned += getAssignedChecklistCount(domain.id, o, progressFilterDept);
-      overallDone += getObjectDoneInfo(domain.id, o, progressFilterDept).count;
-    });
-    var mOverall = overallPlanned > 0 ? Math.round(overallDone / overallPlanned * 100) : 0;
-    html += '<td style="text-align:center;font-weight:600;">' + overallDone + '/' + overallPlanned + ' ' + mOverall + '%</td></tr></tbody></table></div></div>';
-
-    // ③ 管控对象明细表
-    var isAwb = isAwbUnit(currentPerspectiveId);
-    var rawId = getRawDomainIdByInternalId(domain.id);
-    var respUnits = rawId ? getDomainResponsibleUnits(rawId) : [];
-    html += '<div class="table-card"><div style="padding:12px 16px;font-weight:600;font-size:var(--font-size-base);border-bottom:1px solid var(--border-section);">管控对象明细表</div><div class="table-scroll"><table><thead><tr>';
-    if (isAwb) {
-      html += '<th>管控对象名称</th><th>对象类型</th><th>责任单位</th><th>计划检查次数</th><th>已完成次数</th><th>完成率</th><th class="action-col">操作</th>';
-    } else {
-      html += '<th>管控对象名称</th><th>对象类型</th><th>计划检查次数</th><th>已完成次数</th><th>完成率</th><th class="action-col">操作</th>';
-    }
-    html += '</tr></thead><tbody>';
-    var colorRank = { red: 3, yellow: 2, green: 1, gray: 0 };
-    pageObjects.forEach(function(o, idx) {
-      var info = getObjectDoneInfo(domain.id, o, progressFilterDept);
-      var planned = getAssignedChecklistCount(domain.id, o, progressFilterDept);
-      var done = info.count;
-      var displayRate = planned > 0 ? Math.round(done / planned * 100) : 0;
-      // AC-GOV-DS-23：行颜色取各频次中最差（木桶效应）
-      var worstColor = 'gray';
-      var cfg = CONFIG_DATA[domain.id];
-      cycles.forEach(function(c) {
-        // 计算该对象被分配的该频次检查表数量
-        var assignedFreqCount = 0;
-        var freqDone = 0;
-        if (cfg && cfg.checklists) {
-          var isAwb = isAwbUnit(currentPerspectiveId);
-          cfg.checklists.forEach(function(cl, idx) {
-            if (!cl.enabled) return;
-            if (progressFilterDept && !isChecklistMatchFilter(cl, progressFilterDept, isAwb)) return;
-            if (!cl.assignedObjects || !cl.assignedObjects.includes(o.name)) return;
-            if (!isChecklistMatchFreq(cfg, idx, c)) return;
-            assignedFreqCount++;
-            if (info.set[idx]) freqDone++;
-          });
-        }
-        if (assignedFreqCount <= 0) return;
-        var dr = Math.round(freqDone / assignedFreqCount * 100);
-        var freqColor = getProgressColor(c, dr, now);
-        if (colorRank[freqColor] > colorRank[worstColor]) worstColor = freqColor;
+        var st = getRespFreqStats(domain.id, c);
+        var mDisplayRate = st.planned > 0 ? Math.round(st.done / st.planned * 100) : 0;
+        var mColor = st.planned > 0 ? getProgressColor(c, mDisplayRate, now) : 'gray';
+        var cellContent = st.planned > 0
+          ? '<span class="tag tag-' + mColor + '">' + mDisplayRate + '%</span>'
+          : '<span style="color:var(--text-tertiary);">—</span>';
+        html += '<td style="text-align:center;cursor:pointer;" title="' + respTitle(st) + '" onclick="viewTaskList(\'' + domain.id + '\',\'' + c + '\')">' + cellContent + '</td>';
       });
-      var rateColor = planned > 0 ? worstColor : 'gray';
-      var typeClass = o.type === '企业' ? 'tag-blue' : o.type === '项目' ? 'tag-orange' : (o.type === '重点场所' ? 'tag-green' : 'tag-cyan');
-      // 计算该对象的全局索引（跨页），用于责任单位轮询分配
-      var globalIdx = (progressDetailPage - 1) * progressDetailPageSize + idx;
-      var unitName = '';
-      if (isAwb && respUnits.length > 0) {
-        unitName = getUnitNameById(respUnits[globalIdx % respUnits.length]);
-      }
-      html += '<tr>';
-      html += '<td>' + o.name + '</td>';
-      html += '<td><span class="tag ' + typeClass + '">' + o.type + '</span></td>';
-      if (isAwb) {
-        html += '<td>' + (unitName || '<span style="color:var(--text-tertiary);">未指定</span>') + '</td>';
-      }
-      html += '<td>' + planned + '</td>';
-      html += '<td>' + done + '</td>';
-      var rateCell = planned > 0
-        ? '<div class="coverage-bar"><div class="coverage-track"><div class="coverage-fill ' + rateColor + '" style="width:' + displayRate + '%"></div></div><span class="coverage-text">' + displayRate + '%</span></div>'
+      // 整体列：与明细表/任务清单同源
+      var ov = respOverallStats(domain.id);
+      var mOverall = ov.planned > 0 ? Math.round(ov.done / ov.planned * 100) : 0;
+      html += '<td style="text-align:center;font-weight:600;">' + ov.done + '/' + ov.planned + ' ' + mOverall + '%</td></tr></tbody></table></div></div>';
+
+    }
+
+    // ③ 责任明细表（V7.0.258：政府管控对象 + 企业自查主体合并一张，用「责任类型」列区分）
+    // 独立于矩阵分支之外：矩阵无任务时也渲染空态明细表，保持结构稳定
+    var isAwb = isAwbUnit(currentPerspectiveId);
+    var detailRows = buildDetailRows(domain, now);
+    var dTotalPages = Math.max(1, Math.ceil(detailRows.length / progressDetailPageSize));
+    if (progressDetailPage > dTotalPages) progressDetailPage = dTotalPages;
+    var dStart = (progressDetailPage - 1) * progressDetailPageSize;
+    var pageRows = detailRows.slice(dStart, dStart + progressDetailPageSize);
+
+    html += '<div class="table-card"><div class="card-head">责任明细表</div><div class="table-scroll"><table><thead><tr>';
+    html += '<th>责任主体</th><th>责任类型</th><th>主体类型</th>';
+    if (isAwb) html += '<th>责任单位</th>';
+    html += '<th>计划检查次数</th><th>已完成次数</th><th>完成率</th><th class="action-col">操作</th>';
+    html += '</tr></thead><tbody>';
+    if (!pageRows.length) {
+      html += '<tr><td colspan="' + (isAwb ? 8 : 7) + '" style="text-align:center;color:var(--text-tertiary);padding:24px;">该筛选条件下暂无责任主体</td></tr>';
+    }
+    pageRows.forEach(function(r) {
+      var rateCell = r.planned > 0
+        ? '<div class="coverage-bar"><div class="coverage-track"><div class="coverage-fill ' + r.color + '" style="width:' + r.rate + '%"></div></div><span class="coverage-text">' + r.rate + '%</span></div>'
         : '<span style="color:var(--text-tertiary);">—</span>';
-      html += '<td>' + rateCell + '</td>';
-      html += '<td class="action-col"><button class="btn-link" onclick="viewTaskList(\'' + domain.id + '\', \'\', \'' + o.name + '\')">任务清单</button></td>';
+      var onclick = r.exec === 'ent'
+        ? 'viewEntTaskList(\'' + domain.id + '\',\'\',\'' + r.name.replace(/'/g, "\\'") + '\')'
+        : 'viewTaskList(\'' + domain.id + '\', \'\', \'' + r.name.replace(/'/g, "\\'") + '\')';
+      html += '<tr data-exec="' + r.exec + '">';
+      html += '<td>' + eH(r.name) + '</td>';
+      html += '<td>' + execTag(r.exec) + '</td>';
+      html += '<td><span class="tag ' + r.typeClass + '">' + eH(r.type) + '</span></td>';
+      if (isAwb) html += '<td>' + (r.unitName || '<span style="color:var(--text-tertiary);">未指定</span>') + '</td>';
+      html += '<td>' + r.planned + '</td><td>' + r.done + '</td><td>' + rateCell + '</td>';
+      html += '<td class="action-col"><button class="btn-link" onclick="' + onclick + '">任务清单</button></td>';
       html += '</tr>';
     });
-    html += '</tbody></table></div>';
-    html += '<div class="pagination" id="pgProgressDetail"></div>';
-    html += '</div>';
-    }
+    html += '</tbody></table></div><div class="pagination" id="pgProgressDetail"></div></div>';
 
     el.innerHTML = html;
-    new Pagination('pgProgressDetail', { current: progressDetailPage, size: progressDetailPageSize, total: objects.length, onChange: function(p, s) { progressDetailPage = p; progressDetailPageSize = s; renderProgressDetail(domain, document.getElementById('progressContent')); } });
+    new Pagination('pgProgressDetail', { current: progressDetailPage, size: progressDetailPageSize, total: detailRows.length, onChange: function(p, s) { progressDetailPage = p; progressDetailPageSize = s; renderProgressDetail(domain, document.getElementById('progressContent')); } });
   }
 
   // ========== 弹窗操作 ==========
   window.openModal = function(id) { document.getElementById(id).classList.add('show'); };
   window.closeModal = function(id) { document.getElementById(id).classList.remove('show'); };
 
-  // 汇总表"查看详情"操作：选中树节点 + 切换到任务配置Tab（BR-GOV-DS-14）
+  // 汇总表"查看详情"操作：选中树节点 + 切换到监管配置Tab（BR-GOV-DS-14）
   window.viewDomainDetail = function(id) {
     openDomainConfig(id);
   };
@@ -2091,10 +2684,10 @@
   };
 
   window.openTabConfig = function() {
-    // 保留兼容调用：直接切换到任务配置tab
+    // 保留兼容调用：直接切换到监管配置tab
     switchTab('tab-config', null);
     document.querySelectorAll('.tab-btn').forEach(function(btn) {
-      btn.classList.toggle('active', btn.textContent === '任务配置');
+      btn.classList.toggle('active', btn.textContent === '监管配置');
     });
     renderConfig();
   };
@@ -2216,27 +2809,61 @@
   // 检查项计数器
   var clCheckItemCounter = 0;
 
+  // 活跃检查表弹窗（Tab1=modal-checklist / Tab2=modal-ent-checklist，V7.0.253）
+  // 检查内容编辑/检查库引用逻辑两弹窗共用，按 _activeChecklistModalId 重定向 DOM 与数据
+  var _activeChecklistModalId = 'modal-checklist';
+  function getActiveChecklistModal() {
+    return document.getElementById(_activeChecklistModalId) || document.getElementById('modal-checklist');
+  }
+
   // 获取/设置弹窗内的检查项数据
   function getModalCheckItems() {
-    var modal = document.getElementById('modal-checklist');
+    var modal = getActiveChecklistModal();
     if (!modal._checkItems) modal._checkItems = [];
     return modal._checkItems;
   }
   function setModalCheckItems(items) {
-    var modal = document.getElementById('modal-checklist');
+    var modal = getActiveChecklistModal();
     modal._checkItems = items;
   }
 
   function renderCheckitemList(items, readOnly) {
-    var list = document.getElementById('checkitemList');
-    var empty = document.getElementById('checkitemEmpty');
+    var isEnt = _activeChecklistModalId === 'modal-ent-checklist';
+    var list = document.getElementById(isEnt ? 'entCheckitemList' : 'checkitemList');
+    var empty = document.getElementById(isEnt ? 'entCheckitemEmpty' : 'checkitemEmpty');
+    // ③ 列头随列表显隐（V7.0.259）：空态不渲染表头，避免出现「有表头没数据」
+    var colhead = document.getElementById(isEnt ? 'entCheckitemColhead' : 'checkitemColhead');
     if (!list || !empty) return;
+    // V7.0.261 E：企业侧空态时引导按钮在空态中间，右上角操作区隐藏；有数据后反转。
+    // V7.0.263：政府侧空态框已改插画（无按钮），右上角两按钮空态常显，不再 add ci-empty-hide。
+    //   右上角显隐仍由新增/编辑模式的行内 style 控制（只读态/编辑态不给引用入口的契约保留）。
+    var sec = list.closest('.form-section');
+    var headActs = sec ? sec.querySelector('.section-head-actions') : null;
+    var emptyAdd = document.getElementById(isEnt ? 'entCiEmptyAdd' : 'ciEmptyAdd');
+    var emptyRef = document.getElementById(isEnt ? 'entCiEmptyRef' : 'ciEmptyRef');
+    var topRef = document.getElementById(isEnt ? 'entBtnRefLib' : 'btnRefLib');
     if (!items || items.length === 0) {
       list.innerHTML = '';
       empty.style.display = 'flex';
+      if (colhead) colhead.style.display = 'none';
+      // 政府侧（!isEnt）空态常显右上角；企业侧仍隐藏（框内有引导按钮，避免重复入口）
+      if (headActs && isEnt) headActs.classList.add('ci-empty-hide');
+      // 企业侧：只读态不提供新增/引用；编辑态右上角引用已隐藏时空态同步不给引用入口。
+      // 政府侧 ciEmptyAdd/ciEmptyRef 已移除，getElementById 返回 null，下列保护自动跳过。
+      if (emptyAdd) emptyAdd.style.display = readOnly ? 'none' : '';
+      if (emptyRef) emptyRef.style.display = (readOnly || (topRef && topRef.style.display === 'none')) ? 'none' : '';
+      var acts = empty.querySelector('.ci-empty-actions');
+      if (acts) acts.style.display = readOnly ? 'none' : 'flex';
       return;
     }
     empty.style.display = 'none';
+    if (headActs) headActs.classList.remove('ci-empty-hide');
+    if (colhead) {
+      colhead.style.display = 'flex';
+      // 只读态（系统检查表）没有操作按钮，列头「操作」列同步隐藏文案
+      var actCol = colhead.querySelector('.colhead-act');
+      if (actCol) actCol.textContent = readOnly ? '' : '操作';
+    }
     list.innerHTML = items.map(function(item) {
       // 系统检查表只读时：隐藏"+ 添加检查内容"和"删除"按钮
       var actionBtns = readOnly ? '' :
@@ -2263,8 +2890,16 @@
           deleteBtn +
           '</div>';
       }).join('');
-      var contentsHtml = '<div class="checkitem-contents">' + contentsList + '</div>';
-      return '<div class="checkitem-group" data-id="' + eH(item.id) + '">' + headerHtml + contentsHtml + '</div>';
+      // ③ 有检查内容时补一行浅色列头，标明两个输入框各是什么（V7.0.259）
+      var subHead = (item.contents && item.contents.length)
+        ? '<div class="checkitem-subhead"><span class="subhead-name">检查内容名称</span>' +
+          '<span class="subhead-std">检查标准（选填）</span>' +
+          '<span class="subhead-act">' + (readOnly ? '' : '操作') + '</span></div>'
+        : '';
+      var contentsHtml = '<div class="checkitem-contents">' + subHead + contentsList + '</div>';
+      // 无检查内容时不渲染空的 contents 容器（避免多余留白，V7.0.259）
+      var body = (item.contents && item.contents.length) ? contentsHtml : '';
+      return '<div class="checkitem-group" data-id="' + eH(item.id) + '">' + headerHtml + body + '</div>';
     }).join('');
   }
 
@@ -3096,55 +3731,155 @@
   // 回显列表数据
   var clAssignData = null; // { dept, objects: [names], persons: { name: [persons] } }
 
+  // ========== V7.0.260 A：责任配置汇总回显（固定表头 + 固定高度 + 单行） ==========
+  var AS_TAG_LIMIT = 3;
+
+  // 名称标签：前 3 个 + 「+N」；moreFn 为「+N」的 onclick 表达式（空则不渲染入口）
+  function asTags(names, moreFn) {
+    var arr = (names || []).filter(function(n) { return n !== undefined && n !== null && n !== ''; });
+    if (!arr.length) return '<span class="as-dash">—</span>';
+    var html = '<span class="as-tags">';
+    arr.slice(0, AS_TAG_LIMIT).forEach(function(n) {
+      html += '<span class="as-tag" title="' + eH(n) + '">' + eH(n) + '</span>';
+    });
+    if (arr.length > AS_TAG_LIMIT && moreFn) {
+      html += '<button type="button" class="as-more" onclick="' + moreFn + '" title="查看全部 ' + arr.length + ' 项">+' + (arr.length - AS_TAG_LIMIT) + '</button>';
+    }
+    html += '</span>';
+    return html;
+  }
+
+  // 责任配置是否为「科室/单位级统一负责」
+  function clIsDeptLevel() {
+    return !!(clAssignData && clAssignData.selectedDepts && clAssignData.selectedDepts.indexOf('__dept_level__') >= 0);
+  }
+
+  // 统一负责的范围文案：安委办视角是「全部监管单位」，其余是「本科室全员」
+  function clScopeText() {
+    return isAwbUnit(currentPerspectiveId) ? '全部监管单位' : '本科室全员';
+  }
+
+  // 汇总全部责任主体人员（科室级聚合全量；按人分配则去重合并）
+  function clAllPersons() {
+    if (!clAssignData) return [];
+    var all = [];
+    if (clIsDeptLevel()) {
+      if (isAwbUnit(currentPerspectiveId)) {
+        getAllSupervisorUnits().forEach(function(u) {
+          getUnitPersonnel(u.id).forEach(function(p) {
+            if (p.status !== '停用' && all.indexOf(p.name) < 0) all.push(p.name);
+          });
+        });
+      } else {
+        DEPT_LIST.forEach(function(d) {
+          (PERSON_BY_DEPT[d] || []).forEach(function(p) { if (all.indexOf(p) < 0) all.push(p); });
+        });
+      }
+      return all;
+    }
+    (clAssignData.objects || []).forEach(function(n) {
+      ((clAssignData.persons || {})[n] || []).forEach(function(p) { if (all.indexOf(p) < 0) all.push(p); });
+    });
+    if (!all.length && clAssignData.legacyPersons) all = clAssignData.legacyPersons.slice();
+    return all;
+  }
+
+  // 未配置态（V7.0.266）：插画空态 + 框内引导按钮，无说明文案（用户定稿）——
+  // 不渲染表格（表头隐藏），整块 150px 虚线框 = 插画 120px + 标准主按钮两层。
+  // 右上角入口已彻底删除（v265），本框内按钮是未配置态唯一入口；
+  // 已配置态唯一入口是汇总行内「编辑」，两者天然互斥，无需显隐逻辑。
+  // 文案参数已移除：按钮文字本身已表达「下一步做什么」，不再重复一行灰字。
+  function assignSumEmpty(onclick, btnLabel) {
+    return '<div class="as-void">' +
+      '<img class="as-void-img" src="../../images/empty-data.png" alt="">' +
+      '<button type="button" class="btn btn-primary as-void-btn" onclick="' + onclick + '">' +
+      btnLabel + '</button>' +
+      '</div>';
+  }
+
+  // V7.0.265：右上角操作区已从 DOM 删除，本函数退化为空操作。
+  // 保留函数与调用点，避免改动 render 分支结构；getElementById 恒 null，天然跳过。
+  function toggleAssignHead(headId, isEmpty) {
+    var el = document.getElementById(headId);
+    if (el) el.classList.remove('ci-empty-hide');
+  }
+
   function renderAssignResult() {
     var container = document.getElementById('clAssignResult');
-    if (!clAssignData) {
-      container.innerHTML = '<div style="font-size:var(--font-size-sm);color:var(--text-tertiary);padding:12px 0;">尚未配置——点击"配置责任分配"开始设置</div>';
+    if (!container) return;
+    var head = '<div class="assign-sum-wrap"><table class="assign-sum">' +
+      '<colgroup><col style="width:150px"><col style="width:250px"><col><col style="width:76px"></colgroup>' +
+      '<thead><tr><th>责任科室</th><th>责任人</th><th>管控对象</th><th class="as-act">操作</th></tr></thead>';
+    var hasObjects = clAssignData && clAssignData.objects && clAssignData.objects.length > 0;
+    var hasLegacy = clAssignData && clAssignData.legacyPersons && clAssignData.legacyPersons.length > 0;
+    // 未配置（含 objects 与 legacyPersons 皆空）→ 插画空态（无表头，V7.0.264）
+    if (!clAssignData || (!hasObjects && !hasLegacy)) {
+      container.innerHTML = assignSumEmpty('openAssignModal()', '配置责任分配');
+      toggleAssignHead('clAssignHeadActs', true);
       return;
     }
+    toggleAssignHead('clAssignHeadActs', false);
     var dept = clAssignData.dept || '未设置';
-    // 存量数据回退：objects 为空但 legacyPersons 有数据 → 显示汇总行（未分配对象）
-    if (!clAssignData.objects || clAssignData.objects.length === 0) {
-      if (clAssignData.legacyPersons && clAssignData.legacyPersons.length > 0) {
-        var personText = clAssignData.legacyPersons.join('、');
-        container.innerHTML =
-          '<div class="assign-table-wrapper">' +
-          '<table class="assign-table"><thead><tr><th>责任科室</th><th>责任人</th><th style="width:100px;">管控对象数</th><th class="action-col">操作</th></tr></thead>' +
-          '<tbody><tr><td>' + dept + '</td><td>' + personText + '</td><td style="text-align:center;">0 <span style="font-size:var(--font-size-xs);color:var(--text-tertiary);">（未分配对象）</span></td><td class="action-col"><button type="button" class="btn-link" onclick="viewAssignDetail()">编辑</button></td></tr></tbody></table></div>';
-      } else {
-        container.innerHTML = '<div style="font-size:var(--font-size-sm);color:var(--text-tertiary);padding:12px 0;">尚未配置——点击"配置责任分配"开始设置</div>';
-      }
-      return;
-    }
-    var rows = '';
-    var isDeptLevel = clAssignData.selectedDepts && clAssignData.selectedDepts.indexOf('__dept_level__') >= 0;
-    // 科室级行（所有对象责任人相同，汇总显示一条，责任人为"—"）
-    if (isDeptLevel) {
-      rows += '<tr><td>' + dept + '</td><td>—</td><td style="text-align:center;">' + clAssignData.objects.length + '</td><td class="action-col"><button type="button" class="btn-link" onclick="viewAssignDetail()">编辑</button></td></tr>';
+    var objs = hasObjects ? clAssignData.objects : [];
+    var persons = clAllPersons();
+    // 责任人列：统一负责 → 范围文案 + 人数入口；按人分配 → 前 3 人标签 + 「+N」
+    var personCell;
+    if (clIsDeptLevel()) {
+      personCell = '<span class="as-tags"><span class="as-scope">' + clScopeText() + '</span>' +
+        (persons.length ? '<button type="button" class="as-more" onclick="openAssignDetail(\'person\')" title="查看责任人名单">' + persons.length + ' 人</button>' : '') +
+        '</span>';
     } else {
-      // 按责任人聚合（非科室级模式）
-      var grouped = {};
-      clAssignData.objects.forEach(function(name) {
-        var persons = clAssignData.persons[name] || [];
-        persons.forEach(function(p) {
-          if (!grouped[p]) grouped[p] = { dept: dept, person: p, count: 0 };
-          grouped[p].count++;
-        });
-      });
-      Object.keys(grouped).forEach(function(key) {
-        var g = grouped[key];
-        rows += '<tr><td>' + g.dept + '</td><td>' + g.person + '</td><td style="text-align:center;">' + g.count + '</td><td class="action-col"><button type="button" class="btn-link" onclick="viewAssignDetail()">编辑</button></td></tr>';
-      });
+      personCell = asTags(persons, "openAssignDetail('person')");
     }
-    if (!rows) {
-      rows = '<tr><td>' + dept + '</td><td>—</td><td style="text-align:center;">' + clAssignData.objects.length + '</td><td class="action-col"><button type="button" class="btn-link" onclick="viewAssignDetail()">编辑</button></td></tr>';
-    }
-    container.innerHTML =
-      '<div class="assign-table-wrapper">' +
-      '<table class="assign-table"><thead><tr><th>责任科室</th><th>责任人</th><th style="width:100px;">管控对象数</th><th class="action-col">操作</th></tr></thead>' +
-      '<tbody>' + rows + '</tbody></table></div>' +
-      '';
+    // 管控对象列：前 3 个标签 + 「+N」；存量无对象时标明未分配
+    var objCell = hasObjects ? asTags(objs, "openAssignDetail('object')")
+      : '<span class="as-empty-hint">未分配对象</span>';
+    container.innerHTML = head +
+      '<tbody><tr>' +
+      '<td>' + eH(dept) + '</td>' +
+      '<td class="as-cell-tags">' + personCell + '</td>' +
+      '<td class="as-cell-tags">' + objCell + '</td>' +
+      '<td class="as-act"><button type="button" class="btn-link" onclick="viewAssignDetail()">编辑</button></td>' +
+      '</tr></tbody></table></div>';
   }
+
+  // 只读明细弹窗（政府侧）：责任人名单 + 管控对象名单/对应关系
+  window.openAssignDetail = function(focus) {
+    if (!clAssignData) { showToast('尚未配置责任分配'); return; }
+    var dept = clAssignData.dept || '未设置';
+    var objs = clAssignData.objects || [];
+    var persons = clAllPersons();
+    var unified = clIsDeptLevel();
+    document.getElementById('adTitle').textContent = '责任配置明细';
+    var html = '<div class="ad-meta">责任科室：<b>' + eH(dept) + '</b>　共 <b>' + objs.length + '</b> 个管控对象 / <b>' + persons.length + '</b> 名责任人</div>';
+    // 责任人区
+    html += '<div class="ad-sec" id="adPersonSec"><div class="ad-sec-title">责任人（' + persons.length + '）' +
+      (unified ? '<span class="ad-note">' + clScopeText() + '统一负责</span>' : '<span class="ad-note">按对象分别指定</span>') + '</div>';
+    html += persons.length
+      ? '<div class="ad-tags">' + persons.map(function(n) { return '<span class="as-tag" title="' + eH(n) + '">' + eH(n) + '</span>'; }).join('') + '</div>'
+      : '<div class="ad-empty">未指定责任人</div>';
+    html += '</div>';
+    // 管控对象区：统一负责给标签流；按人分配给「对象 → 责任人」只读表
+    html += '<div class="ad-sec" id="adObjectSec"><div class="ad-sec-title">管控对象（' + objs.length + '）</div>';
+    if (!objs.length) {
+      html += '<div class="ad-empty">未分配管控对象</div>';
+    } else if (unified) {
+      html += '<div class="ad-tags">' + objs.map(function(n) { return '<span class="as-tag" title="' + eH(n) + '">' + eH(n) + '</span>'; }).join('') + '</div>';
+    } else {
+      html += '<div class="ad-table-wrap"><table class="ad-table"><colgroup><col><col style="width:260px"></colgroup>' +
+        '<thead><tr><th>管控对象</th><th>责任人</th></tr></thead><tbody>';
+      objs.forEach(function(n) {
+        var ps = ((clAssignData.persons || {})[n] || []);
+        html += '<tr><td>' + eH(n) + '</td><td>' + (ps.length ? eH(ps.join('、')) : '—') + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    html += '</div>';
+    document.getElementById('adBody').innerHTML = html;
+    openModal('modal-assign-detail');
+    var sec = document.getElementById(focus === 'object' ? 'adObjectSec' : 'adPersonSec');
+    if (sec) { try { sec.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+  };
 
   // 查看明细（复用同一弹窗，以查看态打开）
   window.viewAssignDetail = function() {
@@ -3317,181 +4052,233 @@
     return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   }
 
-  // 矩阵单元格点击下钻 / 明细表操作列：查看任务清单（AC-GOV-DS-10/11）
-  window.viewTaskList = function(domainId, frequency, objectName) {
-    var d = DOMAIN_SUMMARY.find(function(x) { return x.id === domainId; });
-    var domainName = d ? d.name : '';
-    var freqLabel = frequency || '';
-    var objLabel = objectName || '';
-    document.getElementById('taskListTitle').textContent = domainName + (freqLabel ? ' — ' + freqLabel : '') + (objLabel ? ' — ' + objLabel : '') + ' 任务清单';
+  // ========== 统一任务清单（V7.0.254：执行方可辨识） ==========
+  // 政府检查任务（Tab1 监管配置生成）与企业自查任务（Tab2 责任配置生成）在同一清单内并列，
+  // 每行带 [政府]/[企业] 执行方标签 + 执行主体列，顶部汇总分列两线条数，支持执行方筛选。
+  var taskListCtx = { domainId: null, freq: '', target: '', execFilter: '', fromMatrix: false };
 
-    // 读取管控对象和检查表配置
+  // 执行方标记（V7.0.255）：色点 + 文字，政府=蓝 / 企业=绿，与 §6.2.6 任务类型色一致
+  // 不用方括号色块，避免大面积底色与「来源」「状态」列抢注意力
+  function execTag(exec) {
+    return exec === 'ent'
+      ? '<span class="tl-exec ent">企业</span>'
+      : '<span class="tl-exec gov">政府</span>';
+  }
+
+  // 采集统一任务集：政府线 + 企业线
+  // targetName 为空 → 全部主体；非空 → 只取该名称对应的政府管控对象任务 + 同名企业的自查任务
+  function collectUnifiedTasks(domainId, freqLabel, targetName) {
+    var tasks = [];
+    var isAwb = isAwbUnit(currentPerspectiveId);
+
+    // ① 政府检查线（数据源 CONFIG_DATA，与矩阵 govFreqStats 同源）
+    // 责任类型=企业时不采集政府任务（V7.0.258）
     var objects = getVisibleObjects(domainId) || [];
     var cfg = CONFIG_DATA[domainId];
-    var checklists = [];
-    if (cfg && cfg.checklists) {
-      var isAwb = isAwbUnit(currentPerspectiveId);
+    if (includeGovLine() && cfg && cfg.checklists) {
+      var govCls = [];
       cfg.checklists.forEach(function(cl, idx) {
         if (!cl.enabled) return;
         if (progressFilterDept && !isChecklistMatchFilter(cl, progressFilterDept, isAwb)) return;
-        // 只保留已分配该重点场所的检查表
-        if (objectName && (!cl.assignedObjects || !cl.assignedObjects.includes(objectName))) return;
-        var f = cl.frequency || '';
-        var matchedFreq = '';
-        if (/日/.test(f) && !/周/.test(f) && !/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) matchedFreq = '每日';
-        else if (/周/.test(f)) matchedFreq = '每周';
-        else if (/月/.test(f) && !/季度/.test(f)) matchedFreq = '每月';
-        else if (/季度/.test(f)) matchedFreq = '每季度';
-        else if (/年/.test(f) && !/季度/.test(f)) matchedFreq = '每年';
-
-        if (frequency && matchedFreq !== frequency) return;
-        checklists.push({ name: cl.name, frequency: f, dept: cl.dept, person: cl.person || '', org: cl.org || '', assignedObjects: cl.assignedObjects || [], _idx: idx });
+        if (targetName && (!cl.assignedObjects || !cl.assignedObjects.includes(targetName))) return;
+        if (freqLabel && getFreqLabelFromStr(cl.frequency || '') !== freqLabel) return;
+        govCls.push({ cl: cl, idx: idx });
+      });
+      objects.forEach(function(o) {
+        if (targetName && o.name !== targetName) return;
+        var info = getObjectDoneInfo(domainId, o, progressFilterDept);
+        govCls.forEach(function(g) {
+          if (!g.cl.assignedObjects || !g.cl.assignedObjects.includes(o.name)) return;
+          tasks.push({
+            exec: 'gov',
+            targetName: o.name,
+            targetType: o.type || '企业',
+            checklistName: g.cl.name,
+            frequency: g.cl.frequency || '—',
+            freqLabel: getFreqLabelFromStr(g.cl.frequency || ''),
+            date: getDeadlineByFreq(g.cl.frequency || ''),
+            executor: isAwb ? (g.cl.org || '-') : ((g.cl.dept || '-') + (g.cl.person ? '/' + g.cl.person : '')),
+            source: g.cl.checklistType === 'system' ? '[系统]' : '[自定义]',
+            status: info.set[g.idx] ? '已完成' : '未完成'
+          });
+        });
       });
     }
 
-    // 生成任务：每个管控对象 × 每个检查表 = 一条任务
-    // 状态由 getObjectDoneInfo 统一判定（已修改为只计算被分配的检查表）
-    var tasks = [];
-    var isAwb = isAwbUnit(currentPerspectiveId);
-    objects.forEach(function(o) {
-      if (objectName && o.name !== objectName) return;
-      var info = getObjectDoneInfo(domainId, o, progressFilterDept);
-      checklists.forEach(function(cl) {
-        // 关键过滤：该检查表必须已分配给此对象，否则不计入任务（与矩阵 getDomainFreqStats 同源）
-        if (!cl.assignedObjects || !cl.assignedObjects.includes(o.name)) return;
-        var status = info.set[cl._idx] ? '已完成' : '未完成';
-        var dateStr = getDeadlineByFreq(cl.frequency);
-        // 安委办视角：扫码责任显示配置该表的监管单位名称（cl.org）
-        // 普通视角：扫码责任显示 责任科室/责任人
-        var responsibility = '';
-        if (isAwb) {
-          responsibility = cl.org || '-';
-        } else {
-          responsibility = (cl.dept || '-') + (cl.person ? '/' + cl.person : '');
-        }
+    // ② 企业自查线（数据源 ENT_REQ_DATA / Tab2，BR-TM-05）
+    var ents = includeEntLine() ? getEntCandidates(domainId) : [];
+    var entCls = getEntReqChecklists(domainId);
+    ents.forEach(function(e) {
+      if (targetName && e.name !== targetName) return;
+      var info = getEntDoneInfo(domainId, e.name, entCls);
+      entCls.forEach(function(c, idx) {
+        if (c.enabled === false) return;
+        if ((c.assignedEnterprises || []).indexOf(e.name) < 0) return;
+        var fl = getFreqLabelFromStr(c.frequency);
+        if (freqLabel && fl !== freqLabel) return;
         tasks.push({
-          objectName: o.name,
-          checklistName: cl.name,
-          frequency: cl.frequency,
-          date: dateStr,
-          responsibility: responsibility,
-          status: status
+          exec: 'ent',
+          targetName: e.name,
+          targetType: '企业',
+          checklistName: c.name,
+          frequency: c.frequency || '—',
+          freqLabel: fl,
+          date: getDeadlineByFreq(c.frequency || ''),
+          executor: e.name,
+          source: c.checklistType === 'system' ? '[系统]' : '[自定义]',
+          status: info.set[idx] ? '已完成' : '未完成'
         });
       });
     });
+    return tasks;
+  }
 
-    // 从矩阵点击进入时，只显示未完成的任务
-    var isFromMatrix = freqLabel && !objLabel;
-    if (isFromMatrix) {
-      tasks = tasks.filter(function(t) { return t.status === '未完成'; });
-    }
+  // 渲染统一任务清单 body（按执行方筛选后）
+  function renderUnifiedTaskList() {
+    var ctx = taskListCtx;
+    var all = collectUnifiedTasks(ctx.domainId, ctx.freq, ctx.target);
+    // 矩阵入口：只展示该频次未完成任务（AC-GOV-DS-10）
+    if (ctx.fromMatrix) all = all.filter(function(t) { return t.status === '未完成'; });
+    var govAll = all.filter(function(t) { return t.exec === 'gov'; });
+    var entAll = all.filter(function(t) { return t.exec === 'ent'; });
+    var tasks = ctx.execFilter === 'gov' ? govAll : (ctx.execFilter === 'ent' ? entAll : all);
 
-    var total = tasks.length;
-    var done = 0, undone = 0;
-    tasks.forEach(function(t) { if (t.status === '已完成') done++; else undone++; });
+    var total = tasks.length, done = 0;
+    tasks.forEach(function(t) { if (t.status === '已完成') done++; });
+    var undone = total - done;
 
-    var html = '<div class="task-list-header">';
-    if (isFromMatrix) {
-      html += '<span class="hl-item">未完成 <strong style="color:var(--danger);">' + undone + '</strong></span>';
-      html += '<span class="hl-divider">|</span>';
-      html += '<span class="hl-item">共 <strong>' + total + '</strong> 条待处理</span>';
+    // ① 汇总：等宽指标块，数字为主角，不用渐变底色条
+    var html = '<div class="tl-summary">';
+    if (ctx.fromMatrix) {
+      // 矩阵入口只有未完成任务，total === undone，不重复展示同一个数
+      html += '<div class="tl-stat"><span class="tl-stat-label">待处理任务</span>'
+        + '<span class="tl-stat-value ' + (total > 0 ? 'is-todo' : 'is-zero') + '">' + total + '</span></div>';
     } else {
-      html += '<span class="hl-item">应检 <strong>' + total + '</strong></span>';
-      html += '<span class="hl-divider">|</span>';
-      html += '<span class="hl-item">已完成 <strong style="color:var(--success);">' + done + '</strong></span>';
-      html += '<span class="hl-divider">|</span>';
-      html += '<span class="hl-item">未完成 <strong style="color:' + (undone > 0 ? 'var(--danger)' : 'var(--text-secondary)') + ';">' + undone + '</strong></span>';
+      html += '<div class="tl-stat"><span class="tl-stat-label">应检</span>'
+        + '<span class="tl-stat-value">' + total + '</span></div>';
+      html += '<div class="tl-stat"><span class="tl-stat-label">已完成</span>'
+        + '<span class="tl-stat-value is-done">' + done + '</span></div>';
+      html += '<div class="tl-stat"><span class="tl-stat-label">未完成</span>'
+        + '<span class="tl-stat-value ' + (undone > 0 ? 'is-todo' : 'is-zero') + '">' + undone + '</span></div>';
     }
     html += '</div>';
 
-    // 按管控对象分组展示（单对象模式下按频次分组）
-    if (objectName) {
-      // 辅助：从频次字符串提取频次标签
-      function getFreqLabel(freqStr) {
-        var f = freqStr || '';
-        if (/日/.test(f) && !/周/.test(f) && !/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) return '每日';
-        if (/周/.test(f) && !/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) return '每周';
-        if (/月/.test(f) && !/季度/.test(f) && !/年/.test(f)) return '每月';
-        if (/季度/.test(f) && !/年/.test(f)) return '每季度';
-        if (/年/.test(f)) return '每年';
-        return '其他';
-      }
-      var freqOrder = ['每日', '每周', '每月', '每季度', '每年'];
-      var groupedByFreq = {};
-      tasks.forEach(function(t) {
-        var fl = getFreqLabel(t.frequency);
-        if (!groupedByFreq[fl]) groupedByFreq[fl] = [];
-        groupedByFreq[fl].push(t);
-      });
+    // ② 工具条：左筛选 / 右两线图例小计（不受执行方筛选影响）
+    html += '<div class="tl-toolbar">';
+    html += '<div class="tl-toolbar-left">';
+    html += '<select id="taskListExecFilter" onchange="changeTaskListExecFilter(this.value)">';
+    html += '<option value=""' + (ctx.execFilter === '' ? ' selected' : '') + '>全部（政府+企业）</option>';
+    html += '<option value="gov"' + (ctx.execFilter === 'gov' ? ' selected' : '') + '>仅政府检查任务</option>';
+    html += '<option value="ent"' + (ctx.execFilter === 'ent' ? ' selected' : '') + '>仅企业自查任务</option>';
+    html += '</select></div>';
+    html += '<div class="tl-legend">';
+    html += '<span class="tl-legend-item">' + execTag('gov') + '<b>' + govAll.length + '</b> 条</span>';
+    html += '<span class="tl-legend-item">' + execTag('ent') + '<b>' + entAll.length + '</b> 条</span>';
+    html += '</div></div>';
+
+    // ③ 分组：多主体按主体、单主体按频次；组内政府在前企业在后
+    var freqOrder = ['每日', '每周', '每月', '每季度', '每年', '其他'];
+    var groups = [];
+    var byFreq = !!ctx.target;
+    if (byFreq) {
       freqOrder.forEach(function(fl) {
-        var freqTasks = groupedByFreq[fl];
-        if (!freqTasks || freqTasks.length === 0) return;
-        var freqDone = freqTasks.filter(function(t) { return t.status === '已完成'; }).length;
-        html += '<div style="margin-bottom:12px;border:1px solid var(--border-light);border-radius:var(--radius-lg);overflow:hidden;">';
-        html += '<div style="padding:8px 16px;background:var(--bg-section);display:flex;justify-content:space-between;align-items:center;">';
-        html += '<span style="font-weight:600;font-size:var(--font-size-sm);">' + fl + '</span>';
-        html += '<span class="tag tag-blue" style="font-size:var(--font-size-xs);">' + freqDone + '/' + freqTasks.length + ' 已完成</span>';
-        html += '</div>';
-        html += '<table style="width:100%;border-collapse:collapse;"><thead><tr>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">检查表名称</th>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">截止时间</th>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">扫码责任</th>';
-        html += '<th style="padding:8px 14px;text-align:center;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">状态</th>';
-        html += '</tr></thead><tbody>';
-        freqTasks.forEach(function(item) {
-          var statusIcon = item.status === '已完成' ? '✅' : '⏳';
-          html += '<tr>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);">' + item.checklistName + '</td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);color:var(--text-secondary);">' + item.date + '</td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);">' + item.responsibility + '</td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);text-align:center;">' + statusIcon + ' <span style="color:' + (item.status === '已完成' ? 'var(--success)' : 'var(--warning)') + ';">' + item.status + '</span></td>';
-          html += '</tr>';
-        });
-        html += '</tbody></table></div>';
+        var list = tasks.filter(function(t) { return t.freqLabel === fl; });
+        if (list.length) groups.push({ title: fl, list: list });
       });
     } else {
-      objects.forEach(function(o) {
-        var objTasks = tasks.filter(function(t) { return t.objectName === o.name; });
-        if (objTasks.length === 0) return;
-
-        var objDone = objTasks.filter(function(t) { return t.status === '已完成'; }).length;
-        var objRate = objTasks.length > 0 ? Math.round(objDone / objTasks.length * 100) : 0;
-        var objRateColor = getWorstProgressColor(objRate, new Date());
-
-        html += '<div style="margin-bottom:16px;border:1px solid var(--border-light);border-radius:var(--radius-lg);overflow:hidden;">';
-        html += '<div style="padding:10px 16px;background:var(--bg-section);display:flex;justify-content:space-between;align-items:center;">';
-        html += '<span style="font-weight:600;font-size:var(--font-size-sm);">' + o.name + '</span>';
-        html += '<span class="tag tag-' + objRateColor + '" style="font-size:var(--font-size-xs);">' + objDone + '/' + objTasks.length + ' ' + objRate + '%</span>';
-        html += '</div>';
-        html += '<table style="width:100%;border-collapse:collapse;"><thead><tr>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">检查表名称</th>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">检查频次</th>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">截止时间</th>';
-        html += '<th style="padding:8px 14px;text-align:left;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">扫码责任</th>';
-        html += '<th style="padding:8px 14px;text-align:center;font-size:var(--font-size-sm);background:var(--bg-primary);font-weight:600;">状态</th>';
-        html += '</tr></thead><tbody>';
-        objTasks.forEach(function(item) {
-          var statusIcon = item.status === '已完成' ? '✅' : '⏳';
-          html += '<tr>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);">' + item.checklistName + '</td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);"><span class="tag tag-blue">' + item.frequency + '</span></td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);color:var(--text-secondary);">' + item.date + '</td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);">' + item.responsibility + '</td>';
-          html += '<td style="padding:8px 14px;font-size:var(--font-size-sm);text-align:center;">' + statusIcon + ' <span style="color:' + (item.status === '已完成' ? 'var(--success)' : 'var(--warning)') + ';">' + item.status + '</span></td>';
-          html += '</tr>';
-        });
-        html += '</tbody></table>';
-        html += '</div>';
+      var names = [];
+      tasks.forEach(function(t) { if (names.indexOf(t.targetName) < 0) names.push(t.targetName); });
+      names.sort(function(a, b) { return a.localeCompare(b, 'zh'); });
+      names.forEach(function(n) {
+        var list = tasks.filter(function(t) { return t.targetName === n; });
+        if (list.length) groups.push({ title: n, list: list });
       });
     }
 
-    if (tasks.length === 0) {
-      html += '<div style="text-align:center;padding:32px;color:var(--text-secondary);"><div style="font-size:24px;margin-bottom:8px;">📭</div>该频次暂无任务</div>';
+    if (!tasks.length) {
+      html += '<div class="tl-table-wrap"><div class="tl-empty">'
+        + '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'
+        + '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h8"/></svg>'
+        + '该条件下暂无任务</div></div>';
+      document.getElementById('taskListBody').innerHTML = html;
+      return;
     }
 
+    // ④ 单表结构：表头只出现一次，分组用分隔行（替代原来每组重复表头）
+    var cols = byFreq
+      ? [{ w: '76px' }, { w: '' }, { w: '64px' }, { w: '96px' }, { w: '236px' }, { w: '84px' }]
+      : [{ w: '76px' }, { w: '96px' }, { w: '' }, { w: '64px' }, { w: '96px' }, { w: '210px' }, { w: '84px' }];
+    var colCount = cols.length;
+
+    html += '<div class="tl-table-wrap"><table class="tl-table"><colgroup>';
+    cols.forEach(function(c) { html += '<col' + (c.w ? ' style="width:' + c.w + '"' : '') + '>'; });
+    html += '</colgroup><thead><tr>';
+    html += '<th>执行方</th>';
+    if (!byFreq) html += '<th>检查频次</th>';
+    html += '<th>检查表名称</th><th>来源</th><th>截止时间</th><th>执行主体</th><th class="ta-c">状态</th>';
+    html += '</tr></thead><tbody>';
+
+    groups.forEach(function(g) {
+      g.list.sort(function(a, b) {
+        if (a.exec !== b.exec) return a.exec === 'gov' ? -1 : 1;
+        return freqOrder.indexOf(a.freqLabel) - freqOrder.indexOf(b.freqLabel);
+      });
+      html += '<tr class="tl-group"><td colspan="' + colCount + '">'
+        + '<span class="tl-group-title">' + eH(g.title) + '</span></td></tr>';
+
+      g.list.forEach(function(t) {
+        var isDone = t.status === '已完成';
+        html += '<tr class="tl-row" data-exec="' + t.exec + '">';
+        html += '<td>' + execTag(t.exec) + '</td>';
+        if (!byFreq) html += '<td class="tl-freq">' + eH(t.frequency) + '</td>';
+        html += '<td class="tl-name">' + eH(t.checklistName) + '</td>';
+        html += '<td class="tl-src">' + (t.source === '[系统]' ? '系统' : '自定义') + '</td>';
+        html += '<td class="tl-date">' + t.date + '</td>';
+        html += '<td class="tl-sub" title="' + eH(t.executor) + '">' + eH(t.executor) + '</td>';
+        html += '<td style="text-align:center;"><span class="tl-status ' + (isDone ? 'done' : 'todo') + '">' + t.status + '</span></td>';
+        html += '</tr>';
+      });
+    });
+
+    html += '</tbody></table></div>';
     document.getElementById('taskListBody').innerHTML = html;
-    openModal('modal-task-list');
+  }
+
+  // 执行方筛选切换（不改变入口口径，仅过滤展示）
+  window.changeTaskListExecFilter = function(val) {
+    taskListCtx.execFilter = (val === 'gov' || val === 'ent') ? val : '';
+    renderUnifiedTaskList();
   };
+
+  // 矩阵单元格点击下钻 / 明细表操作列：查看任务清单（AC-GOV-DS-10/11）
+  // 政府线入口（矩阵单元格 / 责任明细表政府行操作列）
+  // 默认执行方筛选跟随责任类型，保证弹窗条数与所点矩阵单元格同源（BR-GOV-DS-27）
+  // 责任类型=全部时执行方也为全部，两条线并列
+  window.viewTaskList = function(domainId, frequency, objectName) {
+    openUnifiedTaskList(domainId, frequency || '', objectName || '', progressRespType);
+  };
+
+  // 企业线入口（企业自查矩阵 / 企业自查明细表操作列）
+  window.viewEntTaskList = function(domainId, freqLabel, entName) {
+    openUnifiedTaskList(domainId, freqLabel || '', entName || '', 'ent');
+  };
+
+  // 统一打开任务清单：execFilter 传 '' 表示政府+企业全部并列展示
+  function openUnifiedTaskList(domainId, freqLabel, targetName, execFilter) {
+    var d = DOMAIN_SUMMARY.find(function(x) { return x.id === domainId; });
+    var domainName = d ? d.name : domainId;
+    taskListCtx = {
+      domainId: domainId,
+      freq: freqLabel || '',
+      target: targetName || '',
+      execFilter: execFilter || '',
+      fromMatrix: !!(freqLabel && !targetName)
+    };
+    document.getElementById('taskListTitle').textContent = domainName
+      + (freqLabel ? ' — ' + freqLabel : '') + (targetName ? ' — ' + targetName : '') + ' 任务清单';
+    renderUnifiedTaskList();
+    openModal('modal-task-list');
+  }
 
   // 展开进度监督明细（汇总表操作列：展开明细）
   window.expandProgressDetail = function(domainId) {
@@ -3568,6 +4355,7 @@
 
   // ========== 新增检查表弹窗 ==========
   window.openNewChecklistModal = function() {
+    _activeChecklistModalId = 'modal-checklist';
     var domainId = currentNode;
     if (!domainId) { showToast('请先选择领域小类'); return; }
     var d = DOMAIN_SUMMARY.find(function(x) { return x.id === domainId; });
@@ -3588,12 +4376,15 @@
     applyClTypeReadOnly(false);
     // 新增模式为自定义检查表
     assignState.checklistType = 'custom';
-    // 新增模式显示检查库引用按钮和配置责任分配按钮
+    // 新增模式显示检查库引用按钮
     var btnRef = document.getElementById('btnRefLib');
     if (btnRef) btnRef.style.display = '';
-    var btnAssign = document.querySelector('#modal-checklist .btn-primary[onclick="openAssignModal()"]');
-    if (btnAssign) btnAssign.style.display = '';
-    var btnAddItem = document.querySelector('#modal-checklist .btn-primary[onclick*="addInlineCheckItem"]');
+    // V7.0.262：责任配置右上角按钮的显隐改由 renderAssignResult 按「是否已配置」统一控制。
+    // 原先此处用 querySelector('.btn-primary[onclick="openAssignModal()"]') 定位，
+    // 空态主按钮同为 btn-primary + 同 onclick，会被误命中，故删除该段。
+    // V7.0.261：空态内也有同 onclick 的新增按钮且 DOM 更靠后，querySelector 会误命中它，
+    // 导致右上角按钮显隐失控（系统表只读态仍显示）。改为按 id 精确定位。
+    var btnAddItem = document.getElementById('btnAddItem');
     if (btnAddItem) btnAddItem.style.display = '';
     // 清空责任分配数据
     clAssignData = null;
@@ -4106,6 +4897,7 @@
   }
 
   window.editChecklist = function(domainId, idx) {
+    _activeChecklistModalId = 'modal-checklist';
     if (!CONFIG_DATA[domainId] || !CONFIG_DATA[domainId].checklists || !CONFIG_DATA[domainId].checklists[idx]) return;
     var cl = CONFIG_DATA[domainId].checklists[idx];
     var d = DOMAIN_SUMMARY.find(function(x) { return x.id === domainId; });
@@ -4117,12 +4909,12 @@
     assignState.checklistType = cl.checklistType || 'custom';
     // 设置字段只读态（系统检查表名称/周期/内容只读）
     applyClTypeReadOnly(isSystemCl);
-    // 编辑模式下隐藏检查库引用按钮和配置责任分配按钮（系统表和自定义表均不允许引用，责任配置通过列表操作列调整）
+    // 编辑模式下隐藏检查库引用按钮（系统表和自定义表均不允许引用）
     var btnRef = document.getElementById('btnRefLib');
     if (btnRef) btnRef.style.display = 'none';
-    var btnAssign = document.querySelector('#modal-checklist .btn-primary[onclick="openAssignModal()"]');
-    if (btnAssign) btnAssign.style.display = 'none';
-    var btnAddItem = document.querySelector('#modal-checklist .btn-primary[onclick*="addInlineCheckItem"]');
+    // V7.0.262：责任配置右上角按钮不再按新增/编辑模式强制隐藏，
+    // 改由 renderAssignResult 按「是否已配置」控制（未配置隐藏、已配置恢复）。
+    var btnAddItem = document.getElementById('btnAddItem');
     if (btnAddItem) btnAddItem.style.display = isSystemCl ? 'none' : '';
     // 设置名称
     var nameInput = document.getElementById('clName');
@@ -4374,10 +5166,10 @@
     // 初始化配置状态（共用逻辑）
     initConfigStateForDomain(domainId, d);
 
-    // 切换到任务配置tab
+    // 切换到监管配置tab
     currentTab = 'tab-config';
     document.querySelectorAll('.tab-btn').forEach(function(btn) {
-      btn.classList.toggle('active', btn.textContent === '任务配置');
+      btn.classList.toggle('active', btn.textContent === '监管配置');
     });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
     document.getElementById('tab-config').classList.add('active');
@@ -4387,17 +5179,17 @@
   // 关闭配置页（即时保存模式下直接清空状态）
   window.closeDomainConfig = function() {
     configState.domainId = null;
-    // 保持在当前领域节点，显示任务配置tab空状态
+    // 保持在当前领域节点，显示监管配置tab空状态
     currentTab = 'tab-config';
     document.querySelectorAll('.tab-btn').forEach(function(btn) {
-      btn.classList.toggle('active', btn.textContent === '任务配置');
+      btn.classList.toggle('active', btn.textContent === '监管配置');
     });
     document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
     document.getElementById('tab-config').classList.add('active');
     renderConfig();
   };
 
-  // 渲染任务配置Tab
+  // 渲染监管配置Tab
   function renderConfig() {
     var el = document.getElementById('configContent');
     if (!el) return;
@@ -4406,7 +5198,7 @@
       if (currentNode && currentNode.startsWith('domain-')) {
         autoInitConfigState(currentNode);
       } else {
-        el.innerHTML = '<div class="empty-state"><div class="empty-icon">⚙️</div><div class="empty-text">请先在左侧树中选中一个领域小类</div><div class="empty-hint">选中后将显示该领域的任务配置</div></div>';
+        el.innerHTML = '<div class="empty-state"><div class="empty-text">请先在左侧树中选中一个领域小类</div></div>';
         return;
       }
     }
@@ -4426,7 +5218,7 @@
         }
       });
     }
-    configState.targetConfigDept = ''; // 不硬编码 d.dept，由⓪责任科室配置决定
+    configState.targetConfigDept = ''; // 不硬编码 d.dept，由责任科室配置决定
     // 确保 CONFIG_DATA 有初始结构（按监管单位维度）
     if (!CONFIG_DATA[domainId]) CONFIG_DATA[domainId] = { checklists: [], byUnit: {} };
     if (!CONFIG_DATA[domainId].byUnit) CONFIG_DATA[domainId].byUnit = {};
@@ -4462,7 +5254,7 @@
         } else {
           c.assignedObjects = allObjNames.slice();
         }
-        c.dept = CONFIG_DATA[domainId].dept || ''; // 系统检查表责任科室同步为⓪责任科室配置值
+        c.dept = CONFIG_DATA[domainId].dept || ''; // 系统检查表责任科室同步为责任科室配置值
       } else {
         c.person = Array.isArray(c.person) ? c.person : (c.person ? [c.person] : []);
         c.scan = c.scan || { enabled: true };
@@ -4492,12 +5284,10 @@
     var html = '';
     // 领域标题
     html += '<div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">';
-    html += '<h3 style="margin:0;font-size:var(--font-size-lg);font-weight:600;display:flex;align-items:center;gap:8px;">' + d.name + ' — 任务配置' + getDomainModeLabel(configState.domainId) + '</h3>';
+    html += '<h3 style="margin:0;font-size:var(--font-size-lg);font-weight:600;display:flex;align-items:center;gap:8px;">' + d.name + ' — 监管配置' + getDomainModeLabel(configState.domainId) + '</h3>';
     html += '<span style="font-size:var(--font-size-sm);color:var(--text-secondary);">' +
       '<b>' + objs.length + '</b> 个对象 · 已配置 <b>' + assigned + '</b> · 未配置 <b style="color:var(--danger)">' + (objs.length - assigned) + '</b></span>';
     html += '</div>';
-    // 上下文提示条（PRD §6.2.2.3）
-    html += '<div class="context-bar" style="margin-bottom:16px;">当前配置：' + d.name + '</div>';
     // ⓪ 责任科室配置（领域级别）—— 安委办视角下隐藏（责任科室是各单位内部事务）
     if (!isAwbUnit(currentPerspectiveId)) {
       // 检查是否有启用的系统检查表（BR-GOV-DS-12：有启用系统检查表时禁止切换责任科室）
@@ -4509,7 +5299,7 @@
         });
       }
 
-      html += '<div class="config-section-title">⓪ 责任科室配置</div>';
+      html += '<div class="config-section-title">责任科室配置</div>';
       html += '<div class="config-block">';
       var unitName2 = findTreeNode(TREE_DATA, 'root').name;
       var currentDept = (cfg && cfg.dept) || '';
@@ -4523,17 +5313,15 @@
       html += '</select>';
       if (hasEnabledSystemChecklist) {
         html += '<span style="font-size:var(--font-size-xs);color:var(--danger);">请先停用所有系统检查表后再切换责任科室</span>';
-      } else {
-        html += '<span style="font-size:var(--font-size-xs);color:var(--text-tertiary);">未配置时默认显示当前用户所属监管单位名称（BR-GOV-DS-12）</span>';
       }
       html += '</div>';
       html += '</div>';
     }
     // ① 扫码责任配置
-    html += '<div class="config-section-title">① 扫码责任配置</div>';
+    html += '<div class="config-section-title">扫码责任配置</div>';
     html += '<div class="config-block" id="configChecklistBlock"></div>';
     // ② 隐患责任配置（领域级别）
-    html += '<div class="config-section-title">② 隐患责任配置</div>';
+    html += '<div class="config-section-title">隐患责任配置</div>';
     html += '<div class="config-block" id="configHazardBlock"></div>';
 
     document.getElementById('configContent').innerHTML = html;
@@ -4546,7 +5334,6 @@
     var total = configState.objects.length;
     var html = '<div style="margin-bottom:8px;display:flex;align-items:center;gap:12px;">';
     html += '<button class="btn btn-primary btn-sm" onclick="openNewChecklistModal()">+ 新增检查表</button>';
-    html += '<span style="font-size:var(--font-size-xs);color:var(--text-tertiary);">带 [系统] 标签的检查表由超管端预分配自动带入（BR-GOV-DS-15），名称/周期只读、须分配全部对象</span>';
     html += '</div>';
     if (cfg && cfg.checklists && cfg.checklists.length) {
       html += '<div class="table-scroll"><table><thead><tr>';
@@ -4562,7 +5349,7 @@
             // 安委办视角：扫码责任 = 配置该表的监管单位名称
             scanRespText = c.org;
           } else {
-            // 普通视角（非安委办）：扫码责任跟随"责任科室"配置（⓪），未配置时回退为当前视角单位名称
+            // 普通视角（非安委办）：扫码责任跟随"责任科室"配置（责任科室），未配置时回退为当前视角单位名称
             var effectiveDept = (CONFIG_DATA[d.id] && CONFIG_DATA[d.id].dept) || getUnitNameById(currentPerspectiveId) || c.dept || '';
             var isDeptLevel = c.selectedDepts && c.selectedDepts.indexOf('__dept_level__') >= 0;
             if (isDeptLevel) {
@@ -4647,11 +5434,6 @@
       unitHazard = cfg.byUnit[currentPerspectiveId];
     }
 
-    // 显示当前配置单位标签
-    html += '<div style="padding: 8px 0 4px; font-size: 12px; color: var(--text-tertiary);">';
-    html += '当前配置单位：<span style="color: var(--text-secondary); font-weight: 500;">' + escapeHtml(unitName) + '</span>';
-    html += '</div>';
-
     var h = unitHazard;
     var handlerType = h.handlerType || ((domainMode === 'special') ? 'government' : 'enterprise');
     var handlerUserIds = h.handlerUserIds || [];
@@ -4693,7 +5475,7 @@
       html += '<div style="margin-bottom: 16px;">';
       html += '<div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">';
       html += '<span style="font-size: var(--font-size-sm); color: var(--text-secondary); min-width: 80px;">整改人：</span>';
-      html += '<span style="font-size: var(--font-size-sm); color: var(--text-tertiary);">企业方（按对象关联企业员工，不可配置）</span>';
+      html += '<span style="font-size: var(--font-size-sm); color: var(--text-tertiary);">企业方（不可配置）</span>';
       html += '</div>';
       html += '</div>';
     } else if (domainMode === 'special' && !hasCreatePermission) {
@@ -4701,7 +5483,7 @@
       html += '<div style="margin-bottom: 16px;">';
       html += '<div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">';
       html += '<span style="font-size: var(--font-size-sm); color: var(--text-secondary); min-width: 80px;">整改人类型：</span>';
-      html += '<span style="font-size: var(--font-size-sm); color: var(--text-tertiary);">本单位无新增权限，整改人类型由对象自身配置决定</span>';
+      html += '<span style="font-size: var(--font-size-sm); color: var(--text-tertiary);">本单位无新增权限，由对象自身配置决定</span>';
       html += '</div>';
       html += '</div>';
     } else {
@@ -4724,7 +5506,6 @@
     html += '<span style="font-size: var(--font-size-sm); color: var(--text-secondary); min-width: 80px; line-height: 32px;">复核人：</span>';
     html += '<div>' + renderCascadeSelector(d.id, reviewerUserIds, 'reviewer', deptName) + '</div>';
     html += '</div>';
-    html += '<div style="margin-left: 88px; font-size: 11px; color: var(--text-tertiary); margin-top: 4px;">💡 谁提交隐患，谁执行复核；配置到人则只有该人能复核，配置到科室则科室下所有人都能复核</div>';
     html += '</div>';
 
     html += '</div>';
@@ -5238,6 +6019,481 @@
     saveHazardConfigToStorage(domainId);
     renderDomainConfig();
     showToast('责任科室已更新');
+  };
+
+  // ========== 责任配置 Tab2（政府→企业要求线，V7.0.253；V7.0.256 位置前移，原 Tab3） ==========
+  // 独立存储 ENT_REQ_DATA[domainId] = { checklists: [...] }，与 Tab1 CONFIG_DATA 互不覆盖（BR-GOV-DS-31）
+  var ENT_REQ_DATA = {};
+  var entReqDraft = {};          // 草稿态：domainId → 深拷贝快照（BR-GOV-DS-18 复用）
+  var entReqDirty = {};          // 是否有未保存变更
+  var entClState = { domainId: null, editIdx: -1, checklistType: 'custom', assignedEnterprises: [] };
+  var entAssignState = { candidates: [], selected: [], isSystem: false, leftChecked: {}, rightChecked: {} };
+  var entPlaceCache = null;      // 重点场所原始数据缓存（含 enterprises）
+
+  // 取重点场所原始数据（含关联企业），按 internalId 归集
+  function getEntPlaceData() {
+    if (entPlaceCache) return entPlaceCache;
+    entPlaceCache = {};
+    if (typeof initKeyPlaceData === 'function') {
+      var specialDomains = DOMAIN_TABLE_DATA.filter(function(d) { return d.mode === 'special'; });
+      var raw = initKeyPlaceData(specialDomains);
+      Object.keys(raw).forEach(function(rawId) {
+        var internalId = DOMAIN_ID_MAP[rawId] || rawId;
+        entPlaceCache[internalId] = raw[rawId] || [];
+      });
+    }
+    return entPlaceCache;
+  }
+
+  // 按业态模式取责任企业候选（BR-GOV-DS-35），按企业聚合去重 + 视角过滤（BR-GOV-DS-26）
+  function getEntCandidates(domainId) {
+    var domainData = DOMAIN_TABLE_DATA.find(function(dd) { return (DOMAIN_ID_MAP[dd.id] || dd.id) === domainId; });
+    var mode = domainData ? domainData.mode : 'basic';
+    var isAwb = isAwbUnit(currentPerspectiveId);
+    var map = {}; // name → {name, count}
+    function addEnt(name, supervisors) {
+      if (!name) return;
+      if (!isAwb && supervisors && supervisors.length) {
+        var match = supervisors.some(function(s) { return s.orgId === currentPerspectiveId; });
+        if (!match) return;
+      }
+      if (!map[name]) map[name] = { name: name, count: 0 };
+      map[name].count++;
+    }
+    if (mode === 'special') {
+      // 重点场所：取关联企业的企业，无关联企业场所不进候选（边坡类为空）
+      var places = getEntPlaceData()[domainId] || [];
+      places.forEach(function(p) {
+        if (p.status === '0') return; // 停用场所不计
+        (p.enterprises || []).forEach(function(ent) { addEnt(ent.ent_name, p.supervisors); });
+      });
+    } else {
+      // 基础/项目/其他：对象即企业主体（项目按所属企业聚合，原型对象名即主体名）
+      // basic 模式 OBJECT_DETAILS 条目本身不带 supervisors，getVisibleObjects 会先过滤掉它们；
+      // 故先取全量对象并回退补齐领域监管单位（与 initConfigStateForDomain 同源），再按视角过滤（BR-GOV-DS-26）
+      var allObjs = OBJECT_DETAILS[domainId];
+      if (!allObjs) {
+        var summary = DOMAIN_SUMMARY.find(function(x) { return x.id === domainId; });
+        allObjs = summary ? generateObjects(summary) : [];
+      }
+      var domainSups = (domainData && domainData.supervisors) || [];
+      allObjs.forEach(function(o) {
+        var sups = (o.supervisors && o.supervisors.length) ? o.supervisors : domainSups;
+        addEnt(o.name, sups);
+      });
+    }
+    return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) { return a.name.localeCompare(b.name, 'zh'); });
+  }
+
+  // 初始化某领域的企业自查要求（系统表从超管预分配带入，全量企业；自定义表独立）
+  function initEntReqForDomain(domainId) {
+    if (ENT_REQ_DATA[domainId]) return;
+    var candidates = getEntCandidates(domainId);
+    var allNames = candidates.map(function(c) { return c.name; });
+    var checklists = [];
+    // 系统检查表：从超管端领域小类管理预分配带入（复用 Tab1 系统表来源，BR-GOV-DS-31/33）
+    // CONFIG_DATA 的 system 表经视角合并后可能被清空，故回退到原始预置 GOV_CONFIG_DATA（与 Tab1 同源种子数据）
+    var sysSource = (CONFIG_DATA[domainId] && CONFIG_DATA[domainId].checklists || []).filter(function(c) { return c.checklistType === 'system'; });
+    if (!sysSource.length && typeof GOV_CONFIG_DATA !== 'undefined' && GOV_CONFIG_DATA[domainId]) {
+      sysSource = (GOV_CONFIG_DATA[domainId].checklists || []).filter(function(c) { return c.checklistType === 'system'; });
+    }
+    sysSource.forEach(function(c) {
+      checklists.push({
+        name: c.name, checklistType: 'system', frequency: c.frequency || c.cycle || '每月检查1次',
+        skipHoliday: !!c.skipHoliday, enabled: c.enabled !== false,
+        assignedEnterprises: allNames.slice(), items: Array.isArray(c.items) ? JSON.parse(JSON.stringify(c.items)) : [],
+        org: c.org || '', orgId: c.orgId || ''
+      });
+    });
+    ENT_REQ_DATA[domainId] = { checklists: checklists };
+  }
+
+  function markEntReqDirty(domainId) { entReqDirty[domainId] = true; }
+
+  // 渲染责任配置 Tab2
+  function renderResponsibility() {
+    var el = document.getElementById('responsibilityContent');
+    if (!el) return;
+    var domainId = currentNode;
+    if (!domainId || !domainId.startsWith('domain-')) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-text">请先在左侧树中选中一个领域小类</div></div>';
+      return;
+    }
+    initEntReqForDomain(domainId);
+    var d = DOMAIN_SUMMARY.find(function(x) { return x.id === domainId; });
+    var candidates = getEntCandidates(domainId);
+    var total = candidates.length;
+    var data = ENT_REQ_DATA[domainId];
+    var configuredEnts = {};
+    (data.checklists || []).forEach(function(c) { (c.assignedEnterprises || []).forEach(function(n) { configuredEnts[n] = true; }); });
+    var assignedCount = Object.keys(configuredEnts).length;
+
+    var html = '';
+    html += '<div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;">';
+    html += '<h3 style="margin:0;font-size:var(--font-size-lg);font-weight:600;display:flex;align-items:center;gap:8px;">' + (d ? d.name : '') + ' — 责任配置' + getDomainModeLabel(domainId) + '</h3>';
+    html += '<span style="font-size:var(--font-size-sm);color:var(--text-secondary);"><b>' + total + '</b> 家企业 · 已配置 <b>' + assignedCount + '</b> · 未配置 <b style="color:var(--danger)">' + (total - assignedCount) + '</b></span>';
+    html += '</div>';
+
+    if (total === 0) {
+      html += '<div class="empty-state" style="padding:24px;"><div class="empty-text">该领域暂无可分配的企业主体</div></div>';
+      el.innerHTML = html;
+      return;
+    }
+
+    html += '<div class="config-block">';
+    html += '<div style="margin-bottom:8px;display:flex;align-items:center;gap:12px;">';
+    html += '<button class="btn btn-primary btn-sm" onclick="openEntChecklistModal()">+ 新增检查表</button>';
+    html += '</div>';
+    if (data.checklists && data.checklists.length) {
+      html += '<div class="table-scroll"><table><thead><tr>';
+      html += '<th>检查表名称</th><th>检查表来源</th><th>检查频次</th><th>已分配企业数</th><th>责任企业</th><th>状态</th><th class="action-col">操作</th>';
+      html += '</tr></thead><tbody>';
+      data.checklists.forEach(function(c, idx) {
+        var typeTag = c.checklistType === 'custom' ? '<span class="tag tag-orange">[自定义]</span>' : '<span class="tag tag-blue">[系统]</span>';
+        var ac = (c.assignedEnterprises || []).length;
+        var entText = ac === 0 ? '—' : (ac <= 2 ? c.assignedEnterprises.join('、') : c.assignedEnterprises.slice(0, 2).join('、') + ' 等' + ac + '家');
+        if (isAwbUnit(currentPerspectiveId) && c.checklistType === 'system' && c.org) entText += '（' + c.org + '）';
+        html += '<tr><td>' + eH(c.name) + '</td>';
+        html += '<td>' + typeTag + '</td>';
+        html += '<td>' + eH(c.frequency || '—') + '</td>';
+        html += '<td><a class="btn-link" onclick="viewEntAssigned(\'' + domainId + '\',' + idx + ')">' + ac + '/' + total + '</a></td>';
+        html += '<td><span class="tag tag-green">' + eH(entText) + '</span></td>';
+        html += '<td><label class="toggle-switch"><input type="checkbox"' + (c.enabled !== false ? ' checked' : '') + ' onchange="toggleEntReq(\'' + domainId + '\',' + idx + ',this.checked)"><span class="toggle-slider"></span></label></td>';
+        var actionBtns = '<button class="btn-link" onclick="editEntChecklist(\'' + domainId + '\',' + idx + ')">编辑</button>';
+        if (c.checklistType !== 'system') actionBtns += '<button class="btn-link danger" onclick="deleteEntReq(\'' + domainId + '\',' + idx + ')">删除</button>';
+        html += '<td class="action-col">' + actionBtns + '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    } else {
+      html += '<div class="empty-state" style="padding:20px;"><div class="empty-text">暂无企业自查检查表，请点击"+ 新增检查表"手动创建</div></div>';
+    }
+    html += '</div>';
+    // 底部固定操作栏（草稿态统一保存，复用 BR-GOV-DS-18）
+    html += '<div style="display:flex;justify-content:flex-end;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border-light);">';
+    html += '<button class="btn btn-default" onclick="cancelEntReq(\'' + domainId + '\')">取消</button>';
+    html += '<button class="btn btn-primary" onclick="saveEntReq(\'' + domainId + '\')">保存配置</button>';
+    html += '</div>';
+    el.innerHTML = html;
+  }
+
+  // 新增企业自查检查表弹窗
+  window.openEntChecklistModal = function() {
+    var domainId = currentNode;
+    if (!domainId || !domainId.startsWith('domain-')) { showToast('请先选择领域小类'); return; }
+    initEntReqForDomain(domainId);
+    _activeChecklistModalId = 'modal-ent-checklist';
+    entClState = { domainId: domainId, editIdx: -1, checklistType: 'custom', assignedEnterprises: [] };
+    document.getElementById('entClModalTitle').textContent = '新增企业自查检查表';
+    var nameInput = document.getElementById('entClName');
+    nameInput.value = ''; nameInput.readOnly = false; nameInput.style.background = '';
+    document.getElementById('entClCycleN').value = '1';
+    document.getElementById('entClCycleUnit').value = '月';
+    document.getElementById('entClCycleM').value = '1';
+    ['entClCycleN', 'entClCycleUnit', 'entClCycleM'].forEach(function(id) { var e2 = document.getElementById(id); e2.disabled = false; e2.style.background = ''; });
+    document.getElementById('entClSkipHoliday').classList.remove('active');
+    document.getElementById('entBtnRefLib').style.display = '';
+    document.getElementById('entBtnAddItem').style.display = '';
+    setModalCheckItems([]);
+    clCheckItemCounter = 0;
+    renderCheckitemList([]);
+    renderEntAssignResult();
+    openModal('modal-ent-checklist');
+  };
+
+  // 编辑企业自查检查表
+  window.editEntChecklist = function(domainId, idx) {
+    var data = ENT_REQ_DATA[domainId];
+    if (!data || !data.checklists[idx]) return;
+    var c = data.checklists[idx];
+    _activeChecklistModalId = 'modal-ent-checklist';
+    var isSystem = c.checklistType === 'system';
+    entClState = { domainId: domainId, editIdx: idx, checklistType: c.checklistType, assignedEnterprises: (c.assignedEnterprises || []).slice() };
+    document.getElementById('entClModalTitle').textContent = '编辑企业自查检查表';
+    var nameInput = document.getElementById('entClName');
+    nameInput.value = c.name || '';
+    nameInput.readOnly = isSystem; nameInput.style.background = isSystem ? 'var(--bg-section)' : '';
+    var parsed = parseCycle(c.frequency);
+    document.getElementById('entClCycleN').value = parsed.n;
+    document.getElementById('entClCycleUnit').value = parsed.unit;
+    document.getElementById('entClCycleM').value = parsed.m;
+    ['entClCycleN', 'entClCycleUnit', 'entClCycleM'].forEach(function(id) { var e2 = document.getElementById(id); e2.disabled = isSystem; e2.style.background = isSystem ? 'var(--bg-section)' : ''; });
+    document.getElementById('entClSkipHoliday').classList.toggle('active', !!c.skipHoliday);
+    document.getElementById('entBtnRefLib').style.display = 'none'; // 编辑不提供检查库引用（同 Tab1）
+    // 系统自查表内容只读，新增入口同步隐藏（与政府侧 applyClTypeReadOnly 后的处理对齐）
+    document.getElementById('entBtnAddItem').style.display = isSystem ? 'none' : '';
+    var checkItems = Array.isArray(c.items) ? c.items.map(function(it, i) { return { id: it.id || ('item_' + i), num: i + 1, name: it.name || '', contents: it.contents || [] }; }) : [];
+    clCheckItemCounter = checkItems.length;
+    setModalCheckItems(checkItems);
+    renderCheckitemList(checkItems, isSystem);
+    renderEntAssignResult();
+    openModal('modal-ent-checklist');
+  };
+
+  // 责任企业回显
+  function renderEntAssignResult() {
+    var box = document.getElementById('entClAssignResult');
+    if (!box) return;
+    var ents = entClState.assignedEnterprises || [];
+    var head = '<div class="assign-sum-wrap"><table class="assign-sum">' +
+      '<colgroup><col><col style="width:76px"></colgroup>' +
+      '<thead><tr><th>责任企业</th><th class="as-act">操作</th></tr></thead>';
+    // 未配置 → 插画空态（无表头，同政府侧，V7.0.264）
+    if (!ents.length) {
+      box.innerHTML = assignSumEmpty('openEntAssignModal()', '选择责任企业');
+      toggleAssignHead('entClAssignHeadActs', true);
+      return;
+    }
+    toggleAssignHead('entClAssignHeadActs', false);
+    // 已配置 → 单行汇总，企业名标签前 3 个 + 「+N」；行级移除收进「选择责任企业」弹窗
+    box.innerHTML = head +
+      '<tbody><tr>' +
+      '<td class="as-cell-tags">' + asTags(ents, 'openEntAssignDetail()') + '</td>' +
+      '<td class="as-act"><button type="button" class="btn-link" onclick="openEntAssignModal()">编辑</button></td>' +
+      '</tr></tbody></table></div>';
+  }
+
+  // 只读明细弹窗（企业侧）：全部责任企业名单
+  window.openEntAssignDetail = function() {
+    var ents = entClState.assignedEnterprises || [];
+    if (!ents.length) { showToast('尚未配置责任企业'); return; }
+    document.getElementById('adTitle').textContent = '责任企业明细';
+    var html = '<div class="ad-meta">共 <b>' + ents.length + '</b> 家责任企业</div>' +
+      '<div class="ad-sec"><div class="ad-sec-title">责任企业（' + ents.length + '）</div>' +
+      '<div class="ad-tags">' + ents.map(function(n) { return '<span class="as-tag" title="' + eH(n) + '">' + eH(n) + '</span>'; }).join('') + '</div></div>';
+    document.getElementById('adBody').innerHTML = html;
+    openModal('modal-assign-detail');
+  };
+
+  window.removeEntFromCl = function(name) {
+    if (entClState.checklistType === 'system') { showToast('系统检查表须全量企业分配，不可移除'); return; }
+    entClState.assignedEnterprises = entClState.assignedEnterprises.filter(function(n) { return n !== name; });
+    renderEntAssignResult();
+  };
+
+  // 打开企业选择弹窗
+  window.openEntAssignModal = function() {
+    var domainId = entClState.domainId || currentNode;
+    var candidates = getEntCandidates(domainId);
+    var isSystem = entClState.checklistType === 'system';
+    entAssignState = {
+      candidates: candidates,
+      selected: (entClState.assignedEnterprises || []).slice(),
+      isSystem: isSystem, leftChecked: {}, rightChecked: {}
+    };
+    document.getElementById('entAssignEmpty').style.display = candidates.length === 0 ? '' : 'none';
+    renderEntShuttle();
+    openModal('modal-ent-assign');
+  };
+
+  function renderEntShuttle() {
+    var left = document.getElementById('entShuttleLeft');
+    var right = document.getElementById('entShuttleRight');
+    var sel = entAssignState.selected;
+    var all = entAssignState.candidates;
+    left.innerHTML = all.map(function(c) {
+      var chosen = sel.indexOf(c.name) >= 0;
+      var safe = eH(c.name).replace(/'/g, "\\'");
+      if (chosen) {
+        return '<label class="shuttle-item is-chosen">' +
+          '<input type="checkbox" checked disabled>' +
+          '<span style="flex:1;font-size:var(--font-size-sm);">' + eH(c.name) + '</span>' +
+          '<span style="font-size:var(--font-size-xs);">' + c.count + '个对象</span></label>';
+      }
+      return '<label class="shuttle-item">' +
+        '<input type="checkbox"' + (entAssignState.leftChecked[c.name] ? ' checked' : '') + ' onchange="entShuttleCheck(\'' + safe + '\',\'left\',this.checked)">' +
+        '<span style="flex:1;font-size:var(--font-size-sm);">' + eH(c.name) + '</span>' +
+        '<span style="font-size:var(--font-size-xs);color:var(--text-tertiary);">' + c.count + '个对象</span></label>';
+    }).join('') || '<div style="padding:16px;text-align:center;color:var(--text-tertiary);font-size:var(--font-size-sm);">无候选企业</div>';
+    right.innerHTML = sel.map(function(n) {
+      return '<label class="shuttle-item">' +
+        '<input type="checkbox"' + (entAssignState.rightChecked[n] ? ' checked' : '') + ' onchange="entShuttleCheck(\'' + eH(n).replace(/'/g, "\\'") + '\',\'right\',this.checked)">' +
+        '<span style="flex:1;font-size:var(--font-size-sm);">' + eH(n) + '</span></label>';
+    }).join('') || '<div style="padding:16px;text-align:center;color:var(--text-tertiary);font-size:var(--font-size-sm);">尚未选择企业</div>';
+    document.getElementById('entAssignCount').textContent = sel.length;
+    var selectable = all.filter(function(c) { return sel.indexOf(c.name) < 0; });
+    var leftAll = document.getElementById('entSelAllLeft');
+    if (leftAll) {
+      leftAll.disabled = selectable.length === 0;
+      leftAll.checked = selectable.length > 0 && selectable.every(function(c) { return !!entAssignState.leftChecked[c.name]; });
+    }
+    var rightAll = document.getElementById('entSelAllRight');
+    if (rightAll) {
+      rightAll.disabled = sel.length === 0;
+      rightAll.checked = sel.length > 0 && sel.every(function(n) { return !!entAssignState.rightChecked[n]; });
+    }
+  }
+  window.entShuttleCheck = function(name, side, checked) {
+    if (side === 'left') entAssignState.leftChecked[name] = checked;
+    else entAssignState.rightChecked[name] = checked;
+  };
+  window.entShuttleMove = function(dir) {
+    if (dir === 'leftToRight') {
+      Object.keys(entAssignState.leftChecked).forEach(function(n) {
+        if (entAssignState.leftChecked[n] && entAssignState.selected.indexOf(n) < 0) entAssignState.selected.push(n);
+      });
+      entAssignState.leftChecked = {};
+    } else {
+      if (entAssignState.isSystem) { showToast('系统检查表须全量企业分配，不可移除'); return; }
+      var toRemove = Object.keys(entAssignState.rightChecked).filter(function(n) { return entAssignState.rightChecked[n]; });
+      entAssignState.selected = entAssignState.selected.filter(function(n) { return toRemove.indexOf(n) < 0; });
+      entAssignState.rightChecked = {};
+    }
+    renderEntShuttle();
+  };
+  window.entShuttleToggleAll = function(checked, side) {
+    if (side === 'left') {
+      entAssignState.candidates.forEach(function(c) { if (entAssignState.selected.indexOf(c.name) < 0) entAssignState.leftChecked[c.name] = checked; });
+    } else {
+      entAssignState.selected.forEach(function(n) { entAssignState.rightChecked[n] = checked; });
+    }
+    renderEntShuttle();
+  };
+  window.confirmEntAssign = function() {
+    entClState.assignedEnterprises = entAssignState.selected.slice();
+    renderEntAssignResult();
+    closeModal('modal-ent-assign');
+    showToast('已选择 ' + entClState.assignedEnterprises.length + ' 家责任企业');
+  };
+
+  // 提交企业自查检查表（保存校验）
+  window.submitEntChecklist = function() {
+    var domainId = entClState.domainId;
+    var name = (document.getElementById('entClName').value || '').trim();
+    if (!name) { showToast('请输入检查表名称'); return; }
+    var n = parseInt(document.getElementById('entClCycleN').value, 10) || 1;
+    var unit = document.getElementById('entClCycleUnit').value;
+    var m = parseInt(document.getElementById('entClCycleM').value, 10) || 1;
+    var frequency = '每' + (n > 1 ? n : '') + unit + '检查' + m + '次';
+    var ents = entClState.assignedEnterprises || [];
+    var candidates = getEntCandidates(domainId);
+    // 系统表强制全量（BR-GOV-DS-33）
+    if (entClState.checklistType === 'system' && ents.length < candidates.length) {
+      showToast('系统检查表须将所有企业分配完毕后再保存'); return;
+    }
+    // 自定义表至少 1 家企业方可启用生成任务
+    if (entClState.checklistType !== 'system' && ents.length === 0) {
+      showToast('请至少分配 1 家责任企业'); return;
+    }
+    var items = getModalCheckItems().map(function(it) { return { id: it.id, name: it.name, contents: it.contents || [] }; });
+    var skipHoliday = document.getElementById('entClSkipHoliday').classList.contains('active');
+    var data = ENT_REQ_DATA[domainId];
+    if (entClState.editIdx >= 0) {
+      var c = data.checklists[entClState.editIdx];
+      c.name = name; c.frequency = frequency; c.skipHoliday = skipHoliday; c.assignedEnterprises = ents.slice(); c.items = items;
+    } else {
+      data.checklists.push({ name: name, checklistType: 'custom', frequency: frequency, skipHoliday: skipHoliday, enabled: true, assignedEnterprises: ents.slice(), items: items });
+    }
+    markEntReqDirty(domainId);
+    closeModal('modal-ent-checklist');
+    renderResponsibility();
+    showToast('检查表已暂存，点击"保存配置"统一提交');
+  };
+
+  // 启停/删除
+  window.toggleEntReq = function(domainId, idx, checked) {
+    var c = ENT_REQ_DATA[domainId] && ENT_REQ_DATA[domainId].checklists[idx];
+    if (!c) return;
+    c.enabled = checked;
+    markEntReqDirty(domainId);
+    showToast(checked ? '已启用，将生成企业自查任务' : '已停用，不再生成任务');
+  };
+  window.deleteEntReq = function(domainId, idx) {
+    var c = ENT_REQ_DATA[domainId] && ENT_REQ_DATA[domainId].checklists[idx];
+    if (!c) return;
+    if (c.checklistType === 'system') { showToast('系统检查表不可删除'); return; }
+    if (!confirm('确定删除检查表「' + c.name + '」？删除后不可恢复。')) return;
+    ENT_REQ_DATA[domainId].checklists.splice(idx, 1);
+    markEntReqDirty(domainId);
+    renderResponsibility();
+    showToast('已删除');
+  };
+  window.viewEntAssigned = function(domainId, idx) {
+    var c = ENT_REQ_DATA[domainId] && ENT_REQ_DATA[domainId].checklists[idx];
+    if (!c) return;
+    document.getElementById('objectsTitle').textContent = c.name + ' — 已分配责任企业';
+    var html = '';
+    (c.assignedEnterprises || []).forEach(function(n, i) {
+      html += '<div style="padding:6px 0;font-size:var(--font-size-sm);border-bottom:1px solid var(--border-light);">' + (i + 1) + '. ' + eH(n) + '</div>';
+    });
+    if (!html) html = '<div style="padding:16px;text-align:center;color:var(--text-secondary);">暂未分配企业</div>';
+    document.getElementById('objectsBody').innerHTML = html;
+    openModal('modal-objects');
+  };
+
+  // 草稿态：保存/取消（复用 BR-GOV-DS-18）
+  window.saveEntReq = function(domainId) {
+    var data = ENT_REQ_DATA[domainId];
+    if (!data) return;
+    var candidates = getEntCandidates(domainId);
+    // 冲突检测：系统表须全量
+    var conflict = (data.checklists || []).some(function(c) {
+      return c.checklistType === 'system' && c.enabled !== false && (c.assignedEnterprises || []).length < candidates.length;
+    });
+    if (conflict) { showToast('存在系统检查表未全量分配企业，请处理后再保存'); return; }
+    entReqDirty[domainId] = false;
+    entReqDraft[domainId] = JSON.parse(JSON.stringify(data));
+    // 模拟生成企业自查任务（BR-TM-05）：统计启用检查表 × 企业 × 频次
+    var taskCount = 0;
+    (data.checklists || []).forEach(function(c) {
+      if (c.enabled === false) return;
+      var parsed = parseCycle(c.frequency);
+      taskCount += (c.assignedEnterprises || []).length * parsed.m;
+    });
+    showToast('保存成功，已按频次生成 ' + taskCount + ' 条企业自查任务（推送企业移动端）');
+    renderResponsibility();
+  };
+  window.cancelEntReq = function(domainId) {
+    if (entReqDraft[domainId]) {
+      ENT_REQ_DATA[domainId] = JSON.parse(JSON.stringify(entReqDraft[domainId]));
+    } else {
+      delete ENT_REQ_DATA[domainId];
+      initEntReqForDomain(domainId);
+    }
+    entReqDirty[domainId] = false;
+    renderResponsibility();
+    showToast('已放弃未保存变更');
+  };
+
+  // 只读测试钩子：供 Playwright E2E 读取内部状态与驱动汇总分支，不参与业务逻辑
+  window.__dsTest = {
+    getEntCandidates: getEntCandidates,
+    // V7.0.260 责任配置汇总验证用
+    getClAssignData: function() { return clAssignData; },
+    setClAssignData: function(d) { clAssignData = d; renderAssignResult(); },
+    renderAssignResult: renderAssignResult,
+    renderEntAssignResult: renderEntAssignResult,
+    clAllPersons: clAllPersons,
+    clIsDeptLevel: clIsDeptLevel,
+    getEntReqData: function() { return ENT_REQ_DATA; },
+    getEntClState: function() { return entClState; },
+    getEntAssignState: function() { return entAssignState; },
+    getEntReqDirty: function(domainId) { return !!entReqDirty[domainId]; },
+    selectNode: selectNode,
+    // 汇总分支验证用：非领域节点隐藏 Tab 导航，需直接驱动汇总渲染
+    renderEntSummaryByCat: function(catName) {
+      var list = DOMAIN_SUMMARY.filter(function(x) { return x.cat === catName; });
+      renderProgressSummary(list, document.getElementById('progressContent'));
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      document.getElementById('tab-progress').classList.add('active');
+    },
+    getRespType: function() { return progressRespType; },
+    getRespFreqStats: getRespFreqStats,
+    respOverallStats: respOverallStats,
+    buildDetailRows: buildDetailRows,
+    getTaskListCtx: function() { return taskListCtx; },
+    collectUnifiedTasks: collectUnifiedTasks,
+    openUnifiedTaskList: openUnifiedTaskList,
+    // 诊断用：暴露视角/可见对象/配置数据只读快照（不参与业务逻辑）
+    diag: function(domainId) {
+      return {
+        perspective: currentPerspectiveId,
+        isAwb: !!isAwbUnit(currentPerspectiveId),
+        objects: OBJECT_DETAILS[domainId] || null,
+        visible: getVisibleObjects(domainId),
+        domainData: DOMAIN_TABLE_DATA.find(function(dd) { return (DOMAIN_ID_MAP[dd.id] || dd.id) === domainId; }) || null,
+        configChecklists: (CONFIG_DATA[domainId] && CONFIG_DATA[domainId].checklists) || []
+      };
+    }
   };
 
   // 面包屑推送

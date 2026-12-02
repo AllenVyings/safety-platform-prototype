@@ -351,6 +351,15 @@
       '<div class="check-row">' + miniQr('yellow') + '<div class="check-row-main"><div class="check-row-title">季度消防设施检查未完成</div><div class="check-row-person">' + PERSON_ICON + '李四（技术经理）</div></div><span class="overdue-badge">已超期1周期</span></div>' +
       '<div class="check-row">' + miniQr('yellow') + '<div class="check-row-main"><div class="check-row-title">危化品专项检查未完成</div><div class="check-row-person">' + PERSON_ICON + '王五（安全主管）</div></div><span class="overdue-badge">已超期1周期</span></div>' +
       '</div></div>';
+    // 个人码视角履职明细：只列本人（王五）任务；红码日含 1 条超期2周期红事件，保证维度色=红
+    var PANEL_CHECK_RED_PERSONAL = '<div class="panel-card"><div class="check-list">' +
+      '<div class="check-row">' + miniQr('red') + '<div class="check-row-main"><div class="check-row-title">企业月度安全自查未完成</div><div class="check-row-person">' + PERSON_ICON + '王五（安全主管）</div></div><span class="overdue-badge">已超期2周期</span></div>' +
+      '<div class="check-row">' + miniQr('yellow') + '<div class="check-row-main"><div class="check-row-title">危化品专项检查未完成</div><div class="check-row-person">' + PERSON_ICON + '王五（安全主管）</div></div><span class="overdue-badge">已超期1周期</span></div>' +
+      '</div></div>';
+    var PANEL_CHECK_YELLOW_PERSONAL = '<div class="panel-card"><div class="check-list">' +
+      '<div class="check-row">' + miniQr('yellow') + '<div class="check-row-main"><div class="check-row-title">企业月度安全自查未完成</div><div class="check-row-person">' + PERSON_ICON + '王五（安全主管）</div></div><span class="overdue-badge">已超期1周期</span></div>' +
+      '<div class="check-row">' + miniQr('yellow') + '<div class="check-row-main"><div class="check-row-title">危化品专项检查未完成</div><div class="check-row-person">' + PERSON_ICON + '王五（安全主管）</div></div><span class="overdue-badge">已超期1周期</span></div>' +
+      '</div></div>';
     var PANEL_HAZARD = '<div class="panel-card hazard-card">' + stampSvg('待整改') +
       '<div class="hazard-title">配电室灭火器压力不足且超过检验有效期</div>' +
       '<div class="hazard-field"><span class="lbl">管控对象：</span>配电室</div>' +
@@ -380,6 +389,15 @@
         { name: '危化品存储柜', owner: '李四', status: 'green' }
       ]
     };
+    // 个人码视角数据源：人员取企业用户管理（§6.3.4）用户表层级，区域取本人（王五）负责的场所/危险源
+    var PERSON_VIEWER = '王五';
+    var PERSON_SUBORDINATES = [
+      { name: '赵六', owner: '工程师 · 工程技术组', status: 'red', role: '员工' }
+    ];
+    var PERSON_AREAS = ASSOC_OBJECTS.places.filter(function(r){ return r.owner === '王五'; })
+      .map(function(r){ return { name: r.name, owner: r.owner, status: r.status, role: '场所' }; })
+      .concat(ASSOC_OBJECTS.hazards.filter(function(r){ return r.owner === '王五'; })
+      .map(function(r){ return { name: r.name, owner: r.owner, status: r.status, role: '危险源' }; }));
     function assocGroupHtml(title, rows, gi) {
       var worst = rows.some(function(r){ return r.status === 'red'; }) ? 'red' : (rows.some(function(r){ return r.status === 'yellow'; }) ? 'yellow' : 'green');
       var html = '<div class="panel-card assoc-group" id="assocGroup' + gi + '">' +
@@ -402,6 +420,28 @@
         assocGroupHtml('下属危险源异常码', hazards.filter(function(r){ return r.status !== 'green'; }), 1);
     }
     var PANEL_ASSOC = buildAssocPanel();
+    // 个人码视角：上下关联 = 下属人员异常码 + 负责区域异常码
+    function buildPersonalAssocPanel() {
+      var subs = PERSON_SUBORDINATES;
+      var areas = PERSON_AREAS;
+      var abSub = subs.filter(function(r){ return r.status !== 'green'; }).length;
+      var abArea = areas.filter(function(r){ return r.status !== 'green'; }).length;
+      var subPct = subs.length ? Math.round(abSub / subs.length * 100) : 0;
+      var areaPct = areas.length ? Math.round(abArea / areas.length * 100) : 0;
+      return '<div class="threshold-tip">下属人员异常 ' + abSub + '/' + subs.length + '（' + subPct + '%）、负责区域异常 ' + abArea + '/' + areas.length + '（' + areaPct + '%），超 <b>40%</b>，个人码变红</div>' +
+        assocGroupHtml('下属人员异常码', subs.filter(function(r){ return r.status !== 'green'; }), 0) +
+        assocGroupHtml('负责区域异常码', areas.filter(function(r){ return r.status !== 'green'; }), 1);
+    }
+    var PANEL_ASSOC_PERSONAL = buildPersonalAssocPanel();
+    // 视角识别：个人码入口显式标记；无标记时按对象名是否为用户表人员兜底
+    var isPersonalView = false;
+    try {
+      if (localStorage.getItem('codeChangePerspective') === 'personal') isPersonalView = true;
+      if (!isPersonalView) {
+        var _pName = localStorage.getItem('codeChangeEntityName') || '';
+        isPersonalView = (_pName === PERSON_VIEWER);
+      }
+    } catch (e) {}
     var PANELS = [PANEL_CHECK_RED, PANEL_HAZARD, PANEL_ASSOC, EMPTY_HTML, EMPTY_HTML, EMPTY_HTML];
 
     // 上下关联：折叠分组切换
@@ -465,12 +505,12 @@
         // 黄码日：履职检查黄（示例事件均为黄码级）
         DIMS[0].status = 'yellow'; DIMS[1].status = 'green';
         for (var i = 2; i < 6; i++) DIMS[i].status = 'green';
-        PANELS = [PANEL_CHECK_YELLOW, emptyHtml, emptyHtml, emptyHtml, emptyHtml, emptyHtml];
+        PANELS = [isPersonalView ? PANEL_CHECK_YELLOW_PERSONAL : PANEL_CHECK_YELLOW, emptyHtml, emptyHtml, emptyHtml, emptyHtml, emptyHtml];
       } else {
         // 红码日：履职检查红 + 隐患整改红 + 上下关联红（明细含「超期未整改」红章=红码级；上下关联为异常占比超40%致红，状态须与数据对应）
         DIMS[0].status = 'red'; DIMS[1].status = 'red'; DIMS[2].status = 'red';
         DIMS[3].status = 'green'; DIMS[4].status = 'green'; DIMS[5].status = 'green';
-        PANELS = [PANEL_CHECK_RED, PANEL_HAZARD, PANEL_ASSOC, emptyHtml, emptyHtml, emptyHtml];
+        PANELS = [isPersonalView ? PANEL_CHECK_RED_PERSONAL : PANEL_CHECK_RED, PANEL_HAZARD, isPersonalView ? PANEL_ASSOC_PERSONAL : PANEL_ASSOC, emptyHtml, emptyHtml, emptyHtml];
       }
     }
 

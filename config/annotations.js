@@ -1619,6 +1619,16 @@ var ANNOTATIONS_CONFIG = {
       categoryColor: 'warning',
       description: '固定3槽轮播：左=前一维度、中=选中维度、右=后一维度。点左/右卡片循环切换，选中居中高亮。无数据维度显示"暂无数据"空态。',
       prdRef: '6.5.12 异常记录'
+    },
+    {
+      id: 'm-cc-004',
+      selector: '.threshold-tip',
+      position: 'top-right',
+      title: '上下关联分组',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: '对象视角（企业码/场所码/危险源码进入）：分「下属场所异常码」「下属危险源异常码」两组，阈值=场所+危险源异常占比（示例 3/7≈43%>40%）。个人码视角（「我的」个人码二维码进入，携带 codeChangePerspective=personal）：分「下属人员异常码」「负责区域异常码」两组——下属人员取企业用户表员工层（当前赵六·红），负责区域取本人负责的场所/危险源（王五：1号生产车间红、材料仓库黄、电动车充电区红），阈值提示并列两组占比（1/1 100%、3/4 75%）。两组只列非绿对象，维度状态=组内最高异常码色（BR-CC-01）；对象入口进入时清除个人码视角标记。',
+      prdRef: '6.5.12 异常记录'
     }
   ],
 
@@ -1824,6 +1834,174 @@ var ANNOTATIONS_CONFIG = {
       categoryColor: 'warning',
       description: '每条隐患一行，检查信息重复；无隐患检查单独一行。开启照片 23 列、关闭 21 列。检查分类统一政府巡查/企业自查，异步任务中心统一管理。',
       prdRef: '6.2.8.3.5 数据导出'
+    }
+  ],
+
+  // ========== 政府端 - 领域监管（双线检查模型 V7.0.253~258 + 检查表弹窗重设计 V7.0.259~261）==========
+  'government/domain-supervise': [
+    {
+      id: 'gov-ds-001',
+      selector: '#tabNav',
+      position: 'bottom-left',
+      title: '三个 Tab 与双线检查模型',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: '选中领域小类后按顺序显示三个 Tab：监管配置（Tab1，政府自身检查线，生成码上排查任务派发政府人员）/ 责任配置（Tab2，政府→企业要求线，生成企业自查任务推送企业移动端）/ 进度监督（Tab3，两条线并列统计）。V7.0.256 把责任配置前移到第二位，编号随位置重编（原 Tab2=进度监督、Tab3=责任配置）。两条线数据独立存储、互不替代。非领域节点（单位/行业大类）隐藏 Tab 导航，直接展示汇总总览。V7.0.257 起界面不再渲染 TabN 来源说明与口径说明块，两条线由蓝/绿色点与图例小计辨识。V7.0.258 起进度监督用「责任类型」（全部/企业/政府）统一筛选两条线，明细表合并为一张「责任明细表」。',
+      prdRef: '6.2.5.1.1b 双线检查模型'
+    },
+    {
+      id: 'gov-ds-002',
+      selector: '.perspective-switcher',
+      position: 'bottom-left',
+      title: '视角切换与管控对象过滤',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: '安委办视角看全区全部管控对象；其他监管单位视角只看 supervisors 包含本单位的对象。基础/项目/其他模式的对象自身不带 supervisors，需从领域层 DOMAIN_TABLE_DATA.supervisors 回退补齐后再过滤（否则默认视角下任务全空）。',
+      prdRef: '6.2.5.4 BR-GOV-DS-26'
+    },
+    {
+      id: 'gov-ds-003',
+      selector: '#tab-config',
+      position: 'top-right',
+      title: '监管配置（Tab1）',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '原「任务配置」已更名「监管配置」。含责任科室配置、扫码责任配置、检查表配置（[系统] 超管预分配自动带入 + [自定义] 政府端自建）、隐患责任配置。所有变更先存草稿，底部「取消/保存配置」统一提交。',
+      prdRef: '6.2.5.1 监管配置（Tab1）'
+    },
+    {
+      id: 'gov-ds-004',
+      selector: '#progressRespType',
+      position: 'bottom-left',
+      title: '责任类型筛选（全部 / 企业 / 政府）',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: 'V7.0.258 取代原二态检查线切换。字段名「责任类型」，字典 全部/企业/政府，默认全部；样式与右侧责任科室筛选器完全一致（同宽同高同边框圆角）。全部=政府检查任务+企业自查任务合并统计，矩阵单元格与明细表、任务清单三处同源。选企业时隐藏责任科室筛选（企业自查无政府责任科室）。模块名「检查进度矩阵」独立成卡片标题，不再充当筛选器 label。',
+      prdRef: '6.2.5.4 责任类型筛选（进度监督统一口径）'
+    },
+    {
+      id: 'gov-ds-005',
+      selector: '#modal-task-list .tl-summary',
+      position: 'bottom-left',
+      title: '任务清单汇总与两线小计',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '指标块形式：明细表入口=应检/已完成/未完成三个指标；矩阵入口只有未完成任务，故只显示「待处理任务」单个指标，数字即行数，不再用文字复述口径（V7.0.257 删除统计口径文字块）。右侧并列政府 X 条 / 企业 Y 条，为未施加执行方筛选前的口径，切换筛选后小计不变。',
+      prdRef: '6.2.5.4 统一清单与执行方标识'
+    },
+    {
+      id: 'gov-ds-006',
+      selector: '#taskListExecFilter',
+      position: 'bottom-left',
+      title: '执行方筛选（政府 / 企业）',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: '全部（政府+企业）/ 仅政府检查任务 / 仅企业自查任务，选项文案自带语义，不再另加「执行方」label（V7.0.257）。切换只过滤展示行，不改变入口口径（频次、主体、科室筛选、矩阵入口仅未完成均保持）。默认值跟随当前责任类型（V7.0.258：全部→全部、企业→仅企业、政府→仅政府），保证条数与所点矩阵单元格同源。',
+      prdRef: '6.2.5.4 BR-GOV-DS-36'
+    },
+    {
+      id: 'gov-ds-007',
+      selector: '#modal-task-list .tl-table',
+      position: 'top-right',
+      title: '统一清单单表结构',
+      category: '验收标准',
+      categoryColor: 'danger',
+      description: '政府任务与企业自查任务在同一张表内，表头只渲染一次，分组用表内分隔行（多主体按主体、单主体按频次），组内政府在前企业在后。分组行只留主体/频次标题，不再重复政府/企业小计与已完成比（V7.0.257，避免与顶部汇总及状态列重复）。蓝/绿只表达执行方；来源列纯文字、状态列圆点+文字，全程禁用 emoji。',
+      prdRef: '6.2.5.4 BR-GOV-DS-38/39/40'
+    },
+    {
+      id: 'gov-ds-008',
+      selector: '#tab-responsibility',
+      position: 'top-right',
+      title: '责任配置（Tab2）',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: '给领域下管控对象企业配置自查检查表，保存后按频次生成企业自查任务。只指定到企业、企业下全员可完成；系统表强制全量企业分配不可删；候选企业按业态取主体（重点场所=关联企业的企业，无关联企业不进候选）。以上规则由 PRD 与标注承载，界面不再显示 BR 编号与长段说明（V7.0.257）。企业选择弹窗不再放顶部红字提示和「全选/清空」（V7.0.267）；左侧始终保留全量企业，已选行置灰，右侧移除后恢复可勾选（V7.0.268）。系统表不可减少仍由移除时的 Toast 与保存拦截保证。',
+      prdRef: '6.2.5.1 责任配置（Tab2）BR-GOV-DS-31~35'
+    },
+    {
+      id: 'gov-ds-009',
+      selector: '#modal-checklist .modal-body',
+      position: 'top-right',
+      title: '检查表弹窗三板块层次（V7.0.260）',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '两个新增/编辑检查表弹窗（政府侧 modal-checklist、企业侧 modal-ent-checklist）统一为三个白底卡片板块：基础信息 / 责任配置 / 检查内容。卡片 1px 细边框 + 8px 圆角 + 轻微投影，板块间距 20px；弹窗体用浅灰底（--bg-section-alt）托白卡，否则白卡落白底边界不可辨。板块级操作按钮统一在卡片右上角，行级操作（编辑/删除）保留行内。弹窗头尾固定、中间滚动，总高不超过 90vh。',
+      prdRef: '6.2.5.1 检查表配置弹窗'
+    },
+    {
+      id: 'gov-ds-010',
+      selector: '#clAssignResult',
+      position: 'bottom-left',
+      title: '责任配置单行汇总（已配置 96px / 空态 150px 插画+按钮）',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '责任配置区不再逐条铺开。已配置态为固定表头 + 单行汇总，容器恒高 96px（38 表头 + 56 表体 + 2 边框），配置量再大也不撑高弹窗。政府侧列为 责任科室 / 责任人 / 管控对象 / 操作；责任人科室级显示「本科室全员」（安委办视角为「全部监管单位」）+ 人数入口，按人分配显示前 3 人标签。名称一律前 3 个标签 + 「+N」，点击开只读明细弹窗看全量。表头跟随全站基准 13px/600/主文字色/居中（V7.0.261 修回），标签流内容左对齐。未配置态为插画空态 + 框内引导按钮，无说明文案（V7.0.266，推翻 V7.0.265 的「180px / 插画→文案→按钮三层」）：不再渲染表格（表头一并隐藏），整块为独立 150px 虚线框，框内两层纵向居中 = 移动端「暂无数据」同款蓝色开箱插画（宽 120px，独立文件 images/empty-data.png）+ 标准主按钮「配置责任分配」（.btn.btn-primary，本页规格实测高 31px，与弹窗底部主按钮同级，不用 24px 的 btn-sm）。高度精算 101.11 + 8 + 31 + 2 = 142.11，取整 150px（上下留白各约 3.95，对称）。原「暂无责任配置」灰字已删除——按钮文字本身已表达下一步动作，不再重复一行说明；.as-void-text 样式规则同步移除。卡片右上角的「配置责任分配」入口已彻底删除（V7.0.265 起，任何状态都不再出现）：未配置态唯一入口是框内按钮，已配置态唯一入口是汇总行内「编辑」（viewAssignDetail 回填原配置后重开同一配置弹窗，可改非只读），两者天然互斥、无需显隐逻辑。已配置态表格规格与检查内容区（政府侧 V7.0.263 140px 插画 + 文案，文案保留）均不动。',
+      prdRef: '6.2.5.1 检查表配置弹窗 - 责任配置'
+    },
+    {
+      id: 'gov-ds-011',
+      selector: '#entClAssignResult',
+      position: 'bottom-left',
+      title: '企业侧只配责任企业',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: '企业自查线只需指定到企业，不选管控对象、不选责任人（企业下全员可完成），故已配置态汇总只有 责任企业 / 操作 两列，同样恒高 96px、企业名标签前 3 + 「+N」。行级「移除」已收进「选择责任企业」弹窗，汇总行只留「编辑」。此前该容器用 .table-scroll 只有横向滚动、无纵向限高，每家企业一行会无限撑长弹窗，V7.0.260 已收敛。未配置态与政府侧同步改为插画空态 + 框内引导按钮、无说明文案（V7.0.266，推翻 V7.0.265 的 180px 三层）：不渲染表格（表头一并隐藏），整块独立 150px 虚线框 = 插画 120px（images/empty-data.png）+ 标准主按钮「选择责任企业」（实测高 31px），两层纵向居中。原「暂无责任企业」灰字已删除。右上角入口已彻底删除（V7.0.265 起）：未配置态唯一入口为框内按钮（openEntAssignModal），已配置态唯一入口为汇总行内「编辑」（同样重开该弹窗，可改）。注意本侧检查内容区未随之改动，仍为 96px 双按钮空态 + 空态隐藏右上角（V7.0.261），其「暂无检查内容」文案保留，与政府侧检查内容（V7.0.263 插画 + 文案）存在有意差异。',
+      prdRef: '6.2.5.1 责任配置（Tab2）BR-GOV-DS-31~35'
+    },
+    {
+      id: 'gov-ds-012',
+      selector: '#checkitemEmpty',
+      position: 'top-right',
+      title: '检查内容空态插画图例与右上角入口（V7.0.263）',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '检查内容区固定上限 320px 内滚，列头放在滚动容器之外天然常驻。政府侧空态恒高 140px 虚线框，框内只留移动端「暂无数据」同款蓝色开箱插画（宽 120px，独立文件 images/empty-data.png）+ 文案「暂无检查内容」，不再放引导按钮；「+ 新增检查项」「从检查库引用」两按钮移到卡片右上角且空态时也始终显示（推翻 V7.0.261「空态隐藏右上角」规则——框内已无按钮，不存在重复入口）。右上角显隐仍由新增/编辑模式控制：编辑态隐藏「检查库引用」，系统检查表只读态两按钮都隐藏。企业侧 modal-ent-checklist 未改，仍为 96px 双按钮空态 + 空态隐藏右上角（V7.0.261）。列头「序号」在 13px 字号下需防折行，与行内 24px 序号徽标保持同中心。',
+      prdRef: '6.2.5.1 检查表配置弹窗 - 检查内容'
+    }
+  ],
+
+  // ========== 政府端 - 任务管理 ==========
+  'government/task-manage': [
+    {
+      id: 'gov-tm-001',
+      selector: '#filterType',
+      position: 'bottom-left',
+      title: '任务类型四类',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '码上排查（监管配置 Tab1 自动生成）/ 企业自查（责任配置 Tab2 自动生成）/ 专项调度 / 交叉检查（后两类手动新增）。标签色：蓝/绿/紫/黄。',
+      prdRef: '6.2.6.2 任务类型'
+    },
+    {
+      id: 'gov-tm-002',
+      selector: '#filterExec',
+      position: 'bottom-left',
+      title: '执行方筛选（政府 / 企业）',
+      category: '业务规则',
+      categoryColor: 'warning',
+      description: 'exec_side 由 assignee_type 派生：person/unit→政府，enterprise→企业，不独立录入。与其他筛选 AND 关系；「任务类型=企业自查」与「执行方=企业」条数必须一致；活跃筛选标签可关闭，重置一并清空。',
+      prdRef: '6.2.6.4 BR-TM-06'
+    },
+    {
+      id: 'gov-tm-003',
+      selector: '#tableBody',
+      position: 'top-right',
+      title: '执行方列与企业自查责任人',
+      category: '验收标准',
+      categoryColor: 'danger',
+      description: '「任务类型」列后为「执行方」列（政府=蓝 / 企业=绿标签）。企业自查任务责任人显示「{企业名称}（全员可完成）」，任务名带「（自查）」后缀，同周期多任务加 (第N次)。',
+      prdRef: '6.2.6.3.4 任务列表 / AC-TM-08'
+    },
+    {
+      id: 'gov-tm-004',
+      selector: '#modal-task-detail .detail-info-table',
+      position: 'top-right',
+      title: '详情执行方与生成来源',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '基础信息 12 字段，含「执行方」（企业=绿标签+企业下全员可完成；政府=蓝标签+由政府人员执行）与「生成来源」（企业=领域监管·责任配置 Tab2；政府=领域监管·监管配置 Tab1），便于追溯任务由哪个配置生成。',
+      prdRef: '6.2.6.3.6 任务详情弹窗 / AC-TM-10'
     }
   ],
 
