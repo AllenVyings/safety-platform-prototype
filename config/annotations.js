@@ -1574,7 +1574,7 @@ var ANNOTATIONS_CONFIG = {
       title: '危险源码详情',
       category: '交互说明',
       categoryColor: 'info',
-      description: '显示危险源信息：名称、等级（重大/较大/一般）、R值、责任部门、所属场所、码色。顶部"上级：场所名称（场所码）"可点击返回。',
+      description: '显示危险源信息：名称、等级（重大/较大/一般）、R值、责任部门、所属场所、码色。不显示上级场所。',
       prdRef: '6.3.13 危险源码'
     },
     {

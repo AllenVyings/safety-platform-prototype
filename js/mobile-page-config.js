@@ -353,6 +353,36 @@ var MobilePageConfig = (function() {
     };
   }
 
+  /* ========== 场所码 / 危险源码快捷入口图标（与首页、工作台同一套） ========== */
+
+  var CODE_QUICK_IMG = {
+    info: '../../安全码小程序/quick-info.png',
+    check: '../../安全码小程序/quick-check.png',
+    hazard: '../../安全码小程序/quick-hazard.png',
+    inspect: '../../安全码小程序/quick-inspect.png'
+  };
+
+  var QUICK_PLACE = [
+    { img: CODE_QUICK_IMG.info, label: '基本信息' },
+    { img: CODE_QUICK_IMG.check, label: '码上排查', nav: 'check-list' },
+    { img: CODE_QUICK_IMG.hazard, label: '隐患记录', nav: 'hazard-stats' },
+    { img: CODE_QUICK_IMG.inspect, label: '检查记录', nav: 'inspection-stats' }
+  ];
+
+  var QUICK_PLACE_INFO = [
+    { img: CODE_QUICK_IMG.info, label: '场所信息' },
+    { img: CODE_QUICK_IMG.check, label: '码上排查', nav: 'check-list' },
+    { img: CODE_QUICK_IMG.hazard, label: '隐患记录', nav: 'hazard-stats' },
+    { img: CODE_QUICK_IMG.inspect, label: '检查记录', nav: 'inspection-stats' }
+  ];
+
+  var QUICK_HAZARD = [
+    { img: CODE_QUICK_IMG.info, label: '基本信息' },
+    { img: CODE_QUICK_IMG.check, label: '码上排查', nav: 'check-list' },
+    { img: CODE_QUICK_IMG.hazard, label: '隐患整改', nav: 'hazard-stats' },
+    { img: CODE_QUICK_IMG.inspect, label: '检查记录', nav: 'inspection-stats' }
+  ];
+
   /* ========== 场所码(place-code.html)配置 ========== */
 
   /** 按 mode 生成模拟场所数据 */
@@ -363,12 +393,7 @@ var MobilePageConfig = (function() {
       return [{
         id: 'PLACE_001', name: identity ? identity.name : '重点场所',
         parentName: null, qrTime: '2025-01-15 08:00',
-        quickActions: [
-          { icon: '📊', label: '场所信息', color: 'blue' },
-          { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-          { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-          { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' }
-        ],
+        quickActions: QUICK_PLACE_INFO,
         stats: { total: 3, green: 2, yellow: 1, red: 0 },
         hazardStats: { total: 3, pending: 1, fixing: 1, done: 1 },
         dutyPersons: [
@@ -380,12 +405,7 @@ var MobilePageConfig = (function() {
     if (mode === 'project') {
       return [
         { id: 'PLACE_P01', name: '1号基坑', parentName: entName, qrTime: '2025-01-15 08:00',
-          quickActions: [
-            { icon: '📊', label: '场所信息', color: 'blue' },
-            { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-            { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-            { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' }
-          ],
+          quickActions: QUICK_PLACE_INFO,
           stats: { total: 2, green: 1, yellow: 1, red: 0 },
           hazardStats: { total: 2, pending: 1, fixing: 0, done: 1 },
           dutyPersons: [
@@ -394,12 +414,7 @@ var MobilePageConfig = (function() {
           ]
         },
         { id: 'PLACE_P02', name: '2号塔吊', parentName: entName, qrTime: '2025-01-15 09:00',
-          quickActions: [
-            { icon: '📊', label: '场所信息', color: 'blue' },
-            { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-            { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-            { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' }
-          ],
+          quickActions: QUICK_PLACE_INFO,
           stats: { total: 1, green: 1, yellow: 0, red: 0 },
           hazardStats: { total: 1, pending: 0, fixing: 0, done: 1 },
           dutyPersons: [
@@ -410,12 +425,6 @@ var MobilePageConfig = (function() {
     }
     // basic / other：与企业端「安全管控对象管理」(hazard-list.html PLACE_DETAIL) 同套数据
     // 场所 5 个，负责人王五/李四；码色：1号生产车间红（下属电动车充电区红）、材料仓库黄，其余绿
-    var QUICK_PLACE = [
-      { icon: '📋', label: '基本信息', color: 'blue' },
-      { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-      { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-      { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' }
-    ];
     return [
       { id: 'PLACE_001', name: '1号生产车间', parentName: entName, qrTime: '2025-01-15 08:00',
         codeColor: 'red', owner: '王五', phone: '139****9002',
@@ -522,12 +531,7 @@ var MobilePageConfig = (function() {
       return [
         { id: 'HAZ_P01', name: '深基坑坍塌风险', level: '重大', levelColor: 'red', rValue: 25,
           dept: '施工管理部', qrTime: '2025-01-15 08:00',
-          quickActions: [
-            { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-            { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-            { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' },
-            { icon: '🔄', label: '异常记录', color: 'blue', nav: 'code-change' }
-          ],
+          quickActions: QUICK_HAZARD,
           hazardStats: { total: 5, pending: 2, fixing: 1, done: 2 },
           dutyPersons: [
             { name: '王操作', pos: '区域责任人', dept: '施工管理部', progress: '1/3', progressPct: 33 },
@@ -536,12 +540,7 @@ var MobilePageConfig = (function() {
         },
         { id: 'HAZ_P02', name: '塔吊倾覆风险', level: '较大', levelColor: 'yellow', rValue: 16,
           dept: '设备管理部', qrTime: '2025-01-15 09:00',
-          quickActions: [
-            { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-            { icon: '📊', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-            { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' },
-            { icon: '🔄', label: '异常记录', color: 'blue', nav: 'code-change' }
-          ],
+          quickActions: QUICK_HAZARD,
           hazardStats: { total: 3, pending: 0, fixing: 1, done: 2 },
           dutyPersons: [
             { name: '刘机长', pos: '区域责任人', dept: '设备管理部', progress: '2/2', progressPct: 100 }
@@ -553,12 +552,7 @@ var MobilePageConfig = (function() {
       return [
         { id: 'HAZ_S01', name: '充电桩过热风险', level: '较大', levelColor: 'yellow', rValue: 12,
           dept: '设施管理部', qrTime: '2025-01-15 08:00',
-          quickActions: [
-            { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-            { icon: '📊', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-            { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' },
-            { icon: '🔄', label: '异常记录', color: 'blue', nav: 'code-change' }
-          ],
+          quickActions: QUICK_HAZARD,
           hazardStats: { total: 2, pending: 0, fixing: 1, done: 1 },
           dutyPersons: [
             { name: '孙电工', pos: '区域责任人', dept: '设施管理部', progress: '1/1', progressPct: 100 }
@@ -568,12 +562,6 @@ var MobilePageConfig = (function() {
     }
     // basic / other：与企业端「安全管控对象管理」(hazard-list.html HAZARD_DETAIL) 同套数据
     // 危险源 2 个：电动车充电区（挂 1号生产车间下，红）、危化品存储柜（独立，绿），负责人王五/李四
-    var QUICK_HAZARD = [
-      { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
-      { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
-      { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' },
-      { icon: '🔄', label: '异常记录', color: 'blue', nav: 'code-change' }
-    ];
     return [
       { id: 'HAZ_001', name: '电动车充电区', level: '重大', levelColor: 'red', rValue: 25,
         dept: '安全生产部', parentName: '1号生产车间', qrTime: '2025-01-15 08:00',
