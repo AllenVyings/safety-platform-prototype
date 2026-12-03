@@ -465,11 +465,35 @@
       if (qrDetailTime) qrDetailTime.textContent = timeLabel;
     }
     // initHazardCodePage 将在外部脚本加载后调用
+
+    /* 下钻选中对象：读取列表页写入的 localStorage 并覆盖渲染（读取即消费，类型不匹配则忽略） */
+    function applySelectedCodeObject(type, nameElId, ownerRowId, detailNameSel) {
+      var raw = '';
+      try { raw = localStorage.getItem('selectedCodeObject'); } catch (e) {}
+      if (!raw) return;
+      var obj = null;
+      try { obj = JSON.parse(raw); } catch (e) {}
+      try { localStorage.removeItem('selectedCodeObject'); } catch (e) {}
+      if (!obj || obj.type !== type) return;
+      if (obj.name) {
+        var nameEl = document.getElementById(nameElId);
+        if (nameEl) nameEl.textContent = obj.name;
+        var dn = detailNameSel ? document.querySelector(detailNameSel) : null;
+        if (dn) dn.textContent = obj.name;
+      }
+      if (obj.person && ownerRowId) {
+        var row = document.getElementById(ownerRowId);
+        if (row) {
+          var td = row.querySelector('td');
+          if (td) td.textContent = obj.person;
+        }
+      }
+    }
   </script>
 <script src="../../js/domain-data.js"></script>
 <script src="../../js/mobile-page-config.js?v=20261202k"></script>
 <script src="../../js/mobile-session.js?v=20261124"></script>
-<script>initHazardCodePage();</script>
+<script>initHazardCodePage();applySelectedCodeObject('hazard','hcHazardName','hcAreaOwnerRow','.qr-detail-name');</script>
 <script src="../../js/annotations.js"></script>
 </body>
 </html>

@@ -113,6 +113,20 @@ var domainSupRefWithChecklists = function(type, orgId, domainId) {
 };
 
 /* ========== 领域小类主数据 ========== */
+/* ========== 重点场所码点位数据（共享数据源：企业端-基础管控树 / 移动端-企业侧列表） ==========
+ * 按「领域小类」（DOMAIN_TABLE_DATA 中 mode='special' 的重点场所领域小类）组织点位。
+ * 2026-12-03 与用户定稿：移动端列表页重点场所分组按领域小类分类，数据与本文件同源。
+ * person/codeColor 为示例数据，待接真实点位台账后回写。 */
+var DOMAIN_KEY_PLACE_POINTS = [
+  { id: 'KP_COMM_001_01', subcatId: 'COMM_001', name: '南山1号', person: '王五', codeColor: 'green', status: '1' },
+  { id: 'KP_COMM_001_02', subcatId: 'COMM_001', name: '南山2号', person: '王五', codeColor: 'green', status: '1' },
+  { id: 'KP_COMM_004_01', subcatId: 'COMM_004', name: '南山1号', person: '李四', codeColor: 'green', status: '1' },
+  { id: 'KP_COMM_004_02', subcatId: 'COMM_004', name: '南山2号', person: '李四', codeColor: 'yellow', status: '1' },
+  { id: 'KP_OTH_001_01', subcatId: 'OTH_001', name: '测试边坡', person: '林错', codeColor: 'green', status: '1' },
+  { id: 'KP_OTH_001_02', subcatId: 'OTH_001', name: '平南铁路旁边坡（测试）', person: '林小小', codeColor: 'red', status: '1' }
+];
+
+
 var DOMAIN_TABLE_DATA = [
   // ===== 公共场所类 (COMM) 18项 =====
   { id: 'COMM_001', name: '电动自行车充电场所', industry: 'COMM', industryName: '公共场所类', mode: 'special', status: '1', desc: '电动自行车集中充电场所安全管理', supervisors: [domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 4, hazardDefault: { handlerType: 'enterprise', handlerUserIds: [], reviewerType: 'government', reviewerUserIds: [] } },
