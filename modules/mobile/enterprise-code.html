@@ -103,10 +103,14 @@
       border-radius: 8px;
     }
     .ec-green-streak {
+      display: flex; justify-content: space-between; align-items: baseline;
       margin: 0 0 14px; text-align: left;
       font-size: 15px; font-weight: 500; line-height: 22px; color: #1d2129;
     }
     .ec-green-streak b { display: inline-block; font-size: 22px; line-height: 1; color: #52c41a; font-weight: 700; margin-right: 8px; vertical-align: -1px; }
+    .ec-green-streak .ec-year-rate b { margin-right: 0; }
+    .ec-green-streak b.yellow { color: #faad14; }
+    .ec-green-streak b.red { color: #f5222d; }
     .ec-code-legend {
       display: flex; justify-content: flex-end; gap: 14px;
       margin: 2px 0 8px; font-size: 12px; color: #4e5969;
@@ -345,7 +349,7 @@
       <!-- 安全管控 -->
       <div class="ec-panel active" id="panel0">
         <div class="ec-panel-body">
-          <div class="ec-green-streak">已连续绿码：<b id="ecGreenStreak">3</b>天</div>
+          <div class="ec-green-streak"><span class="ec-streak-left"><span id="ecStreakLabel">已连续绿码</span>：<b id="ecGreenStreak">3</b>天</span><span class="ec-year-rate">年度绿码率：<b id="ecYearGreenRate">80.5</b>%</span></div>
           <!-- 月历 -->
           <div class="ec-calendar" id="ecCalendar"></div>
           <!-- 场所码 -->
@@ -502,9 +506,14 @@
     // ========== 月历：按当前日期排，周一为一周的第一天；历史日期保留码色 ==========
     var _calNow = new Date();
     var _calYear = _calNow.getFullYear(), _calMonth = _calNow.getMonth();
+    // 默认序列（兼作 2026-11 数据）；按月键控覆盖（与异常记录页 code-change.html MONTH_STATUS 同套口径）
     var _calendarStatusData = [
       1,1,1,2,1,1,3,1,1,1,1,2,1,1,1,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1
     ];
+    var _calendarMonthData = {
+      '2026-12': [1,1,1,1,1,1,3,1,1,1,1,2,1,1,1,1,1,2,1,2,3,1,1,1,1,1,1,1,1,1,1]
+    };
+    function _calArr(y, m) { return _calendarMonthData[y + '-' + (m + 1)] || _calendarStatusData; }
     var STATUS_COLORS = { 0: 'plain', 1: 'green', 2: 'yellow', 3: 'red' };
 
     function renderCalendar() {
@@ -538,7 +547,8 @@
         else if (d > daysInMonth) cells.push([d - daysInMonth, 'empty']);
         else {
           var isFutureDay = isFutureMonth || (isCurrentMonth && d > now.getDate());
-          var status = (!isFutureDay && d - 1 < _calendarStatusData.length) ? _calendarStatusData[d - 1] : 0;
+          var arr = _calArr(year, month);
+          var status = (!isFutureDay && d - 1 < arr.length) ? arr[d - 1] : 0;
           var kind = isFutureDay ? 'future' : (STATUS_COLORS[status] || 'plain');
           cells.push([d, kind]);
         }
@@ -556,16 +566,41 @@
       document.getElementById('ecCalendar').innerHTML = html;
     }
 
+    // 连续码色统计：按今天的码色动态切换文案与数字颜色（绿/黄/红），位置固定
     function updateGreenStreak() {
       var now = new Date();
+      var todayArr = _calArr(now.getFullYear(), now.getMonth());
+      var target = (now.getDate() <= todayArr.length ? todayArr[now.getDate() - 1] : 1) || 1;
       var streak = 0;
       for (var i = 0; i < 400; i++) {
-        var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i).getDate();
-        if (day > _calendarStatusData.length || _calendarStatusData[day - 1] !== 1) break;
+        var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        var arr = _calArr(dt.getFullYear(), dt.getMonth());
+        var day = dt.getDate();
+        if (day > arr.length || arr[day - 1] !== target) break;
         streak++;
       }
       var el = document.getElementById('ecGreenStreak');
-      if (el) el.textContent = String(streak);
+      if (el) {
+        el.textContent = String(streak);
+        el.className = target === 2 ? 'yellow' : target === 3 ? 'red' : '';
+      }
+      var label = document.getElementById('ecStreakLabel');
+      if (label) label.textContent = target === 2 ? '已连续黄码' : target === 3 ? '已连续红码' : '已连续绿码';
+    }
+
+    // 年度绿码率：年初至当天，绿码天数 ÷ 已过天数（码色序列与月历同源，序列外日期按绿码计），保留一位小数
+    function updateYearGreenRate() {
+      var now = new Date();
+      var green = 0, total = 0;
+      for (var dt = new Date(now.getFullYear(), 0, 1); dt <= now; dt.setDate(dt.getDate() + 1)) {
+        var arr = _calArr(dt.getFullYear(), dt.getMonth());
+        var day = dt.getDate();
+        var s = day <= arr.length ? arr[day - 1] : 1;
+        if (s === 1) green++;
+        total++;
+      }
+      var el = document.getElementById('ecYearGreenRate');
+      if (el) el.textContent = total ? (green / total * 100).toFixed(1) : '0.0';
     }
 
     function calNav(delta) {
@@ -1005,6 +1040,7 @@
       // 始终渲染日历（不依赖 MobilePageConfig）
       renderCalendar();
       updateGreenStreak();
+      updateYearGreenRate();
 
       if (typeof MobilePageConfig !== 'undefined') {
         var config = MobilePageConfig.getHomeConfig();
@@ -1043,6 +1079,7 @@
     // initHomePage 将在外部脚本加载后调用
   </script>
   <script src="../../js/domain-data.js"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
   <script src="../../js/mobile-page-config.js"></script>
   <script src="../../js/mobile-session.js?v=20261124"></script>
   <script>initHomePage();</script>

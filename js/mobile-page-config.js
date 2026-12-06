@@ -385,6 +385,32 @@ var MobilePageConfig = (function() {
 
   /* ========== 场所码(place-code.html)配置 ========== */
 
+  /**
+   * 用统一数据源覆盖场所/危险源的核心字段（name/owner/phone/codeColor）。
+   *
+   * 移动端 ID 体系（PLACE_NNN / HAZ_NNN）与企业端（place-N / hazard-N）不同，
+   * 且各端展示字段（stats / dutyPersons / quickActions / scanPersons）是端专属的，
+   * 不入统一源。因此这里按【名称】把统一源的核心字段合并到移动端本地数据上，
+   * 保证核心字段跨端一致，同时不破坏移动端 ID 与展示字段。
+   *
+   * @param {Array<object>} list 本地展示数据（含 id/stats 等）
+   * @param {Array<object>} unified 统一源（getUnifiedPlaces / getUnifiedHazards）
+   * @returns {Array<object>} 核心字段已同步的新数组（不可变）
+   */
+  function _mergeCore(list, unified) {
+    var map = {};
+    unified.forEach(function (u) { map[u.name] = u; });
+    return list.map(function (item) {
+      var u = map[item.name];
+      if (!u) return item;
+      var merged = Object.assign({}, item);
+      ['name', 'owner', 'phone', 'codeColor'].forEach(function (k) {
+        if (u[k] !== undefined) merged[k] = u[k];
+      });
+      return merged;
+    });
+  }
+
   /** 按 mode 生成模拟场所数据 */
   function _getMockPlaces(mode, identity) {
     var entName = (identity && identity.entName) || '管控对象';
@@ -423,9 +449,11 @@ var MobilePageConfig = (function() {
         }
       ];
     }
-    // basic / other：与企业端「安全管控对象管理」(hazard-list.html PLACE_DETAIL) 同套数据
-    // 场所 5 个，负责人王五/李四；码色：1号生产车间红（下属电动车充电区红）、材料仓库黄，其余绿
-    return [
+    // basic / other：核心字段（name/owner/phone/codeColor）从统一数据源
+    // unified-demo-data.js 读取并合并到本地展示数据，保证跨端一致。
+    // 本地保留端专属展示字段（stats/hazardStats/scanPersons/dutyPersons/quickActions）
+    // 与移动端 ID 体系（PLACE_NNN），仅作统一源覆盖前的 fallback。
+    var basicPlaces = [
       { id: 'PLACE_001', name: '1号生产车间', parentName: entName, qrTime: '2025-01-15 08:00',
         codeColor: 'red', owner: '王五', phone: '139****9002',
         quickActions: QUICK_PLACE,
@@ -491,6 +519,8 @@ var MobilePageConfig = (function() {
         ]
       }
     ];
+    // 核心字段（name/owner/phone/codeColor）从统一数据源覆盖，端专属展示字段保留
+    return _mergeCore(basicPlaces, getUnifiedPlaces());
   }
 
   /**
@@ -560,9 +590,10 @@ var MobilePageConfig = (function() {
         }
       ];
     }
-    // basic / other：与企业端「安全管控对象管理」(hazard-list.html HAZARD_DETAIL) 同套数据
-    // 危险源 2 个：电动车充电区（挂 1号生产车间下，红）、危化品存储柜（独立，绿），负责人王五/李四
-    return [
+    // basic / other：核心字段（name/owner/phone/codeColor）从统一数据源读取并合并；
+    // 端专属展示字段（level/levelColor/rValue/dept/hazardStats/scanPersons/dutyPersons）
+    // 与移动端 ID（HAZ_NNN）保留本地作 fallback。
+    var basicHazards = [
       { id: 'HAZ_001', name: '电动车充电区', level: '重大', levelColor: 'red', rValue: 25,
         dept: '安全生产部', parentName: '1号生产车间', qrTime: '2025-01-15 08:00',
         owner: '王五', phone: '139****9002',
@@ -588,6 +619,7 @@ var MobilePageConfig = (function() {
         ]
       }
     ];
+    return _mergeCore(basicHazards, getUnifiedHazards());
   }
 
   /**

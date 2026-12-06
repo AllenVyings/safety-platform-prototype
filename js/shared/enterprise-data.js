@@ -8,6 +8,24 @@
 
 var SHARED_ENTERPRISE_DATA = [
       {
+            "name": "深圳市天道医药有限公司",
+            "code": "91440300MA5EXTD01",
+            "domain": "医药化工",
+            "grid": "南山区-粤海街道-麻岭社区",
+            "bizAddr": "南山区粤海街道麻岭社区深圳市天道医药有限公司",
+            "account": "tiandao_admin",
+            "status": "启用",
+            "date": "2024-01-15 10:00",
+            "gridId": "440305006_麻岭社区",
+            "hasUsers": true,
+            "leader": "李锂",
+            "phone": "13900000000",
+            "industryDept": "南山区工业和信息化局",
+            "professionalDept": "南山区应急管理局",
+            "localDept": "粤海街道办",
+            "domainId": "CHEM_002"
+      },
+      {
             "name": "南头街道商业广场",
             "code": "91440300MA02BC271",
             "domain": "商业综合体",

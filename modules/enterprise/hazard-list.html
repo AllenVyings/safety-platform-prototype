@@ -266,22 +266,6 @@ html,body{height:100%;margin:0;overflow:hidden}
 .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:200px;color:var(--text-tertiary);background:var(--bg-primary);border-radius:var(--radius-lg);box-shadow:var(--shadow-card)}
 .empty-icon{font-size:48px;margin-bottom:var(--spacing-sm)}
 
-.person-selector-trigger{width:100%;height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-md);cursor:pointer;background:var(--bg-primary);font-size:var(--font-size-sm)}
-.person-selector-trigger:hover{border-color:var(--primary)}
-.person-selector-placeholder{color:var(--text-placeholder)}
-.person-selector-popover{position:absolute;z-index:1100;width:400px;max-height:300px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);display:none;margin-top:4px}
-.person-selector-popover.open{display:block}
-.person-selector-cols{display:flex;height:260px}
-.person-selector-col{flex:1;overflow-y:auto;border-right:1px solid var(--border-light)}
-.person-selector-col:last-child{border-right:none}
-.person-selector-col-title{padding:8px 10px;font-size:var(--font-size-xs);font-weight:600;color:var(--text-secondary);background:var(--bg-section);border-bottom:1px solid var(--border-light)}
-.person-tree-node{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:pointer;font-size:var(--font-size-sm)}
-.person-tree-node:hover{background:var(--bg-section)}
-.person-tree-node .tree-toggle{font-size:10px;color:var(--text-tertiary);width:12px}
-.person-selector-item{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;font-size:var(--font-size-sm)}
-.person-selector-item:hover{background:var(--primary-light);color:var(--primary)}
-.person-selector-item .person-phone{margin-left:auto;font-size:var(--font-size-xs);color:var(--text-tertiary)}
-
 .upload-area{border:2px dashed var(--border);border-radius:var(--radius-lg);padding:var(--spacing-lg);text-align:center;cursor:pointer;transition:border-color var(--duration-fast)}
 .upload-area:hover{border-color:var(--primary)}
 .upload-placeholder{color:var(--text-tertiary)}
@@ -300,7 +284,6 @@ html,body{height:100%;margin:0;overflow:hidden}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 #_toast{position:fixed;top:var(--spacing-lg);left:50%;transform:translateX(-50%);padding:var(--spacing-sm) var(--spacing-lg);background:var(--text-primary);color:var(--bg-primary);border-radius:var(--radius-md);font-size:var(--font-size-md);z-index:99999;opacity:0;transition:opacity var(--duration-normal);pointer-events:none}
-.checklist-source-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:var(--spacing-sm) 0}
 </style>
 </head>
 <body>
@@ -338,7 +321,7 @@ html,body{height:100%;margin:0;overflow:hidden}
         <div class="tree-node active" onclick="switchView('enterprise')">
           <span class="tree-toggle expanded" onclick="toggleObjectTree(this)">▶</span>
           <span class="tree-node-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg></span>
-          <span class="tree-node-label" id="enterpriseRootLabel" title="企业码-深圳市天道医药有限公司南山分厂">企业码-深圳市天道医药有限公司南山分厂</span>
+          <span class="tree-node-label" id="enterpriseRootLabel" title="企业码-深圳市天道医药有限公司">企业码-深圳市天道医药有限公司</span>
           <span class="tree-node-actions">
             <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openAddPlace()">+场所</button>
             <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();openAddHazard()">+危险源</button>
@@ -570,7 +553,7 @@ html,body{height:100%;margin:0;overflow:hidden}
           </div>
           <div class="detail-card" id="keyplaceScanCard">
             <div class="ev-section-title">扫码配置</div>
-            <button class="btn btn-sm btn-primary keyplace-edit-only" id="keyplaceScanAddBtn" type="button" onclick="showToast('新增检查表，弹窗字段待 PRD 补充')">+ 新增检查表</button>
+            <button class="btn btn-sm btn-primary keyplace-edit-only" id="keyplaceScanAddBtn" type="button" onclick="openCheckConfig(-1,'keyplace')">+ 新增检查表</button>
             <div class="keyplace-scan-body">
               <table class="scan-config-table">
                 <thead>
@@ -849,123 +832,6 @@ html,body{height:100%;margin:0;overflow:hidden}
     </div>
   </div>
 </div>
-<div class="modal-overlay" id="addPlaceModal">
-  <div class="modal-dialog wide">
-    <div class="modal-header">
-      <span class="modal-title">新增场所</span>
-      <button class="modal-close" aria-label="关闭弹窗" onclick="closeModal('addPlaceModal')">&times;</button>
-    </div>
-    <div class="modal-body">
-      <!-- 基础信息 -->
-      <div class="info-section">
-        <div class="info-section-title">基础信息</div>
-        <div class="form-row">
-          <div class="form-col">
-            <label><span class="req">*</span> 场所类型</label>
-            <select>
-              <option value="">请选择</option>
-              <option>办公区</option><option>生活区</option><option>材料堆放区</option>
-              <option>施工区</option><option>仓储区</option><option>其他</option>
-            </select>
-          </div>
-          <div class="form-col">
-            <label><span class="req">*</span> 场所名称</label>
-            <input type="text" placeholder="同类对象内唯一">
-          </div>
-        </div>
-        <!-- 基础模式无「区域」层，故不展示「所属区域」字段（PRD V7.0.64） -->
-        <div class="form-row">
-          <div class="form-col">
-            <label><span class="req">*</span> 状态</label>
-            <select><option selected>启用</option><option>停用</option></select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-col">
-            <label>场所图片</label>
-            <div class="upload-area" onclick="showToast('图片上传功能演示')">
-              <div class="upload-placeholder">
-                <span style="font-size:24px">📁</span>
-                <p>点击或拖拽文件至此处上传</p>
-                <span class="upload-hint">支持 jpg/jpeg/png/bmp/gif/svg，最多5张，单张≤5MB</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-col">
-            <label><span class="req">*</span> 整改责任人</label>
-            <div class="person-selector-trigger" onclick="togglePersonSelector('responsibilitySelector')" id="responsibilityTrigger">
-              <span class="person-selector-placeholder">请选择责任人</span>
-              <span class="arrow">▼</span>
-            </div>
-            <div class="person-selector-popover" id="responsibilitySelector">
-              <div class="person-selector-cols">
-                <div class="person-selector-col">
-                  <div class="person-selector-col-title">组织架构</div>
-                  <div class="person-tree-node" onclick="selectDept(this, 'safetyDept')">
-                    <span class="tree-toggle">▶</span>
-                    <span>📁</span>
-                    <span>安全管理部</span>
-                  </div>
-                  <div class="person-tree-node" onclick="selectDept(this, 'projectDept')">
-                    <span class="tree-toggle">▶</span>
-                    <span>📁</span>
-                    <span>工程项目部</span>
-                  </div>
-                  <div class="person-tree-node" onclick="selectDept(this, 'maintainDept')">
-                    <span class="tree-toggle">▶</span>
-                    <span>📁</span>
-                    <span>设备维护部</span>
-                  </div>
-                </div>
-                <div class="person-selector-col">
-                  <div class="person-selector-col-title">人员列表</div>
-                  <div class="person-selector-item" onclick="selectPerson('responsibility', '李四', '139****9001')">
-                    <span>👤</span> 李四 <span class="person-phone">139****9001</span>
-                  </div>
-                  <div class="person-selector-item" onclick="selectPerson('responsibility', '王五', '139****9002')">
-                    <span>👤</span> 王五 <span class="person-phone">139****9002</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="form-col">
-            <label>联系电话（自动带出）</label>
-            <input type="text" readonly style="background:var(--bg-section-alt)" placeholder="选择责任人后自动填入" id="responsibilityPhone">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-col">
-            <label><span class="req">*</span> 隐患整改复核人</label>
-            <div style="display:flex;gap:var(--spacing-sm);flex-wrap:wrap;padding:var(--spacing-sm) 0">
-              <label style="display:inline-flex;align-items:center;gap:4px;font-weight:normal;font-size:var(--font-size-sm)"><input type="checkbox"> 李四</label>
-              <label style="display:inline-flex;align-items:center;gap:4px;font-weight:normal;font-size:var(--font-size-sm)"><input type="checkbox"> 王五</label>
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- 专属检查表区块 -->
-      <div class="info-section">
-        <div class="info-section-title">专属检查表</div>
-        <div style="padding:var(--spacing-md);text-align:center;color:var(--text-tertiary);background:var(--bg-section-alt);border-radius:var(--radius-md)">
-          保存场所后将自动根据职级生成扫码配置<br>
-          <span style="font-size:var(--font-size-xs)">领导层 = 每月1次 | 管理层 = 每周1次</span>
-        </div>
-        <div class="checklist-source-actions">
-          <button class="btn btn-sm btn-default" onclick="showToast('从检查库选择，弹窗字段待 PRD 补充')">从检查库选择</button>
-          <button class="btn btn-sm btn-default" onclick="showToast('引用推荐检查表，弹窗字段待 PRD 补充')">引用推荐检查表</button>
-          <button class="btn btn-sm btn-primary" onclick="showToast('手动新增检查表，弹窗字段待 PRD 补充')">手动新增</button>
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-default" onclick="closeModal('addPlaceModal')">取消</button>
-      <button class="btn btn-primary" onclick="closeModal('addPlaceModal');showToast('场所已创建，扫码配置已自动生成')">保存</button>
-    </div>
-  </div>
-</div>
 
 <!-- 新增危险源已改为右侧表单 #view-add-hazard；原弹窗已移除 -->
 <!-- 基础模式无「区域」层，原「删除区域-迁移下属对象」弹窗已按 PRD V7.0.64 移除 -->
@@ -975,82 +841,18 @@ html,body{height:100%;margin:0;overflow:hidden}
 <script src="../../js/domain-data.js"></script>
 <script src="../../js/shared/district-data.js"></script>
 <script src="../../js/key-place-data.js?v=20261029-2"></script>
+<script src="../../js/shared/unified-demo-data.js"></script>
 <script>
-// 场所 / 危险源详情按树节点绑定。1号生产车间、电动车充电区保持原示例；其余节点使用各自示例。
-var ENT_UNIT_NAME = '深圳市天道医药有限公司南山分厂';
+// 场所 / 危险源详情按树节点绑定。核心字段从统一数据源 unified-demo-data.js 初始化。
+var ENT_UNIT_NAME = '深圳市天道医药有限公司';
 var PLACE_DEMO_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23e6f4ff' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%231676ff' font-size='11' font-family='sans-serif'%3E场所图%3C/text%3E%3C/svg%3E";
-var PLACE_DETAIL = {
-  'place-1': {
-    name: '1号生产车间', type: '生产车间', status: '启用',
-    owner: '王五', phone: '139****9002',
-    reviewers: [
-      { name: '李四', phone: '139****9001' },
-      { name: '王五', phone: '139****9002' }
-    ],
-    scans: [
-      { type: '安全生产部', person: '王五、李四', freq: '每1周检查1次', name: '日常安全检查表', holiday: '否' },
-      { type: '技术质量部', person: '李四', freq: '每1月检查1次', name: '消防安全检查表', holiday: '是' },
-      { type: '安全生产部', person: '王五', freq: '每1日检查1次', name: '设备巡检表', holiday: '否' }
-    ]
-  },
-  'place-2': {
-    name: '2号生产车间', type: '生产车间', status: '启用',
-    image: PLACE_DEMO_IMAGE,
-    owner: '李四', phone: '139****9001',
-    reviewers: [{ name: '王五', phone: '139****9002' }],
-    scans: [
-      { type: '技术质量部', person: '李四、王五', freq: '每1周检查1次', name: '2号车间日常安全检查表', holiday: '是' },
-      { type: '安全生产部', person: '王五', freq: '每1日检查1次', name: '2号车间设备巡检表', holiday: '否' }
-    ]
-  },
-  'place-3': {
-    name: '材料仓库', type: '仓储区', status: '启用',
-    owner: '王五', phone: '139****9002',
-    reviewers: [{ name: '李四', phone: '139****9001' }],
-    scans: [
-      { type: '安全生产部', person: '王五', freq: '每1周检查1次', name: '仓库安全检查表', holiday: '否' }
-    ]
-  },
-  'place-4': {
-    name: '办公楼', type: '办公区', status: '启用',
-    owner: '李四', phone: '139****9001',
-    reviewers: [{ name: '王五', phone: '139****9002' }],
-    scans: [
-      { type: '技术质量部', person: '李四', freq: '每1月检查1次', name: '办公区安全检查表', holiday: '是' }
-    ]
-  },
-  'place-5': {
-    name: '配电室', type: '其他', status: '启用',
-    owner: '王五', phone: '139****9002',
-    reviewers: [{ name: '李四', phone: '139****9001' }],
-    scans: [
-      { type: '安全生产部', person: '王五', freq: '每1日检查1次', name: '配电室巡检表', holiday: '否' }
-    ]
-  }
-};
+// 从统一源取基础模式场所（深拷贝），核心字段跨端一致；企业端演示图在本页叠加
+var PLACE_DETAIL = getUnifiedPlaceDict();
+if (PLACE_DETAIL['place-2']) PLACE_DETAIL['place-2'].image = PLACE_DEMO_IMAGE;
 
 var HAZARD_DEMO_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23fff1f0' width='80' height='80'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23ff4d4f' font-size='11' font-family='sans-serif'%3E危险源图%3C/text%3E%3C/svg%3E";
-var HAZARD_DETAIL = {
-  'hazard-1': {
-    name: '电动车充电区', type: '临时用电', status: '启用',
-    linkPlace: true, placeId: 'place-1', placeName: '1号生产车间',
-    owner: '王五', phone: '139****9002',
-    reviewers: [{ name: '李四', phone: '139****9001' }],
-    scans: [
-      { type: '安全生产部', person: '王五', freq: '每1周检查1次', name: '充电设施安全巡检表', holiday: '否' }
-    ]
-  },
-  'hazard-2': {
-    name: '危化品存储柜', type: '其他', status: '启用',
-    linkPlace: false, placeId: '', placeName: '',
-    image: HAZARD_DEMO_IMAGE,
-    owner: '李四', phone: '139****9001',
-    reviewers: [{ name: '王五', phone: '139****9002' }],
-    scans: [
-      { type: '技术质量部', person: '李四', freq: '每1周检查1次', name: '危化品存储安全检查表', holiday: '是' }
-    ]
-  }
-};
+var HAZARD_DETAIL = getUnifiedHazardDict();
+if (HAZARD_DETAIL['hazard-2']) HAZARD_DETAIL['hazard-2'].image = HAZARD_DEMO_IMAGE;
 
 function setDetailText(id, text) {
   var el = document.getElementById(id);
@@ -1288,7 +1090,7 @@ function findKeyplace(id) {
 
 function keyplaceSelfName() {
   var profile = window.getEnterpriseProfile ? getEnterpriseProfile() : null;
-  return (profile && profile.name) || '深圳市天道医药有限公司南山分厂';
+  return (profile && profile.name) || '深圳市天道医药有限公司';
 }
 
 function keyplacePhoneOf(name) {
@@ -1353,15 +1155,117 @@ function fillKeyplace(id) {
   if (nameView) nameView.innerHTML = scanText(keyplaceOwnerName || '—') + tip;
   if (phoneView) phoneView.textContent = keyplaceOwnerPhone || '—';
   var body = document.getElementById('keyplaceScanBody');
-  if (body) {
-    body.innerHTML = (place.scan_configs || []).map(function(row, index) {
-      var own = row.resp_type === 'enterprise' && (row.resp_id === 'ent_tiandao' || row.resp_name === entName);
-      var ops = own
-        ? '<span class="keyplace-scan-ops-view">—</span><span class="keyplace-scan-ops-edit"><button class="btn-link" type="button" onclick="showToast(\'编辑检查表，弹窗字段待 PRD 补充\')">编辑</button> <button class="btn-link danger" type="button" onclick="showToast(\'删除企业自己的检查表\')">删除</button></span>'
-        : '—';
-      return '<tr><td>' + (index + 1) + '</td><td>' + scanText(row.resp_name) + '</td><td>' + scanText(row.scanner_name) + '</td><td>' + scanText(row.freq) + '</td><td>' + scanText(row.cl_name) + '</td><td>' + (row.skip_holiday ? '是' : '否') + '</td><td>' + ops + '</td></tr>';
-    }).join('');
+  if (body) renderKeyplaceScanBody(place);
+}
+
+function renderKeyplaceScanBody(place) {
+  var entName = keyplaceSelfName();
+  var body = document.getElementById('keyplaceScanBody');
+  if (!body) return;
+  body.innerHTML = (place.scan_configs || []).map(function(row, index) {
+    var own = row.resp_type === 'enterprise' && (row.resp_id === 'ent_tiandao' || row.resp_name === entName);
+    var ops = own
+      ? '<span class="keyplace-scan-ops-view">—</span><span class="keyplace-scan-ops-edit"><button class="btn-link" type="button" onclick="openCheckConfig(' + index + ',\'keyplace\')">编辑</button> <button class="btn-link danger" type="button" onclick="deleteKeyplaceScan(' + index + ')">删除</button></span>'
+      : '—';
+    return '<tr><td>' + (index + 1) + '</td><td>' + scanText(row.resp_name) + '</td><td>' + scanText(row.scanner_name) + '</td><td>' + scanText(row.freq) + '</td><td>' + scanText(row.cl_name) + '</td><td>' + (row.skip_holiday ? '是' : '否') + '</td><td>' + ops + '</td></tr>';
+  }).join('');
+}
+
+// 弹窗行(checkForm) <-> 重点场所 scan_config 双向映射桥。
+// 企业码「自定义配置」弹窗产出 {type,person,freq,name,holiday,complete,items}，
+// 重点场所 scan_config 为 {resp_type,resp_id,resp_name,scanner_name,freq,cl_name,skip_holiday}。
+var keyplaceCheckDraft = null;
+
+function currentKeyplacePlace() {
+  return findKeyplace(currentKeyplaceId);
+}
+
+function keyplaceSelfIsEnt() {
+  var entName = keyplaceSelfName();
+  return function(row) { return row.resp_type === 'enterprise' && (row.resp_id === 'ent_tiandao' || row.resp_name === entName); };
+}
+
+function scanConfigToCheckRow(sc) {
+  return {
+    type: sc.resp_name || '',
+    person: sc.scanner_name || '',
+    freq: sc.freq || '',
+    name: sc.cl_name || '',
+    holiday: sc.skip_holiday ? '是' : '否',
+    complete: '任意一人完成',
+    items: (sc.items || []).map(function(it) { return { name: it.name, contents: (it.contents || []).map(function(c) { return { name: c.name }; }) }; })
+  };
+}
+
+function checkRowToScanConfig(row, previous) {
+  var entName = keyplaceSelfName();
+  return {
+    resp_type: 'enterprise',
+    resp_id: 'ent_tiandao',
+    resp_name: (previous && previous.resp_name) || entName,
+    scanner_id: '',
+    scanner_name: row.person || '',
+    freq: row.freq || '',
+    cl_id: (previous && previous.cl_id) || '',
+    cl_name: row.name || '',
+    skip_holiday: row.holiday === '是',
+    source: 'enterprise',
+    items: row.items || []
+  };
+}
+
+// 进入 keyplace 编辑/新增检查表前，把当前场所的 scan_configs 转成弹窗行草稿
+function ensureKeyplaceCheckDraft() {
+  var place = currentKeyplacePlace();
+  if (!place) return [];
+  if (!keyplaceCheckDraft) {
+    keyplaceCheckDraft = (place.scan_configs || []).map(scanConfigToCheckRow);
   }
+  return keyplaceCheckDraft;
+}
+
+function keyplaceCheckRows() {
+  return ensureKeyplaceCheckDraft();
+}
+
+function isKeyplaceOwnRow(index) {
+  var place = currentKeyplacePlace();
+  if (!place) return false;
+  var sc = (place.scan_configs || [])[index];
+  return sc ? keyplaceSelfIsEnt()(sc) : true;
+}
+
+function deleteKeyplaceScan(index) {
+  if (!isKeyplaceOwnRow(index)) { showToast('政府配置的检查表不可删除'); return; }
+  if (!window.confirm('确定删除该检查表？')) return;
+  var place = currentKeyplacePlace();
+  if (!place) return;
+  var rows = ensureKeyplaceCheckDraft();
+  rows.splice(index, 1);
+  place.scan_configs = syncKeyplaceScanConfigs(place, rows);
+  renderKeyplaceScanBody(place);
+  showToast('已删除检查表');
+}
+
+// 用弹窗行草稿整体重建当前场所的 scan_configs（政府行原样保留，企业行由草稿重建）
+function syncKeyplaceScanConfigs(place, rows) {
+  var own = keyplaceSelfIsEnt();
+  var result = [];
+  var ownCursor = 0;
+  (place.scan_configs || []).forEach(function(sc) {
+    if (!own(sc)) { result.push(sc); return; }
+    var cr = rows[ownCursor++];
+    if (cr) result.push(checkRowToScanConfig(cr, sc));
+  });
+  // 若草稿里有新增行（超出原企业行数量），追加到末尾
+  for (; ownCursor < rows.length; ownCursor++) {
+    result.push(checkRowToScanConfig(rows[ownCursor], null));
+  }
+  return result;
+}
+
+function releaseKeyplaceCheckDraft() {
+  keyplaceCheckDraft = null;
 }
 
 function openKeyplaceEdit() {
@@ -1369,12 +1273,14 @@ function openKeyplaceEdit() {
   if (view) view.classList.add('is-editing');
   var phone = document.getElementById('keyplaceOwnerPhone');
   if (phone) phone.value = keyplaceOwnerPhone || '';
+  keyplaceCheckDraft = (currentKeyplacePlace() ? (currentKeyplacePlace().scan_configs || []).map(scanConfigToCheckRow) : []);
   renderRoleTags('keyplace-owner');
 }
 
 function closeKeyplaceEdit() {
   var view = document.getElementById('view-keyplace');
   if (view) view.classList.remove('is-editing');
+  releaseKeyplaceCheckDraft();
   closeRolePickers();
 }
 
@@ -1977,41 +1883,6 @@ function hideLoading() {
   document.getElementById('detailLoading').classList.remove('show');
 }
 
-function togglePersonSelector(id) {
-  var popover = document.getElementById(id);
-  popover.classList.toggle('open');
-}
-
-function selectDept(el, deptId) {
-  // Toggle tree node expand/collapse
-  var toggle = el.querySelector('.tree-toggle');
-  if (toggle.textContent === '▶') {
-    toggle.textContent = '▼';
-  } else {
-    toggle.textContent = '▶';
-  }
-}
-
-function selectPerson(type, name, phone) {
-  if (type === 'responsibility') {
-    document.getElementById('responsibilityTrigger').innerHTML = '<span>' + name + '</span><span class="arrow">▼</span>';
-    document.getElementById('responsibilityPhone').value = phone;
-    document.getElementById('responsibilitySelector').classList.remove('open');
-  } else if (type === 'hazardResponsibility') {
-    document.getElementById('hazardResponsibilityTrigger').innerHTML = '<span>' + name + '</span><span class="arrow">▼</span>';
-    document.getElementById('hazardResponsibilityPhone').value = phone;
-    document.getElementById('hazardResponsibilitySelector').classList.remove('open');
-  }
-}
-
-// Close person selector when clicking outside
-document.addEventListener('click', function(e) {
-  if (!e.target.closest('.person-selector-trigger') && !e.target.closest('.person-selector-popover')) {
-    document.querySelectorAll('.person-selector-popover').forEach(function(p) {
-      p.classList.remove('open');
-    });
-  }
-});
 
 function toggleObjectTree(el) {
   if (window.event) window.event.stopPropagation();
@@ -2511,6 +2382,7 @@ function removeCheckPersonUser(event, name) {
 function checkConfigList() {
   if (checkFormTarget === 'add-place') return addPlaceChecks;
   if (checkFormTarget === 'add-hazard') return addHazardChecks;
+  if (checkFormTarget === 'keyplace') return keyplaceCheckRows();
   return enterpriseScanDraft && enterpriseScanDraft.checks;
 }
 
@@ -2926,6 +2798,16 @@ function confirmCheckConfig() {
   }
   if (target === 'add-hazard') {
     renderAddHazardChecks();
+    showToast(editing ? '已更新检查表' : '已加入扫码配置');
+    return;
+  }
+  if (target === 'keyplace') {
+    var kpPlace = findKeyplace(currentKeyplaceId);
+    if (kpPlace) {
+      kpPlace.scan_configs = syncKeyplaceScanConfigs(kpPlace, keyplaceCheckDraft || []);
+      saveKeyPlaceData(ensureKeyplaceStore());
+      renderKeyplaceScanBody(kpPlace);
+    }
     showToast(editing ? '已更新检查表' : '已加入扫码配置');
     return;
   }

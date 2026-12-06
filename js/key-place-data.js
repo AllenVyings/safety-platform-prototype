@@ -21,7 +21,7 @@ var KEY_PLACE_ENTERPRISE_POOL = [
   { id: 'ent_6', name: '招商蛇口产业园开发有限公司', persons: [{id:'ep_6_1',name:'卫军'},{id:'ep_6_2',name:'蒋玲'}] },
   { id: 'ent_7', name: '前海控股有限公司', persons: [{id:'ep_7_1',name:'沈艳'},{id:'ep_7_2',name:'韩斌'}] },
   { id: 'ent_8', name: '深圳市西丽建设投资有限公司', persons: [{id:'ep_8_1',name:'杨柳'},{id:'ep_8_2',name:'朱锋'}] },
-  { id: 'ent_tiandao', name: '深圳市天道医药有限公司南山分厂', persons: [{id:'ep_td_1',name:'王五'},{id:'ep_td_2',name:'李四'}] }
+  { id: 'ent_tiandao', name: '深圳市天道医药有限公司', persons: [{id:'ep_td_1',name:'王五'},{id:'ep_td_2',name:'李四'}] }
 ];
 
 var KEY_PLACE_STORAGE_KEY = 'sa_key_place_data';

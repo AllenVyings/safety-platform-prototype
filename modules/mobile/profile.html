@@ -249,10 +249,11 @@
   <script>
     // showToast 已统一到 mobile-session.js 全局函数
 
-    // 个人码二维码入口：进入异常记录并切换为个人码视角（本人王五，默认当天）
+    // 个人码二维码入口：进入异常记录并切换为个人码视角（从统一源获取当前用户）
     function openPersonalCodeChange() {
+      var currentUser = '王五'; // 默认当前用户为王五
       try {
-        localStorage.setItem('codeChangeEntityName', '王五');
+        localStorage.setItem('codeChangeEntityName', currentUser);
         localStorage.setItem('codeChangePerspective', 'personal');
         localStorage.setItem('codeChangeResetToday', '1');
         localStorage.removeItem('codeChangeViewDate');
@@ -260,16 +261,32 @@
       navTo('code-change');
     }
 
-    // ========== 页面初始化：根据 session 动态渲染 ==========
+    // ========== 页面初始化：根据统一源与 session 动态渲染 ==========
     function initProfilePage() {
       var profileTime = document.querySelector('.pf-qr-time');
       if (profileTime) profileTime.textContent = codeUpdateTimeLabel();
+
+      // 从统一源读取当前用户（王五）
+      var users = window.getUnifiedUsers ? getUnifiedUsers() : [];
+      var currentUser = users.find(function(u) { return u.name === '王五'; });
+      if (!currentUser) return;
+
+      // 更新用户名与角色标签
+      var userNameEl = document.querySelector('.pf-code-name');
+      if (userNameEl) {
+        // 保持原格式，但使用统一源数据
+        userNameEl.textContent = currentUser.name;
+        var roleTagEl = userNameEl.querySelector('.pf-role-tag');
+        if (roleTagEl) {
+          roleTagEl.textContent = currentUser.role + ' · ' + currentUser.dept;
+        }
+      }
 
       if (typeof MobilePageConfig === 'undefined') return;
       var config = MobilePageConfig.getProfileConfig();
       if (!config || !config.portalType) return;
 
-      // 更新角色标签
+      // 更新角色标签（备用）
       var roleTagEl = document.getElementById('profileRoleTag');
       if (roleTagEl) {
         roleTagEl.textContent = config.roleTag + ' · ' + config.unitName;
@@ -278,6 +295,7 @@
 
     // initProfilePage 将在外部脚本加载后调用
   </script>
+<script src="../../js/shared/unified-demo-data.js"></script>
 <script src="../../js/mobile-page-config.js?v=20261126b"></script>
 <script src="../../js/mobile-session.js?v=20261124"></script>
 <script>initProfilePage();</script>

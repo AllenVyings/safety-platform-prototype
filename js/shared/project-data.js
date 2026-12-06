@@ -10,6 +10,17 @@ var _pid = 100;
 function _pidGen() { return 'p' + (_pid++); }
 
 var SHARED_PROJECT_DATA = [
+  {id:_pidGen(),projectNo:'2024-TD-001',projectName:'天道医药改造升级项目',projectCategory:'1',domainId:'d1',domainCode:'CONS-BUILD',domainName:'房屋建设工程',projectType:'二次装修',projectStatus:'2',streetCode:'440305006',streetName:'粤海街道',communityCode:'440305006012',communityName:'麻岭社区',gridCode:'440305006012001',gridName:'麻岭01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区粤海街道麻岭社区天道医药厂区',supervisionGroupId:'1',supervisionGroupName:'第一督导组',description:'车间改造、设备升级、消防系统更新',parties:[
+    {partyType:1,partyTypeName:'建设单位',partyName:'深圳市天道医药有限公司',creditCode:'91440300MA5EXTD01',contactName:'李锂',contactPhone:'13900000000'},
+    {partyType:2,partyTypeName:'施工单位',partyName:'XX建筑工程有限公司',creditCode:'91440300MA5EX02',contactName:'施工张三',contactPhone:'13900139001'},
+    {partyType:3,partyTypeName:'监理单位',partyName:'XX监理咨询有限公司',creditCode:'91440300MA5EX03',contactName:'监理李四',contactPhone:'13900139002'}
+  ],loginAccount:'project_tiandao',safetyCode:'P202401TD01',codeColor:'green',createTime:'2024-01-15'},
+  {id:_pidGen(),projectNo:'XM2024001',projectName:'南山科技园二期建设项目',projectCategory:'1',domainId:'d1',domainCode:'CONS-BUILD',domainName:'房屋建设工程',projectType:'高层住宅',projectStatus:'2',streetCode:'440305007',streetName:'粤海街道',communityCode:'440305007008',communityName:'科技园社区',gridCode:'440305007008001',gridName:'科技园01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区科技园南区科苑路15号',supervisionGroupId:'1',supervisionGroupName:'南山区建筑施工安全督导组',description:'深圳市安全示范工程，总建筑面积12万平方米，包含3栋高层住宅楼及配套设施',parties:[
+    {partyType:1,partyTypeName:'建设单位',partyName:'XX建设集团有限公司',creditCode:'91440300XXXXXXXXXX',contactName:'张三',contactPhone:'13800138001'},
+    {partyType:2,partyTypeName:'施工单位',partyName:'XX建筑工程有限公司',creditCode:'91440300YYYYYYYYYY',contactName:'李四',contactPhone:'13900139001'},
+    {partyType:3,partyTypeName:'监理单位',partyName:'XX监理咨询有限公司',creditCode:'91440300ZZZZZZZZZZ',contactName:'王五',contactPhone:'13700137001'},
+    {partyType:4,partyTypeName:'分包单位',partyName:'XX装饰工程有限公司',creditCode:'91440300WWWWWWWWWW',contactName:'赵六',contactPhone:'13600136001'}
+  ],loginAccount:'project_002',safetyCode:'P2024002001',codeColor:'green',createTime:'2024-01-10'},
   {id:_pidGen(),projectNo:'2024-001',projectName:'XX大厦建设工程',projectCategory:'1',domainId:'d1',domainCode:'CONS-BUILD',domainName:'房屋建设工程',projectType:'主体',projectStatus:'2',streetCode:'440305007',streetName:'粤海街道',communityCode:'440305007008',communityName:'科技园社区',gridCode:'440305007008001',gridName:'科技园01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区科技园南路88号',supervisionGroupId:'1',supervisionGroupName:'第一督导组',description:'高层商业综合体建设项目',parties:[
     {partyType:1,partyTypeName:'建设单位',partyName:'XX建设集团',creditCode:'91440300MA5EX01',contactName:'张三',contactPhone:'13800138001'},
     {partyType:2,partyTypeName:'施工单位',partyName:'XX建筑工程有限公司',creditCode:'91440300MA5EX02',contactName:'李四',contactPhone:'13900139001'},

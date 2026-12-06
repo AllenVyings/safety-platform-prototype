@@ -1,12 +1,11 @@
 (function (global) {
   var STORAGE_KEY = 'sa_enterprise_org';
 
-  // 默认组织架构：与企业组织架构管理页面的演示树一致
-  // 字段：id/name/type(company|unit|dept)/parent_id/status(1正常|2停用)/sort_order/expanded/children
-  var DEFAULT_ORG = [
+  // 默认组织架构：从统一源读取（若不存在则使用本地树）
+  var DEFAULT_ORG = typeof window.getUnifiedOrg === 'function' ? window.getUnifiedOrg() : [
     {
       id: 'root',
-      name: '深圳市天道医药有限公司南山分厂',
+      name: '深圳市天道医药有限公司',
       type: 'company',
       parent_id: null,
       status: 1,
