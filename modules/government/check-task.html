@@ -286,6 +286,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   <script src="../../js/vendor/exceljs.min.js"></script>
   <script src="../../js/domain-data.js"></script>
   <script src="../../js/shared/gov-export-data.js"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
   <script src="../../js/shared/export-center.js"></script>
   <script>
     (function () {
@@ -418,7 +419,68 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         return record;
       }
 
+      /* 数据统一改造（Phase 4.6）：天道医药检查记录从统一源合并（含移动端提交增量），
+         其余多企业演示数据保留；状态覆盖（移动端提交整改）同步映射 */
+      (function mergeUnifiedChecks() {
+        if (typeof window.getUnifiedCheckRecordsWithDelta !== 'function') return;
+        var overrides = typeof window.getUnifiedHazardOverrides === 'function' ? window.getUnifiedHazardOverrides() : {};
+        function uniStatus(s) {
+          if (s === '待验收') return '待复核';
+          if (s === '已逾期') return '已超期';
+          if (s === '整改中') return '待整改';
+          return s;
+        }
+        var hazByObject = {};
+        if (typeof window.getUnifiedHazardRecords === 'function') {
+          window.getUnifiedHazardRecords().forEach(function(h) { hazByObject[h.objectId] = hazByObject[h.objectId] || h; });
+        }
+        var objTypeMap = { enterprise: '企业', place: '重点场所', hazard: '企业', project: '项目' };
+        window.getUnifiedCheckRecordsWithDelta().forEach(function(r) {
+          var linked = (r.hazardTotal > 0 && hazByObject[r.objectId]) ? hazByObject[r.objectId] : null;
+          RAW_CHECKS.push({
+            id: 'CRU-' + r.id,
+            enterprise: '深圳市天道医药有限公司',
+            object: r.objectName || '深圳市天道医药有限公司',
+            objectType: objTypeMap[r.objectType] || '企业',
+            domain: '医药化工',
+            domainKey: 'chem-storage',
+            checkType: r.checkType || '企业自查',
+            checkTime: String(r.time || '').slice(0, 16),
+            checklist: r.formName || '',
+            hazards: linked ? [{
+              id: 'HDU-' + linked.id,
+              desc: linked.desc,
+              level: linked.level,
+              type: linked.hazardType,
+              status: uniStatus(overrides[linked.id] ? overrides[linked.id].status : linked.status)
+            }] : []
+          });
+        });
+      })();
+
       var checkRecords = RAW_CHECKS.map(buildCheck);
+
+      /* 数据统一改造（Phase 4.6 评审补充）：合并行的派生人员以统一源为准——
+         企业自查行检查人取统一源 checker；关联隐患整改责任人取统一源 person；
+         政府巡查行保留政府检查员池（统一源政府巡查 checker 存在历史脏值） */
+      (function alignUnifiedDerived() {
+        if (typeof window.getUnifiedCheckRecordsWithDelta !== 'function') return;
+        var uniById = {};
+        window.getUnifiedCheckRecordsWithDelta().forEach(function(r) { uniById['CRU-' + r.id] = r; });
+        var hazById = {};
+        if (typeof window.getUnifiedHazardRecordsWithOverrides === 'function') {
+          window.getUnifiedHazardRecordsWithOverrides().forEach(function(h) { hazById[h.id] = h; });
+        }
+        checkRecords.forEach(function(rec) {
+          var u = uniById[rec.id];
+          if (!u) return;
+          if (rec.checkType === '企业自查' && u.checker) rec.checker = u.checker + '（企业安全员）';
+          (rec.hazards || []).forEach(function(hz) {
+            var hu = hazById[hz.id.replace('HDU-', '')];
+            if (hu && hu.person && hz.hasReform) hz.rectifyPerson = hu.person;
+          });
+        });
+      })();
 
       /* ========== 筛选 ========== */
       /* 领域小类选择状态：{ type:'all' } | { type:'industry', industry } | { type:'domain', name } */

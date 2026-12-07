@@ -10,7 +10,7 @@ var _pid = 100;
 function _pidGen() { return 'p' + (_pid++); }
 
 var SHARED_PROJECT_DATA = [
-  {id:_pidGen(),projectNo:'2024-TD-001',projectName:'天道医药改造升级项目',projectCategory:'1',domainId:'d1',domainCode:'CONS-BUILD',domainName:'房屋建设工程',projectType:'二次装修',projectStatus:'2',streetCode:'440305006',streetName:'粤海街道',communityCode:'440305006012',communityName:'麻岭社区',gridCode:'440305006012001',gridName:'麻岭01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区粤海街道麻岭社区天道医药厂区',supervisionGroupId:'1',supervisionGroupName:'第一督导组',description:'车间改造、设备升级、消防系统更新',parties:[
+  {id:_pidGen(),projectNo:'XM2024001',projectName:'南山科技园二期建设项目',projectCategory:'1',domainId:'d1',domainCode:'CONS-BUILD',domainName:'房屋建设工程',projectType:'二次装修',projectStatus:'2',streetCode:'440305006',streetName:'粤海街道',communityCode:'440305006012',communityName:'麻岭社区',gridCode:'440305006012001',gridName:'麻岭01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区南山科技园',supervisionGroupId:'1',supervisionGroupName:'第一督导组',description:'车间改造、设备升级、消防系统更新',parties:[
     {partyType:1,partyTypeName:'建设单位',partyName:'深圳市天道医药有限公司',creditCode:'91440300MA5EXTD01',contactName:'李锂',contactPhone:'13900000000'},
     {partyType:2,partyTypeName:'施工单位',partyName:'XX建筑工程有限公司',creditCode:'91440300MA5EX02',contactName:'施工张三',contactPhone:'13900139001'},
     {partyType:3,partyTypeName:'监理单位',partyName:'XX监理咨询有限公司',creditCode:'91440300MA5EX03',contactName:'监理李四',contactPhone:'13900139002'}

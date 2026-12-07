@@ -15,7 +15,7 @@
  *   第四层 检查/隐患记录   （Phase 4 补 UNIFIED_CHECK_RECORDS / UNIFIED_HAZARD_RECORDS）
  *
  * 数据主体：深圳市天道医药有限公司（企业码-基础模式）
- *         + 天道医药改造升级项目（项目码-项目模式）
+ *         + 南山科技园二期建设项目（项目码-项目模式，2026-12-06 评审统一）
  */
 
 // 注意：本文件故意不使用 'use strict'，以确保在 <script> 标签加载时
@@ -70,7 +70,9 @@ var UNIFIED_ENTERPRISE = {
  * ========================================================================*/
 
 /**
- * 统一项目主体 — 天道医药改造升级项目
+ * 统一项目主体 — 南山科技园二期建设项目
+ * （2026-12-06 评审定稿：项目模式线与统一主体统一为南山科技园二期，
+ *   建设单位仍为天道医药，与企业线主体保持关联）
  *
  * 字段口径（已确认 C9/Q5/Q6）：
  *   projectCategory  '1'=建设项目 / '2'=运营项目
@@ -79,9 +81,9 @@ var UNIFIED_ENTERPRISE = {
  *   区划编码          与企业保持一致：粤海街道 440305006、麻岭社区 ...012
  */
 var UNIFIED_PROJECT = {
-  id: 'proj_tiandao',
-  projectNo: '2024-TD-001',
-  projectName: '天道医药改造升级项目',
+  id: 'proj_nsii',
+  projectNo: 'XM2024001',
+  projectName: '南山科技园二期建设项目',
   projectCategory: '1',
   domainId: 'd1',
   domainCode: 'CONS-BUILD',
@@ -96,7 +98,7 @@ var UNIFIED_PROJECT = {
   gridName: '麻岭01',
   regionCode: '440305',
   regionName: '南山区',
-  address: '深圳市南山区粤海街道麻岭社区天道医药厂区',
+  address: '深圳市南山区南山科技园',
   supervisionGroupId: '1',
   supervisionGroupName: '第一督导组',
   description: '车间改造、设备升级、消防系统更新',
@@ -272,6 +274,30 @@ var UNIFIED_HAZARDS = [
 ];
 
 /* ==========================================================================
+ * 第二层 · 场所/危险源（项目模式）
+ *
+ * 数据统一改造（Phase 2.4，2026-12-06 补齐）：
+ *   企业端-项目模式（safety-control-object.html、check-records.html 项目页签）
+ *   演示主体为「南山科技园二期建设项目」。对象清单与其内联 mock 一致（5 场所
+ *   + 2 危险源，含区域/项目级挂载），核心字段（name/owner/phone/status/
+ *   reviewers）以本源为准，端专属展示字段（checklist、scanConfigs、人员池等）
+ *   保留在各消费端。
+ * ========================================================================*/
+
+var UNIFIED_PROJECT_PLACES = [
+  { id: 'proj-place-1', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '办公室', type: '办公区', region: '办公生活区', status: '启用', owner: '张三', phone: '13800138000', codeColor: 'green', reviewers: [{ name: '李四' }, { name: '王五' }] },
+  { id: 'proj-place-2', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '宿舍', type: '生活区', region: '办公生活区', status: '启用', owner: '李四', phone: '13900139000', codeColor: 'green', reviewers: [{ name: '张三' }] },
+  { id: 'proj-place-3', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '1号施工区域', type: '施工区', region: '施工区域', status: '启用', owner: '王五', phone: '13700137000', codeColor: 'green', reviewers: [{ name: '赵六' }] },
+  { id: 'proj-place-4', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '材料堆放区', type: '材料堆放区', region: '施工区域', status: '启用', owner: '赵六', phone: '13800138010', codeColor: 'green', reviewers: [{ name: '王五' }, { name: '张三' }] },
+  { id: 'proj-place-5', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '项目总指挥部', type: '办公区', region: 'project:南山科技园二期建设项目', status: '启用', owner: '张三', phone: '13800138000', codeColor: 'green', reviewers: [{ name: '李四' }] }
+];
+
+var UNIFIED_PROJECT_HAZARDS = [
+  { id: 'proj-hazard-1', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '塔吊作业区', type: '起重吊装', region: '施工区域', status: '启用', owner: '王五', phone: '13700137000', codeColor: 'green', reviewers: [{ name: '赵六' }] },
+  { id: 'proj-hazard-2', projectId: 'proj_nsii', projectName: '南山科技园二期建设项目', name: '项目整体危险源', type: '其他', region: 'project:南山科技园二期建设项目', status: '启用', owner: '张三', phone: '13800138000', codeColor: 'green', reviewers: [{ name: '李四' }, { name: '王五' }] }
+];
+
+/* ==========================================================================
  * 统一访问入口
  * ========================================================================*/
 
@@ -353,6 +379,26 @@ function getEnterpriseGridId(format) {
     return '南山区/粤海街道/麻岭社区';
   }
   return UNIFIED_ENTERPRISE.gridId;
+}
+
+/**
+ * 项目模式场所列表（核心字段，5 个）。
+ * @returns {Array<object>} UNIFIED_PROJECT_PLACES 深拷贝
+ */
+function getUnifiedProjectPlaces() {
+  return UNIFIED_PROJECT_PLACES.map(function (p) {
+    return Object.assign({}, p, { reviewers: (p.reviewers || []).map(function (r) { return Object.assign({}, r); }) });
+  });
+}
+
+/**
+ * 项目模式危险源列表（核心字段，2 个）。
+ * @returns {Array<object>} UNIFIED_PROJECT_HAZARDS 深拷贝
+ */
+function getUnifiedProjectHazards() {
+  return UNIFIED_PROJECT_HAZARDS.map(function (h) {
+    return Object.assign({}, h, { reviewers: (h.reviewers || []).map(function (r) { return Object.assign({}, r); }) });
+  });
 }
 
 /* ==========================================================================
@@ -677,6 +723,83 @@ function getUnifiedHazardRecords() {
 }
 
 /* ==========================================================================
+ * 跨端写回（原型级持久化）
+ *
+ * 数据统一改造（Phase 4.4/4.5 补齐，2026-12-06）：
+ *   静态原型无后端，移动端「提交检查 / 提交整改」以 localStorage 增量承载；
+ *   企业端与政府端展示时与本源合并，实现「移动端提交 → 企业端/政府端可见」。
+ *   Key：unified_check_delta（追加的检查记录）/ unified_hazard_overrides（隐患状态覆盖）
+ * ========================================================================*/
+
+var UNIFIED_LS_CHECK_DELTA = 'unified_check_delta';
+var UNIFIED_LS_HAZARD_OVERRIDES = 'unified_hazard_overrides';
+
+function _uniLsRead(key, fallback) {
+  try {
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+
+function _uniLsWrite(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+
+/**
+ * 追加一条移动端提交的检查记录（Phase 4.4）。
+ * 字段与 UNIFIED_CHECK_RECORDS 同构：objectType/objectName/formName/checkType/
+ * checker/time/hazardTotal/hazardFixed。
+ * @param {object} rec 新检查记录
+ */
+function pushUnifiedCheckRecord(rec) {
+  var delta = _uniLsRead(UNIFIED_LS_CHECK_DELTA, []);
+  delta.push(Object.assign(
+    { id: 'm-' + Date.now(), objectType: 'place', objectName: '', formName: '', checkType: '企业自查', checker: '王五', time: '', hazardTotal: 0, hazardFixed: 0 },
+    rec
+  ));
+  _uniLsWrite(UNIFIED_LS_CHECK_DELTA, delta);
+}
+
+/**
+ * 统一检查记录 + 移动端增量（企业端 check-records / 政府端 check-task 共用）。
+ * @returns {Array<object>}
+ */
+function getUnifiedCheckRecordsWithDelta() {
+  return getUnifiedCheckRecords().concat(_uniLsRead(UNIFIED_LS_CHECK_DELTA, []));
+}
+
+/**
+ * 写入隐患状态覆盖（Phase 4.5：移动端提交整改 → 待验收）。
+ * @param {string} id 统一隐患记录 id（如 'h2'）
+ * @param {object} patch 覆盖字段（status/reformTime/reformDesc 等）
+ */
+function setUnifiedHazardOverride(id, patch) {
+  var overrides = _uniLsRead(UNIFIED_LS_HAZARD_OVERRIDES, {});
+  overrides[id] = Object.assign({}, overrides[id] || {}, patch);
+  _uniLsWrite(UNIFIED_LS_HAZARD_OVERRIDES, overrides);
+}
+
+/**
+ * 读取全部隐患状态覆盖。
+ * @returns {object} { 'h2': { status: '待验收', ... }, ... }
+ */
+function getUnifiedHazardOverrides() {
+  return _uniLsRead(UNIFIED_LS_HAZARD_OVERRIDES, {});
+}
+
+/**
+ * 统一隐患记录 + 状态覆盖（企业端 hazard-reform / 政府端 hazard-manage /
+ * 移动端 hazard-detail 共用）。
+ * @returns {Array<object>}
+ */
+function getUnifiedHazardRecordsWithOverrides() {
+  var overrides = getUnifiedHazardOverrides();
+  return getUnifiedHazardRecords().map(function (h) {
+    return overrides[h.id] ? Object.assign(h, overrides[h.id]) : h;
+  });
+}
+
+/* ==========================================================================
  * 命名空间挂载
  * 供各端 <script src=".../unified-demo-data.js"> 引入后统一访问，
  * 同时保留全局函数便于存量代码渐进迁移。
@@ -698,3 +821,12 @@ window.UNIFIED_DEMO_DATA.checkRecords = UNIFIED_CHECK_RECORDS;
 window.UNIFIED_DEMO_DATA.hazardRecords = UNIFIED_HAZARD_RECORDS;
 window.UNIFIED_DEMO_DATA.getCheckRecords = getUnifiedCheckRecords;
 window.UNIFIED_DEMO_DATA.getHazardRecords = getUnifiedHazardRecords;
+window.UNIFIED_DEMO_DATA.projectPlaces = UNIFIED_PROJECT_PLACES;
+window.UNIFIED_DEMO_DATA.projectHazards = UNIFIED_PROJECT_HAZARDS;
+window.UNIFIED_DEMO_DATA.getProjectPlaces = getUnifiedProjectPlaces;
+window.UNIFIED_DEMO_DATA.getProjectHazards = getUnifiedProjectHazards;
+window.UNIFIED_DEMO_DATA.getCheckRecordsWithDelta = getUnifiedCheckRecordsWithDelta;
+window.UNIFIED_DEMO_DATA.getHazardRecordsWithOverrides = getUnifiedHazardRecordsWithOverrides;
+window.UNIFIED_DEMO_DATA.pushCheckRecord = pushUnifiedCheckRecord;
+window.UNIFIED_DEMO_DATA.setHazardOverride = setUnifiedHazardOverride;
+window.UNIFIED_DEMO_DATA.getHazardOverrides = getUnifiedHazardOverrides;

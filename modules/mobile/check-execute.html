@@ -354,7 +354,7 @@
       </div>
       <div class="ce-info-row">
         <span class="ce-info-label">检查人</span>
-        <span class="ce-info-value">李安全</span>
+        <span class="ce-info-value">王五</span>
       </div>
     </div>
 
@@ -634,6 +634,7 @@
   <script src="../../js/domain-data.js"></script>
   <script src="../../js/checklist-data.js?v=20261119"></script>
   <script src="../../js/hazard-lib-data.js?v=20261119"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
   <script>
 
 // showToast 已统一到 mobile-session.js 全局函数
@@ -1213,6 +1214,40 @@
 
     function doSubmit() {
       var hasHazard = hazards.length > 0;
+      /* 数据统一改造（Phase 4.4）：提交检查写入统一源（localStorage 增量），
+         企业端 check-records / 政府端 check-task 合并展示，实现跨端可见。
+         对象/检查表取页面「检查信息」卡实际显示值，保证所见即所提交 */
+      try {
+        if (typeof window.pushUnifiedCheckRecord === 'function') {
+          var normalCnt = 0, abnormalCnt = 0, naCnt = 0;
+          checkItems.forEach(function(it) {
+            if (it.judgment === 'safe') normalCnt++;
+            else if (it.judgment === 'hazard') abnormalCnt++;
+            else if (it.judgment === 'na') naCnt++;
+          });
+          var objEl = document.getElementById('infoObjName');
+          var formEl = document.getElementById('infoTableName');
+          var objName = (objEl && objEl.textContent !== '--') ? objEl.textContent : '1号生产车间';
+          var formName = (formEl && formEl.textContent !== '--') ? formEl.textContent : '生产车间安全巡查表';
+          var objMap = { '1号生产车间': 'place-1', '电动车充电区': 'hazard-1' };
+          var objId = objMap[objName] || 'place-1';
+          var d = new Date();
+          var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+          window.pushUnifiedCheckRecord({
+            id: 'm-check-' + d.getTime(),
+            objectType: objId.indexOf('place-') === 0 ? 'place' : 'hazard',
+            objectId: objId,
+            objectName: objName,
+            formName: formName,
+            checkType: '企业自查',
+            checker: '王五',
+            time: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00',
+            hazardTotal: hazards.length,
+            hazardFixed: 0,
+            _source: 'mobile-check-execute'
+          });
+        }
+      } catch (e) { console.log('统一源写回失败:', e); }
       if (hasHazard) {
         showToast('提交成功！发现' + hazards.length + '处隐患，已自动创建隐患记录。（原型演示）', 'success');
       } else {
@@ -1333,17 +1368,20 @@
         String(now.getMinutes()).padStart(2,'0');
       document.getElementById('infoTime').textContent = str;
 
-      // 管控对象名称
+      // 管控对象名称（数据统一改造：入口映射对齐统一源对象名；无来源时兜底统一源主场所）
       try {
         var objName = localStorage.getItem('checkObjName') || '';
         if (!objName) {
           var objMap = {
             'enterprise-code': '深圳市天道医药有限公司',
-            'place-code': 'A栋生产车间',
-            'hazard-code': '危化品存储区'
+            'place-code': '1号生产车间',
+            'hazard-code': '电动车充电区'
           };
           var src = parent.previousModule || localStorage.getItem('checkListSource') || '';
           objName = objMap[src] || '';
+        }
+        if (!objName && typeof window.getUnifiedPlaces === 'function') {
+          objName = window.getUnifiedPlaces()[0].name; // 兜底：统一源主场所，保证页面所见与提交记录一致
         }
         if (objName) document.getElementById('infoObjName').textContent = objName;
         if (objName && typeof DOMAIN_TABLE_DATA !== 'undefined' && DOMAIN_TABLE_DATA.some(function(d) { return d.name === objName; })) {
@@ -1352,7 +1390,8 @@
 
         // 检查表名称
         var tableName = localStorage.getItem('checkTableName') || '';
-        if (tableName) document.getElementById('infoTableName').textContent = tableName;
+        if (!tableName) tableName = '生产车间安全巡查表'; // 兜底：与统一源检查记录同套检查表
+        document.getElementById('infoTableName').textContent = tableName;
       } catch(e) {}
 
       // 恢复之前保存的隐患（跳转AI前持久化的）

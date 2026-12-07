@@ -259,7 +259,7 @@ html, body { height: auto; min-height: 100%; }
               <div class="filter-item">
                 <label>隐患来源：</label>
                 <select id="filterSource">
-                  <option>全部</option><option>政府巡查</option><option>企业自查</option><option>群众举报</option>
+                  <option>全部</option><option>政府巡查</option><option>企业自查</option><option>专项检查</option><option>群众举报</option>
                 </select>
               </div>
               <div class="filter-item">
@@ -405,6 +405,7 @@ html, body { height: auto; min-height: 100%; }
 
   <script src="../../js/pagination.js"></script>
   <script src="../../js/vendor/exceljs.min.js"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
   <script src="../../js/shared/gov-export-data.js"></script>
   <script src="../../js/shared/export-center.js"></script>
   <script>
@@ -535,7 +536,7 @@ html, body { height: auto; min-height: 100%; }
         record.checkContent = D.pick(seed + 'c', CHECK_CONTENTS);
         record.checkTime = timeOf(seed, raw.foundDate);
         record.checkType = raw.source === '群众举报' ? '—' : raw.source;
-        record.checker = raw.source === '政府巡查'
+        record.checker = (raw.source === '政府巡查' || raw.source === '专项检查')
           ? D.pick(seed + 'g', GOV_CHECKERS)
           : (raw.source === '企业自查' ? D.pick(seed + 'e', ENT_USERS) + '（企业安全员）' : '12345 热线转办');
         record.hazardType = D.pick(seed + 't', HAZARD_TYPES);
@@ -588,7 +589,59 @@ html, body { height: auto; min-height: 100%; }
         return items;
       }
 
+      /* 数据统一改造（Phase 4.7）：天道医药隐患记录从统一源合并（含移动端整改状态覆盖），
+         其余多企业演示数据保留；状态映射：整改中/已逾期→待整改/已超期、待验收→待复核 */
+      (function mergeUnifiedHazards() {
+        if (typeof window.getUnifiedHazardRecordsWithOverrides !== 'function') return;
+        function uniStatus(s) {
+          if (s === '待验收') return '待复核';
+          if (s === '已逾期') return '已超期';
+          if (s === '整改中') return '待整改';
+          return s;
+        }
+        function uniSource(s) {
+          if (s === '政府检查') return '政府巡查';
+          if (s === '专项检查') return '专项检查';
+          return '企业自查';
+        }
+        window.getUnifiedHazardRecordsWithOverrides().forEach(function(h) {
+          RAW_HAZARDS.push({
+            id: 'HDU-' + h.id,
+            target: '深圳市天道医药有限公司',
+            domain: '医药化工',
+            domainKey: 'chem-storage',
+            category: 'chemical',
+            desc: h.desc,
+            level: h.level,
+            source: uniSource(h.source),
+            foundDate: h.foundAt,
+            deadline: h.deadline,
+            status: uniStatus(h.status),
+            rectifyReq: '按隐患整改通知要求限期完成整改并上传整改凭证'
+          });
+        });
+      })();
+
       var hazardList = RAW_HAZARDS.map(buildRecord);
+
+      /* 数据统一改造（Phase 4.7 评审补充）：合并行整改责任人以统一源 person 为准 */
+      (function alignUnifiedDerived() {
+        if (typeof window.getUnifiedHazardRecordsWithOverrides !== 'function') return;
+        var uniMap = {};
+        window.getUnifiedHazardRecordsWithOverrides().forEach(function(h) { uniMap['HDU-' + h.id] = h; });
+        hazardList.forEach(function(rec) {
+          var u = uniMap[rec.id];
+          if (u && u.person) rec.rectifyPerson = u.person;
+        });
+      })();
+
+      /* 隐患编号显示映射（评审遗留1）：合并行内部 id（HDU-h2）→ 全站 HD 编号样式，与移动端 hazard-detail 同口径；正式种子编号原样显示 */
+      function uniHazardNo(item) {
+        var m = /^HDU-h(\d+)$/i.exec(String(item.id));
+        if (!m) return item.id;
+        var seq = ('00' + (parseInt(m[1], 10) || 0)).slice(-3);
+        return 'HD' + String(item.foundDate || '').replace(/-/g, '') + seq;
+      }
 
       /* ========== 树渲染 ========== */
       function nodeMatches(node, keyword) {
@@ -711,6 +764,7 @@ html, body { height: auto; min-height: 100%; }
       function sourceClass(source) {
         if (source === '政府巡查') return 'tag-blue';
         if (source === '企业自查') return 'tag-green';
+        if (source === '专项检查') return 'tag-blue';
         if (source === '群众举报') return 'tag-orange';
         return 'tag-gray';
       }
@@ -748,7 +802,7 @@ html, body { height: auto; min-height: 100%; }
         var html = '';
         rows.forEach(function (item) {
           html += '<tr>' +
-            '<td>' + esc(item.id) + '</td>' +
+            '<td>' + esc(uniHazardNo(item)) + '</td>' +
             '<td><span class="hz-cell-clip" title="' + esc(item.target) + '">' + esc(item.target) + '</span></td>' +
             '<td><span class="hz-cell-clip" title="' + esc(item.desc) + '">' + esc(item.desc) + '</span></td>' +
             '<td><span class="tag ' + levelClass(item.level) + '">' + esc(item.level) + '</span></td>' +
@@ -794,7 +848,7 @@ html, body { height: auto; min-height: 100%; }
       }
 
       function renderDetail(item) {
-        document.getElementById('detailTitle').textContent = '隐患详情 · ' + item.id;
+        document.getElementById('detailTitle').textContent = '隐患详情 · ' + uniHazardNo(item);
         document.getElementById('detailStatusTag').innerHTML = '<span class="tag ' + statusClass(item.status) + '">' + esc(item.status) + '</span>';
         var actions = '';
         if (item.status === '待整改' || item.status === '已超期') {
@@ -807,7 +861,7 @@ html, body { height: auto; min-height: 100%; }
 
         var html = '';
         html += '<div class="hz-detail-card"><div class="hz-section-title">基础信息</div><div class="hz-kv-grid">';
-        html += kv('隐患编号', esc(item.id));
+        html += kv('隐患编号', esc(uniHazardNo(item)));
         html += kv('状态', '<span class="tag ' + statusClass(item.status) + '">' + esc(item.status) + '</span>');
         html += kv('隐患来源', '<span class="tag ' + sourceClass(item.source) + '">' + esc(item.source) + '</span>');
         html += kv('管控对象', esc(item.target));

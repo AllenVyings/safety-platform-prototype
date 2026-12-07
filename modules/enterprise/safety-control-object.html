@@ -1797,6 +1797,24 @@ function initMockData(){
   objectData[1005]={type:"place",name:"项目总指挥部",code:"XM2024001-P01",placeType:"办公区",region:"project:南山科技园二期建设项目",status:"enabled",rectifyPerson:"张三",rectifyPhone:"13800138000",reviewers:[{name:"李四"}],checklist:{name:"指挥部安全检查表",skipHoliday:false,items:[{name:"消防设施",content:"检查灭火器、消火栓配置",standard:"配备齐全且在有效期"},{name:"用电安全",content:"检查配电箱、线路情况",standard:"无私拉乱接、无老化"}]}};
   objectData[2002]={type:"hazard",name:"项目整体危险源",code:"XM2024001-H01",region:"project:南山科技园二期建设项目",hazardType:"其他",status:"enabled",rectifyPerson:"张三",rectifyPhone:"13800138000",reviewers:[{name:"李四"},{name:"王五"}],checklist:{name:"项目整体安全检查表",skipHoliday:true,items:[{name:"围挡封闭",content:"检查项目围挡完整性",standard:"全封闭无缺口"},{name:"警示标志",content:"检查安全警示标志设置",standard:"醒目且规范"}]}};
   console.log("Mock data initialized:",Object.keys(objectData).length+" objects");
+  /* 数据统一改造（Phase 2.4）：项目模式对象核心字段从统一源合并；
+     端专属展示字段（checklist/scanConfigs/人员池等）保留本页 */
+  (function mergeUnifiedProjectObjects(){
+    if (typeof window.getUnifiedProjectPlaces !== 'function') return;
+    var map = { 1001:'proj-place-1', 1002:'proj-place-2', 1003:'proj-place-3', 1004:'proj-place-4', 1005:'proj-place-5', 2001:'proj-hazard-1', 2002:'proj-hazard-2' };
+    var dict = {};
+    window.getUnifiedProjectPlaces().concat(window.getUnifiedProjectHazards()).forEach(function(u){ dict[u.id] = u; });
+    Object.keys(map).forEach(function(id){
+      var u = dict[map[id]], d = objectData[id];
+      if (!u || !d) return;
+      d.name = u.name;
+      d.rectifyPerson = u.owner;
+      d.rectifyPhone = u.phone;
+      d.status = u.status === '启用' ? 'enabled' : d.status;
+      d.reviewers = (u.reviewers || []).map(function(r){ return { name: r.name }; });
+    });
+    console.log('统一源合并：项目模式对象核心字段已对齐 unified-demo-data.js');
+  })();
   // 同步到localStorage供其他模块读取
 }
 
@@ -3154,6 +3172,7 @@ document.querySelectorAll('.scrollbar-auto').forEach(function (el) {
 <script>
 (function() { 'use strict'; var CONFIG = { moduleId: 'enterprise/safety-control-object', moduleName: '安全管控对象管理' }; var state = { initialized: false }; function init() { if (state.initialized) return; console.log('[' + CONFIG.moduleId + '] 模块初始化'); state.initialized = true; if(Object.keys(objectData).length===0) initMockData(); var pItem=document.querySelector('.tree-item.active'); selectNode('project',1,pItem); } if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); } window.destroyModule = function() { console.log('[' + CONFIG.moduleId + '] 模块销毁'); state.initialized = false; }; })();
 </script>
+<script src="../../js/shared/unified-demo-data.js"></script>
 <script src="../../js/annotations.js"></script>
 </div>
 </div>

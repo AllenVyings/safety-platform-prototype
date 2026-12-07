@@ -116,31 +116,31 @@
       <div class="m-card-title">隐患信息</div>
       <div class="info-row">
         <span class="info-label">隐患编号</span>
-        <span class="info-value">HD20240105001</span>
+        <span class="info-value" id="hdNo">HD20240105001</span>
       </div>
       <div class="info-row">
         <span class="info-label">隐患类型</span>
-        <span class="info-value">消防</span>
+        <span class="info-value" id="hdType">消防</span>
       </div>
       <div class="info-row">
         <span class="info-label">隐患等级</span>
-        <span class="info-value red">重大</span>
+        <span class="info-value red" id="hdLevel">重大</span>
       </div>
       <div class="info-row">
         <span class="info-label">发现时间</span>
-        <span class="info-value">2024-01-05</span>
+        <span class="info-value" id="hdFound">2024-01-05</span>
       </div>
       <div class="info-row">
         <span class="info-label">整改期限</span>
-        <span class="info-value orange">2024-01-08</span>
+        <span class="info-value orange" id="hdDeadline">2024-01-08</span>
       </div>
       <div class="info-row">
         <span class="info-label">整改责任人</span>
-        <span class="info-value">王操作</span>
+        <span class="info-value" id="hdPerson">王操作</span>
       </div>
       <div class="info-row">
         <span class="info-label">隐患描述</span>
-        <span class="info-value" style="font-weight:400;line-height:1.6;">配电房灭火器已过期，存在消防安全隐患</span>
+        <span class="info-value" id="hdDesc" style="font-weight:400;line-height:1.6;">配电房灭火器已过期，存在消防安全隐患</span>
       </div>
       <div class="info-row" style="flex-direction:column;gap:var(--wc-gap-md);">
         <span class="info-label">隐患图片</span>
@@ -399,7 +399,86 @@
       showToast('整改已提交，等待复核人验收', 'success');
     }
   </script>
-<script src="../../js/mobile-session.js"></script>
-<script src="../../js/annotations.js"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
+  <script src="../../js/mobile-session.js"></script>
+  <script src="../../js/annotations.js"></script>
+  <script>
+    /* ========== 数据统一改造（Phase 4.5）：隐患详情从统一源读取，提交整改写回状态 ========== */
+    var currentHazard = null;
+    (function initFromUnified() {
+      if (typeof window.getUnifiedHazardRecordsWithOverrides !== 'function') return;
+      var records = window.getUnifiedHazardRecordsWithOverrides();
+      var m = location.search.match(/[?&]id=([^&]+)/);
+      if (m) {
+        var want = decodeURIComponent(m[1]);
+        currentHazard = records.filter(function(h) { return h.id === want; })[0] || null;
+      }
+      if (!currentHazard) {
+        // 无参数或未命中：取统一源第一条「整改中」隐患（王五/1号生产车间），保证入口不传参也可演示
+        currentHazard = records.filter(function(h) { return h.status === '整改中'; })[0] || records[0] || null;
+      }
+      if (!currentHazard) return;
+      var set = function(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; };
+      /* 隐患编号展示映射：统一源 id（h2）→ 全站 HD 编号样式（HD+8位发现日期+3位序号），源数据 id 不动 */
+      var uniHazardNo = function(h) {
+        var seq = ('00' + (parseInt(String(h.id).replace(/^h/i, ''), 10) || 0)).slice(-3);
+        return 'HD' + String(h.foundAt || '').replace(/-/g, '') + seq;
+      };
+      set('hdNo', uniHazardNo(currentHazard));
+      set('hdType', currentHazard.hazardType || '其他');
+      var lv = document.getElementById('hdLevel');
+      if (lv) {
+        lv.textContent = currentHazard.level === '重大隐患' ? '重大' : '一般';
+        lv.className = 'info-value ' + (currentHazard.level === '重大隐患' ? 'red' : 'orange');
+      }
+      set('hdFound', currentHazard.foundAt || '');
+      set('hdDeadline', currentHazard.deadline || '');
+      set('hdPerson', currentHazard.person || '');
+      set('hdDesc', currentHazard.desc || '');
+      var reformTime = document.getElementById('tlReformTime');
+      if (reformTime && currentHazard.status === '整改中') {
+        reformTime.textContent = '进行中 · ' + (currentHazard.person || '');
+      }
+      // 已被覆盖为待验收（此前提交过整改）：直接呈现待验收态
+      if (currentHazard.status === '待验收') {
+        var s = document.getElementById('rectifyStatusText');
+        if (s) { s.textContent = '● 待验收'; s.className = 'rectify-status review'; }
+        var act = document.getElementById('rectifyAction');
+        if (act) act.innerHTML = '<div class="rectify-submitted">整改已提交，等待复核人验收</div>';
+        var dot = document.getElementById('tlReformDot');
+        if (dot) dot.className = 'tl-dot done';
+        var doneDot = document.getElementById('tlDoneDot');
+        if (doneDot) doneDot.className = 'tl-dot active';
+        var doneTitle = document.getElementById('tlDoneTitle');
+        if (doneTitle) doneTitle.className = 'tl-title';
+        var doneTime = document.getElementById('tlDoneTime');
+        if (doneTime && currentHazard.reformTime) { doneTime.textContent = currentHazard.reformTime; doneTime.style.color = 'var(--primary)'; }
+      }
+    })();
+
+    /* 在原 submitRectify 后追加统一源写回：包装原函数，校验通过后才执行 */
+    (function wrapSubmitRectify() {
+      var origin = window.submitRectify;
+      window.submitRectify = function() {
+        var before = {
+          status: (document.getElementById('rectifyStatusText') || {}).textContent || '',
+          action: (document.getElementById('rectifyAction') || {}).innerHTML || ''
+        };
+        origin();
+        var after = (document.getElementById('rectifyStatusText') || {}).textContent || '';
+        // 仅当原函数完成状态流转（待验收）时写回统一源，避免校验失败误写
+        if (after !== before.status && after.indexOf('待验收') >= 0 && currentHazard && typeof window.setUnifiedHazardOverride === 'function') {
+          window.setUnifiedHazardOverride(currentHazard.id, {
+            status: '待验收',
+            reformTime: nowText(),
+            reformDesc: document.getElementById('rectifyMeasure').value.trim(),
+            reformResult: document.getElementById('rectifyResult').value.trim(),
+            reformDate: document.getElementById('rectifyDate').value,
+            _source: 'mobile-hazard-detail'
+          });
+        }
+      };
+    })();
+  </script>
 </body>
 </html>
