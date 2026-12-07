@@ -482,33 +482,45 @@
       if (searchInput) searchInput.placeholder = config.searchPlaceholder || '请输入场所码或危险源';
     }
 
-    /* ========== 重点场所分组（按领域小类，数据源 js/domain-data.js） ========== */
+    /* ========== 重点场所分组（按领域小类，数据源 js/key-place-data.js，与企业端安全管控对象管理同套） ========== */
     function initKeyPlaceSection() {
       var box = document.getElementById('keyPlaceList');
-      if (!box || typeof DOMAIN_TABLE_DATA === 'undefined' || typeof DOMAIN_KEY_PLACE_POINTS === 'undefined') return;
-      var subcats = DOMAIN_TABLE_DATA.filter(function(d) { return d.mode === 'special' && d.status === '1'; })
+      if (!box || typeof DOMAIN_TABLE_DATA === 'undefined') return;
+      if (typeof loadKeyPlaceData !== 'function') return;
+      var ctx = (typeof MobilePageConfig !== 'undefined') ? MobilePageConfig.getListConfig() : null;
+      var portalType = ctx && ctx.portalType ? ctx.portalType : 'ent';
+      var entName = (ctx && ctx.identity && (ctx.identity.entName || ctx.identity.name)) || '';
+      var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+      var subcats = DOMAIN_TABLE_DATA.filter(function(d) { return d.mode === 'special' && String(d.status) === '1'; })
         .sort(function(a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
       var html = '';
       subcats.forEach(function(sc) {
-        var points = DOMAIN_KEY_PLACE_POINTS.filter(function(pt) { return pt.subcatId === sc.id && pt.status === '1'; });
-        if (!points.length) return;
+        var places = store[sc.id] || [];
+        // 企业视角只看挂靠本企业的场所（边坡按管控情况挂企业，纯政府监管边坡不显示）；政府视角看辖区全部（含纯政府边坡）
+        if (portalType === 'ent') {
+          places = places.filter(function(p) { return keyPlaceMatchesEnterprise(p, entName); });
+        }
+        places = places.filter(function(p) { return String(p.status) === '1'; });
+        if (!places.length) return;
         var cards = '';
-        points.forEach(function(pt) {
+        places.forEach(function(pt) {
+          var color = pt.code_state || 'green';
+          var person = pt.hazard_handler_name || '';
           cards +=
-            '<div class="child-card" data-type="keyplace" data-color="' + pt.codeColor + '" style="cursor:pointer;" onclick="goCodeObject(\'charge-place\',\'keyplace\',\'' + pt.name + '\',\'' + pt.person + '\')" title="进入重点场所码">' +
+            '<div class="child-card" data-type="keyplace" data-color="' + color + '" style="cursor:pointer;" onclick="goCodeObject(\'charge-place\',\'keyplace\',\'' + pt.place_name + '\',\'' + person + '\')" title="进入重点场所码">' +
             '<span class="child-icon">' + STAR_SVG + '</span>' +
             '<div class="child-info">' +
-            '<div class="child-name">' + pt.name + '</div>' +
-            '<div class="child-person"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' + pt.person + '</div>' +
+            '<div class="child-name">' + pt.place_name + '</div>' +
+            '<div class="child-person"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' + person + '</div>' +
             '</div>' +
-            '<span class="child-qr qr-' + pt.codeColor + '"><svg class="qrcode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="14"/><line x1="21" y1="14" x2="21" y2="14"/><line x1="14" y1="21" x2="14" y2="21"/><line x1="21" y1="21" x2="21" y2="21"/><line x1="17" y1="14" x2="17" y2="17"/><line x1="14" y1="17" x2="17" y2="17"/><line x1="17" y1="20" x2="20" y2="20"/><line x1="20" y1="17" x2="20" y2="20"/></svg></span>' +
+            '<span class="child-qr qr-' + color + '"><svg class="qrcode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="14"/><line x1="21" y1="14" x2="21" y2="14"/><line x1="14" y1="21" x2="14" y2="21"/><line x1="21" y1="21" x2="21" y2="21"/><line x1="17" y1="14" x2="17" y2="17"/><line x1="14" y1="17" x2="17" y2="17"/><line x1="17" y1="20" x2="20" y2="20"/><line x1="20" y1="17" x2="20" y2="20"/></svg></span>' +
             '</div>';
         });
         html +=
           '<div class="group-card expanded" data-type="keyplace">' +
           '<div class="group-header" onclick="toggleGroup(this)">' +
           '<span class="group-icon">' + STAR_SVG + '</span>' +
-          '<span class="group-name">' + sc.name + '<span class="count">(' + points.length + ')</span></span>' +
+          '<span class="group-name">' + sc.name + '<span class="count">(' + places.length + ')</span></span>' +
           '<span class="group-chevron"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>' +
           '</div>' +
           '<div class="group-children">' +
@@ -542,6 +554,8 @@
     // initListPage 将在外部脚本加载后调用（syncRiskCounts 移至末块，在重点场所渲染后计数）
   </script>
 <script src="../../js/domain-data.js"></script>
+<script src="../../js/shared/district-data.js"></script>
+<script src="../../js/key-place-data.js?v=20261206"></script>
 <script src="../../js/shared/unified-demo-data.js"></script>
 <script src="../../js/mobile-page-config.js"></script>
 <script src="../../js/mobile-session.js"></script>
