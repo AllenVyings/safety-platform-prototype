@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>南山安全码门户（第一版·演示）</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       南山安全码移动端门户 · 政府监管端 · 第一版（卡④ 演示稿）
+       【2026-12-07 卡⑤评审修正已合入 P1–P7；合入前原版备份 temp/gov-portal-backup-v1.html】
+       P1 口号降级为幽灵胶囊+右对齐（消层级倒挂；右侧避让外壳小程序胶囊按钮区）
+       P2 照片上移露天际线+渐变中段减淡（可见区从"纯天空"变"城市天际线"）
+       P3 列表行高 74→62px 压缩（图标 42→38、行距 12→10）
+       P4 图标去重：专题面板 17 行全异（火焰×4→塔楼/安全帽/店铺/盾牌等）；领域面板危化品瓶→三角警示
+       P5 未选中 Tab 文字 rgba(255,255,255,.95) + weight 500（对比度提升）
+       P6 字号层次（五级梯度）：头部 30/14/12 · Tab 14(选中同号 600)+左右8px留白 · 列表 15+角标11
+       P7 收尾精简：① 删底部品牌区 ② 浮钮 bottom 24→64 ③ 删 min-height:600 短清单不滚动 ④ 底部留白 88→24
+       P8 层级回调（用户 2026-12-07「tab 字号比上方突出」）：选中 Tab 15/700→14/600（白块已足够表达状态）；
+          区名 28→30 + 头部文字加投影（从照片里提出来）——标题重新压过 Tab
+       P9 Tab 压矮腾照片（用户 2026-12-07「三 tab 高度太高，想让上面图片露出更多，整体占比不变」）：
+          Tab 48→40px（白块圆角+外圆弧 12→10 等比）、hero padding-bottom 0→8px；
+          渐变/照片域 340/300→348/308px、实色蓝 58%→59%（起点 197→205px，照片可见带同步下延 8px）；
+          头部总高 226.6px 不变（占屏 27.9%）
+       P10 滚动模型重构（用户 2026-12-07「如需滚动，只滚动 tab 底部区域，顶部固定不动」）：
+          .m-page 100vh + flex column，hero/Tab flex-shrink:0 固定，.portal-body flex:1 + overflow-y:auto
+          成为唯一滚动容器（隐藏滚动条）；吸顶机制整套退役（pinned CSS/spacer/滚动监听 JS 删除）
+          ——头部照片与三 Tab 恒定可见，滚动的只有清单
+       P11 照片构图（用户 2026-12-07「建筑群尽量显示在图片区域中间，塔尖要露出来，顶部要留一点点天空」）：
+          照片垂直偏移 -82→-50px（5 档候选 -65/-55/-45/-35 截图对比选 -50）：
+          塔尖完整露出、顶部留约 30px 天空、楼群主体落在可见带（0~205px）中部；布局与可见带高度不变
+       P12 口号胶囊下移+边框加粗（用户 2026-12-07「框往下挪，在水面的位置，框线可以再粗点」）：
+          margin-top 12→24px（胶囊从楼群下部移到水面带，仍避开外壳小程序胶囊区 y≈48-90）；
+          边框 1px→2px、透明度 .38→.45；hero padding-bottom 8→0 抵消下移增量（头部总高净增 ~4px）
+       P13 平台名称强化（用户 2026-12-07「平台名称显得有点弱，不突出」）：
+          副标 14px/半透明白/400 → 16px/600/纯白 + 字距 3px + 投影加强——字重与纯白贡献主要对比，
+          字号仍显著低于区名 30/700（P8 教训：第二锚点不得压过第一锚点）
+       参考：福田区安全隐患智能化系统门户形制（拆解结论 2026-12-07）
+       - 头部南山实景+蓝渐变叠加 / 口号幽灵胶囊 / 凸起式三段 Tab（重要时期/重点领域/攻坚专题，用户文档口径） / 图标列表行 / 浮钮
+       - 示例数据均标注；未接通入口点击 toast 提示
+       - 口号文案「一码统管 · 安全强安」为占位示例，待用户定稿
+       ============================================================ */
+
+    /* 政府门户头部：南山实景 + 蓝色渐变叠加（页面级覆写，不动 mobile.css 公共令牌） */
+    .m-page {
+      position: relative; overflow: hidden;
+      height: 100vh; display: flex; flex-direction: column; /* P10：头部固定，仅内容区滚动 */
+      background-color: var(--wc-page-bg);
+      /* P2：照片放大上移，让天际线/春笋楼落进头部可见带（0~168px），不再被口号/Tab 盖住；
+         渐变中段减淡，天空不再发灰；实色蓝提前保证 Tab 区干净。
+         P9：渐变/照片域 340/300→348/308、实色蓝 58%→59%——照片可见带随 Tab 压矮同步下延 8px */
+      background-image: linear-gradient(180deg, rgba(11,50,140,0.45) 0%, rgba(13,58,165,0.30) 22%, rgba(15,62,170,0.48) 40%, rgba(17,68,185,0.80) 52%, #1550cf 59%, #2b6be0 100%), url('images/portal-nanshan-bg.jpg');
+      background-size: 100% 348px, auto 308px;
+      background-position: 0 0, center -50px; /* P11: -82→-50，楼群主体下沉到可见带中部，塔尖完整+顶部留天空 */
+      background-repeat: no-repeat, no-repeat;
+    }
+    /* ---- 头部形象区 ---- */
+    .portal-hero { position: relative; padding: 58px 20px 0; flex-shrink: 0; } /* P9：底部让位 8px；P10：固定不缩；P12：8→0 抵消口号下移增量 */
+    /* P8：区名 30px+投影压过 Tab；副标同步加投影保可读 */
+    .portal-hero-name { font-size: 30px; font-weight: 700; color: #fff; letter-spacing: 1px; line-height: 1.3; text-shadow: 0 2px 10px rgba(10,40,110,0.45); }
+    .portal-hero-sub { font-size: 16px; font-weight: 600; color: #fff; margin-top: 3px; letter-spacing: 3px; text-shadow: 0 1px 8px rgba(10,40,110,0.5); } /* P13: 14/.92/400→16/600/#fff 提平台名，仍低于区名 30/700 */
+    /* P1：口号降级——幽灵胶囊（细边框+半透蓝底+13px 白字），层级回到「区名 > 平台名 > 口号」；
+       位置：标题块下方靠右（用户 2026-12-07 指定「放在右边」），与标题块成对角平衡，
+       且不与外壳 transparentNav 的右上小程序胶囊按钮区（y≈48-90）重叠 */
+    .portal-slogan-row { display: flex; justify-content: flex-end; margin-top: 24px; } /* P12: 12→24，胶囊下移到水面带 */
+    .portal-slogan-line {
+      display: inline-flex; align-items: center;
+      padding: 5px 12px; border: 2px solid rgba(255,255,255,0.45); border-radius: 999px; /* P12: 边框 1px→2px 加粗、透明度 .38→.45 配合 */
+      background: rgba(23,64,160,0.30);
+      font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.95); letter-spacing: 1px; white-space: nowrap; /* P6: 13→12 */
+    }
+
+    /* ---- 凸起式三段 Tab ---- */
+    /* P10：滚动模型改为「头部固定+内容区滚动」（.m-page 100vh flex column），
+       Tab 不再需要吸顶（fixed/spacer/滚动监听整套已随 P10 移除） */
+    .seg-tabs { position: relative; z-index: 50; display: flex; margin-top: 14px; height: 40px; flex-shrink: 0; } /* P9: 48→40 */
+    .seg-tab {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 0 8px; white-space: nowrap; /* P6：字与白块边留白，消除拥挤 */
+      font-size: 14px; color: rgba(255,255,255,0.95); font-weight: 500; cursor: pointer; position: relative; /* P6: 16→14 */
+      transition: color 0.18s;
+    }
+    .seg-tab:active { opacity: 0.8; }
+    .seg-tab.active {
+      color: #1550cf; font-weight: 600; font-size: 14px; /* P8: 15/700→14/600，不压过标题 */
+      background: #fff; border-radius: 10px 10px 0 0; /* P9: 12→10 随 40px 高度等比 */
+    }
+    /* 选中态底部外圆弧（凸起相连） */
+    .seg-tab.active::before,
+    .seg-tab.active::after {
+      content: ''; position: absolute; bottom: 0; width: 10px; height: 10px; pointer-events: none; /* P9: 12→10 */
+    }
+    .seg-tab.active::before {
+      left: -10px;
+      background: radial-gradient(circle at 0 0, rgba(13,58,165,0) 9px, #fff 10px);
+    }
+    .seg-tab.active::after {
+      right: -10px;
+      background: radial-gradient(circle at 100% 0, rgba(13,58,165,0) 9px, #fff 10px);
+    }
+
+    /* ---- 内容列表 ---- */
+    /* P10：唯一滚动容器——flex:1 占满 Tab 以下剩余高度，内部滚动（滚动条隐藏模拟手机）；
+       内容不足一屏时无滚动（P7③ 口径延续） */
+    .portal-body {
+      position: relative; background: var(--wc-page-bg); padding: 12px 14px 24px; /* P7④：底部留白 88→24 */
+      flex: 1; min-height: 0; overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .portal-body::-webkit-scrollbar { display: none; }
+    .portal-panel { display: none; }
+    .portal-panel.show { display: block; }
+    .portal-row {
+      background: var(--wc-card-bg); border-radius: 14px; margin-bottom: 10px; /* P3：行距 12→10 */
+      display: flex; align-items: center; padding: 12px 14px; /* P3：行高 74→62，壳重内容轻缓解 */
+      box-shadow: var(--wc-shadow-card-sm); cursor: pointer;
+      transition: transform 0.15s;
+      animation: rowIn 0.28s ease both;
+    }
+    .portal-row:active { background: #f7f8fa; }
+    .portal-row:nth-child(1) { animation-delay: 0.02s; }
+    .portal-row:nth-child(2) { animation-delay: 0.06s; }
+    .portal-row:nth-child(3) { animation-delay: 0.10s; }
+    .portal-row:nth-child(4) { animation-delay: 0.14s; }
+    @keyframes rowIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .portal-row-icon {
+      width: 38px; height: 38px; border-radius: 10px; flex: none; /* P3：图标 42→38 配合行高压缩 */
+      background: #eaf1ff; display: flex; align-items: center; justify-content: center;
+    }
+    .portal-row-icon svg { width: 22px; height: 22px; }
+    .portal-row-name { flex: 1; min-width: 0; margin-left: 12px; font-size: 15px; color: var(--wc-text-primary); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* P6: 16→15，低于Tab档 */
+    /* 攻坚专题/重点领域名长（最长24字），放开两行换行 */
+    #panel-topic .portal-row-name, #panel-domain .portal-row-name { white-space: normal; line-height: 1.4; }
+    .portal-row-count {
+      flex: none; margin-left: 8px; font-size: 11px; color: #1550cf; /* P6: 12→11 轻量化 */
+      background: #eaf1ff; border-radius: 9px; padding: 2px 8px; font-weight: 600;
+    }
+    .portal-row-arrow { flex: none; margin-left: 10px; width: 16px; height: 16px; }
+
+    /* ---- 悬浮按钮：码上排查 ---- */
+    /* P7②：bottom 24→64，不贴屏幕底（预留 Home 指示条区，悬浮位更从容） */
+    .portal-fab {
+      position: fixed; right: 16px; bottom: 64px; z-index: 90;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: linear-gradient(160deg, #2b6be0, #1550cf);
+      box-shadow: 0 6px 16px rgba(21,80,207,0.4);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; cursor: pointer;
+    }
+    .portal-fab:active { transform: scale(0.95); }
+    .portal-fab svg { width: 20px; height: 20px; }
+    .portal-fab span { font-size: 10px; line-height: 1.2; margin-top: 2px; font-weight: 600; }
+    /* ---- 悬浮按钮：监管码（门户⇄监管码互跳特殊按钮，2026-12-07） ---- */
+    .portal-fab-alt {
+      position: fixed; right: 22px; bottom: 136px; z-index: 90;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255,255,255,0.95);
+      box-shadow: 0 4px 12px rgba(21,80,207,0.28);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #1550cf; cursor: pointer;
+    }
+    .portal-fab-alt:active { transform: scale(0.95); }
+    .portal-fab-alt svg { width: 16px; height: 16px; }
+    .portal-fab-alt span { font-size: 9px; line-height: 1.2; margin-top: 1px; font-weight: 600; }
+
+  </style>
+</head>
+<body>
+  <div class="m-page">
+
+    <!-- 头部形象区 -->
+    <div class="portal-hero">
+      <div class="portal-hero-name">南山区</div>
+      <div class="portal-hero-sub">安全码安全监管平台</div>
+      <!-- 占位口号，待用户定稿（预览：右对齐幽灵胶囊样式） -->
+      <div class="portal-slogan-row">
+        <div class="portal-slogan-line">一码统管 · 安全强安</div>
+      </div>
+    </div>
+
+    <!-- 凸起式三段 Tab（维度按用户文档口径：重要时期 / 重点领域 / 攻坚专题，2026-12-07 替换；数量 6/12/17 按文档，清单待补全） -->
+    <div class="seg-tabs" id="segTabs">
+      <div class="seg-tab active" data-panel="period">重要时期（6）</div>
+      <div class="seg-tab" data-panel="domain">重点领域（12）</div>
+      <div class="seg-tab" data-panel="topic">攻坚专题（17）</div>
+    </div>
+
+    <!-- 内容区 -->
+    <div class="portal-body">
+
+      <!-- Tab1 重要时期（条目按用户提供的本阶段节点清单，2026-12-07） -->
+      <div class="portal-panel show" id="panel-period">
+        <div class="portal-row" onclick="toastPending('消防宣传月')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3-2.5 4.5-2.5 7A4.5 4.5 0 0 0 14 14.5c1.8-.9 2.6-2.8 2-4.5 2 1.6 3 3.6 3 5.5A7 7 0 0 1 5 15.5c0-3.4 2.4-5.3 3.7-7.6C9.8 6 10.6 4.5 12 3z"/><path d="M12 21a4 4 0 0 0 4-4c0-1.6-1.2-2.6-2-3.5-.8 1-2 1.6-2 3.5" opacity="0"/></svg></div>
+          <div class="portal-row-name">消防宣传月</div>
+          <div class="portal-row-count">36</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('平安夜（12月24日）')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-4 4.5h8L12 3zM12 8.5L7.5 13h9L12 8.5zM12 13l-3.5 4h7L12 13z"/><path d="M9 21h6"/></svg></div>
+          <div class="portal-row-name">平安夜（12月24日）</div>
+          <div class="portal-row-count">28</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('元旦（1月1日）')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><path d="M12 13v4M10 15h4"/></svg></div>
+          <div class="portal-row-name">元旦（1月1日）</div>
+          <div class="portal-row-count">32</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('春运（预计1月下旬启动）')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="13" rx="2.5"/><path d="M6 11h12M9.5 14h.01M14.5 14h.01"/><path d="M8 20l-1.5 1.5M16 20l1.5 1.5M12 17v3"/></svg></div>
+          <div class="portal-row-name">春运（预计1月下旬启动）</div>
+          <div class="portal-row-count">45</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('春节（2月5日除夕）')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6M12 4v2"/><path d="M8 6h8a1 1 0 0 1 1 1v8a5 5 0 0 1-10 0V7a1 1 0 0 1 1-1z"/><path d="M12 20v1.5M9.5 21.5h5"/></svg></div>
+          <div class="portal-row-name">春节（2月5日除夕）</div>
+          <div class="portal-row-count">51</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('元宵节（2月20日）')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 9.5h.01M14 8.5h.01M12 6.5h.01"/><path d="M9 20h6"/></svg></div>
+          <div class="portal-row-name">元宵节（2月20日）</div>
+          <div class="portal-row-count">29</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+      </div>
+
+      <!-- Tab2 重点领域（条目按用户提供的 12 领域清单，2026-12-07；角标为演示数） -->
+      <div class="portal-panel" id="panel-domain">
+        <div class="portal-row" onclick="toastPending('工程建设领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l7-2v18M11 21h9V9l-9-2"/></svg></div>
+          <div class="portal-row-name">工程建设领域</div>
+          <div class="portal-row-count">57</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('城区消防领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3-2.5 4.5-2.5 7A4.5 4.5 0 0 0 14 14.5c1.8-.9 2.6-2.8 2-4.5 2 1.6 3 3.6 3 5.5A7 7 0 0 1 5 15.5c0-3.4 2.4-5.3 3.7-7.6C9.8 6 10.6 4.5 12 3z"/></svg></div>
+          <div class="portal-row-name">城区消防领域</div>
+          <div class="portal-row-count">45</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('道路交通领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-5.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="4" y="11" width="16" height="6" rx="1.5"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg></div>
+          <div class="portal-row-name">道路交通领域</div>
+          <div class="portal-row-count">38</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('城镇燃气领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4M11 3v5l-5 9.5A2 2 0 0 0 7.8 21h8.4a2 2 0 0 0 1.8-3.5L13 8V3"/><path d="M8.5 14h7"/></svg></div>
+          <div class="portal-row-name">城镇燃气领域</div>
+          <div class="portal-row-count">34</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('危险化学品和烟花爆竹领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L21 19H3L12 3.5z"/><path d="M12 10v4.5M12 17h.01"/></svg></div>
+          <div class="portal-row-name">危险化学品和烟花爆竹领域</div>
+          <div class="portal-row-count">29</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('工贸及船舶修造领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l6 4V9l6 4V5h6v16H3z"/></svg></div>
+          <div class="portal-row-name">工贸及船舶修造领域</div>
+          <div class="portal-row-count">21</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('水上安全领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l1-4h14l1 4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M12 11V6M9 8h6"/></svg></div>
+          <div class="portal-row-name">水上安全领域</div>
+          <div class="portal-row-count">18</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('文体旅游和特种设备领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="2.5"/></svg></div>
+          <div class="portal-row-name">文体旅游和特种设备领域</div>
+          <div class="portal-row-count">16</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('森林防灭火领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l5 7h-3l4 6H6l4-6H7l5-7z"/><path d="M12 16v5M9 21h6"/></svg></div>
+          <div class="portal-row-name">森林防灭火领域</div>
+          <div class="portal-row-count">12</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('极端天气防范领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 12a4.5 4.5 0 0 0-8.7-1.5A3.5 3.5 0 0 0 9 17.5h8a3 3 0 0 0 .5-5.5z"/><path d="M8 20l-1 2M12 20l-1 2M16 20l-1 2"/></svg></div>
+          <div class="portal-row-name">极端天气防范领域</div>
+          <div class="portal-row-count">14</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('地面坍塌和地质灾害领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8H3z"/><path d="M9 10l2 3" opacity="0"/></svg></div>
+          <div class="portal-row-name">地面坍塌和地质灾害领域</div>
+          <div class="portal-row-count">9</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('大型群众活动和公共场所人员聚集管理领域')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><circle cx="12" cy="10" r="2.5"/><path d="M3.5 19c.5-2.8 2.3-4.2 4.5-4.2 1 0 1.9.3 2.7.8M20.5 19c-.5-2.8-2.3-4.2-4.5-4.2-1 0-1.9.3-2.7.8"/><path d="M7.5 21c.6-2.6 2.4-4 4.5-4s3.9 1.4 4.5 4"/></svg></div>
+          <div class="portal-row-name">大型群众活动和公共场所人员聚集管理领域</div>
+          <div class="portal-row-count">11</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+      </div>
+
+      <!-- Tab3 攻坚专题（条目按用户提供的 17 个专题清单，2026-12-07；角标为演示数） -->
+      <div class="portal-panel" id="panel-topic">
+        <div class="portal-row" onclick="toastPending('高层建筑消防安全全链条综合治理专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16"/><path d="M7 21V6l5-2v17"/><path d="M12 21V10h5v11"/><path d="M9.5 8.5h.01M9.5 12h.01M14.5 13.5h.01"/></svg></div>
+          <div class="portal-row-name">高层建筑消防安全全链条综合治理专题</div>
+          <div class="portal-row-count">23</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('劳动密集型企业消防安全集中整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16a7 7 0 0 1 14 0"/><path d="M3 16.5h18v2H3z"/><path d="M10 9.5V7a2 2 0 0 1 4 0v2.5"/></svg></div>
+          <div class="portal-row-name">劳动密集型企业消防安全集中整治专题</div>
+          <div class="portal-row-count">18</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('南油荔秀片区消防安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1.5 5H2.5L4 4z"/><path d="M5 9v12h14V9"/><path d="M9 21v-6h6v6"/></svg></div>
+          <div class="portal-row-name">南油荔秀片区消防安全攻坚整治专题</div>
+          <div class="portal-row-count">15</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('隧道工程（地下施工）全链条安全风险联防联控专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-8a8 8 0 0 1 16 0v8"/><path d="M9 20v-6a3 3 0 0 1 6 0v6"/></svg></div>
+          <div class="portal-row-name">隧道工程（地下施工）全链条安全风险联防联控专题</div>
+          <div class="portal-row-count">12</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('建设领域安全文明施工攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l7-2v18M11 21h9V9l-9-2"/></svg></div>
+          <div class="portal-row-name">建设领域安全文明施工攻坚整治专题</div>
+          <div class="portal-row-count">20</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('限额以下小型工程安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+          <div class="portal-row-name">限额以下小型工程安全攻坚整治专题</div>
+          <div class="portal-row-count">16</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('城镇燃气领域安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4M11 3v5l-5 9.5A2 2 0 0 0 7.8 21h8.4a2 2 0 0 0 1.8-3.5L13 8V3"/><path d="M8.5 14h7"/></svg></div>
+          <div class="portal-row-name">城镇燃气领域安全攻坚整治专题</div>
+          <div class="portal-row-count">9</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('“房中房”、老旧危房、经营性自建房安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-6h6v6"/></svg></div>
+          <div class="portal-row-name">“房中房”、老旧危房、经营性自建房安全攻坚整治专题</div>
+          <div class="portal-row-count">14</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('重点区域人车、机非混行安全整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-5.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="4" y="11" width="16" height="6" rx="1.5"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg></div>
+          <div class="portal-row-name">重点区域人车、机非混行安全整治专题</div>
+          <div class="portal-row-count">13</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('泥头车交通安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18.5" r="1.5"/><circle cx="17" cy="18.5" r="1.5"/></svg></div>
+          <div class="portal-row-name">泥头车交通安全攻坚整治专题</div>
+          <div class="portal-row-count">11</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('电动自行车交通安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-8h5m-5 0l5 8M15 6h3"/></svg></div>
+          <div class="portal-row-name">电动自行车交通安全攻坚整治专题</div>
+          <div class="portal-row-count">18</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('船舶修造、木家具制造行业安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V9l6 4V9l6 4V5h6v16H3z"/></svg></div>
+          <div class="portal-row-name">船舶修造、木家具制造行业安全攻坚整治专题</div>
+          <div class="portal-row-count">8</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('岁末年初烟花爆竹安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="2.5"/></svg></div>
+          <div class="portal-row-name">岁末年初烟花爆竹安全攻坚整治专题</div>
+          <div class="portal-row-count">10</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('极端天气防范攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 12a4.5 4.5 0 0 0-8.7-1.5A3.5 3.5 0 0 0 9 17.5h8a3 3 0 0 0 .5-5.5z"/><path d="M8 20l-1 2M12 20l-1 2M16 20l-1 2"/></svg></div>
+          <div class="portal-row-name">极端天气防范攻坚整治专题</div>
+          <div class="portal-row-count">12</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('商渔船碰撞风险攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15l1-4h14l1 4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M12 11V6M9 8h6"/></svg></div>
+          <div class="portal-row-name">商渔船碰撞风险攻坚整治专题</div>
+          <div class="portal-row-count">7</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('再生资源回收领域安全攻坚整治专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div>
+          <div class="portal-row-name">再生资源回收领域安全攻坚整治专题</div>
+          <div class="portal-row-count">9</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+        <div class="portal-row" onclick="toastPending('南油B区消防和环境综合治理专题')">
+          <div class="portal-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.6-2.9 7.6-7 9.5-4.1-1.9-7-4.9-7-9.5V6l7-3z"/><path d="M9.5 12l2 2 3.5-4"/></svg></div>
+          <div class="portal-row-name">南油B区消防和环境综合治理专题</div>
+          <div class="portal-row-count">13</div>
+          <svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 特殊按钮：跳转监管码首页（政府端 门户⇄监管码 互跳） -->
+    <div class="portal-fab-alt" onclick="navTo('enterprise-code')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1v3h-1zM14 20h3v1h-3zM20 20h1v1h-1z"/></svg>
+      <span>监管码</span>
+    </div>
+
+    <!-- 悬浮按钮：码上排查 -->
+    <div class="portal-fab" onclick="navTo('scan')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M4 12h16"/></svg>
+      <span>码上排查</span>
+    </div>
+
+  </div>
+
+  <script>
+    // Tab 切换（凸起白块随选中项移动）
+    (function () {
+      var tabs = document.querySelectorAll('.seg-tab');
+      var panels = { 'period': document.getElementById('panel-period'), 'domain': document.getElementById('panel-domain'), 'topic': document.getElementById('panel-topic') };
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) { t.classList.remove('active'); });
+          tab.classList.add('active');
+          Object.keys(panels).forEach(function (k) {
+            if (panels[k]) panels[k].classList.toggle('show', k === tab.dataset.panel);
+          });
+        });
+      });
+    })();
+
+    // 未接通入口统一提示
+    function toastPending(name) {
+      showToast('演示入口：「' + name + '」页面待接入', 'info');
+    }
+
+    // 页面跳转：外壳内经父级导航（联动 TabBar/信息面板），独立打开时退化为同目录跳转
+    // （此前 FAB 的 navTo 只有调用无定义，属潜在缺陷，2026-12-07 补齐）
+    function navTo(mod) {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileNav === 'function') { window.parent.mobileNav(mod); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo(mod); return; }
+      }
+      window.location.href = mod + '.html';
+    }
+  </script>
+  <script src="../../js/mobile-session.js"></script>
+</body>
+</html>

@@ -1306,16 +1306,6 @@ var ANNOTATIONS_CONFIG = {
       categoryColor: 'info',
       description: '调起摄像头扫描安全码（企业码/场所码/危险源码/重点场所码）。识别成功后加载对应检查表，进入码上排查流程。',
       prdRef: '6.3.3 BR-INS-01 扫码触发检查'
-    },
-    {
-      id: 'm-scan-002',
-      selector: '.scan-types',
-      position: 'top-right',
-      title: '码类型识别',
-      category: '业务规则',
-      categoryColor: 'warning',
-      description: '4种码类型：企业码（蓝）、场所码（绿）、危险源码（红）、重点场所码（橙）。扫码后 toast 提示"已识别X码，加载对应检查表"，跳转 check-list 页面。',
-      prdRef: '6.3.3 BR-INS-01'
     }
   ],
 

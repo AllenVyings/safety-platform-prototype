@@ -395,17 +395,23 @@
       } else {
         // 企业端登录：生成模拟身份
         var demoDomains = DOMAIN_TABLE_DATA.filter(function(d) { return d.mode !== 'special'; });
-        var primary = demoDomains.length > 0 ? demoDomains[0] : { id:'COMM_002', name:'商业综合体', mode:'basic', industry:'COMM' };
+        // 主身份领域小类与统一演示主体对齐：医药化工（CHEM_002，深圳市天道医药有限公司，2026-12-08）
+        var primary = demoDomains.filter(function(d) { return d.id === 'CHEM_002'; })[0]
+                  || demoDomains[0]
+                  || { id:'CHEM_002', name:'医药化工', mode:'basic', industry:'CHEM' };
         var identities = [{
           domainId: primary.id, name: primary.name, mode: primary.mode,
-          industry: primary.industry, entId: 'E001', entName: '创安电子科技', roleTag: '安全管理人员'
+          industry: primary.industry, entId: 'E001', entName: '深圳市天道医药有限公司', roleTag: '安全管理人员'
         }];
-        // 添加第二个身份用于演示切换
-        if (demoDomains.length > 1) {
-          var secondary = demoDomains[1];
+        // 添加第二个身份用于演示切换：优先取 CONS_001 房屋建设工程（与外壳 proj 演示种子同口径），
+        // 项目主体与统一演示数据对齐：南山科技园二期建设项目（2026-12-08）
+        var secondary = demoDomains.filter(function(d) { return d.id === 'CONS_001'; })[0]
+                     || demoDomains.filter(function(d) { return d.mode === 'project'; })[0]
+                     || demoDomains[1];
+        if (secondary) {
           identities.push({
             domainId: secondary.id, name: secondary.name, mode: secondary.mode,
-            industry: secondary.industry, entId: 'E002', entName: '中建三局项目部', roleTag: '项目负责人'
+            industry: secondary.industry, entId: 'P001', entName: '南山科技园二期建设项目', roleTag: '项目负责人'
           });
         }
 
@@ -419,7 +425,10 @@
       }
 
       setTimeout(function() {
-        if (window.parent && window.parent.mobileNav) window.parent.mobileNav('enterprise-code');
+        // 登录选端只决定落地页：政府端落南山门户，企业端落企业码首页（2026-12-08 定案）
+        var portal = (MobileSession && MobileSession.getPortalType) ? MobileSession.getPortalType() : null;
+        var home = portal === 'gov' ? 'gov-portal' : 'enterprise-code';
+        if (window.parent && window.parent.mobileNav) window.parent.mobileNav(home);
       }, 600);
     }
 
@@ -439,17 +448,15 @@
   </script>
 <script src="../../js/mobile-session.js"></script>
 <script>
-    if (MobileSession && MobileSession.isLoggedIn()) {
-      if (window.parent && window.parent.mobileNav) window.parent.mobileNav('enterprise-code');
-    } else {
-      generateCaptcha();
-      switchPortal('ent');
-      // 输入联动
-      ['loginAccount','loginPassword','loginCaptcha'].forEach(function(id) {
-        var el = document.getElementById(id);
-        if (el) el.addEventListener('input', checkLoginBtn);
-      });
-    }
+    // 登录页为移动端默认落地页（2026-12-08 定案）：不再按已有会话自动跳转，
+    // 进入始终展示登录表单；端别上下文由外壳菜单（gov/ent/proj 入口）显式选择
+    generateCaptcha();
+    switchPortal('ent');
+    // 输入联动
+    ['loginAccount','loginPassword','loginCaptcha'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('input', checkLoginBtn);
+    });
   </script>
 <script src="../../js/annotations.js"></script>
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>移动端-企业侧原型预览</title>
+  <title>移动端原型预览</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
@@ -11,8 +11,11 @@
     .nav-panel { width: 240px; background: rgba(255,255,255,0.95); border-radius: 0 16px 16px 0; padding: 24px 16px; overflow-y: auto; flex-shrink: 0; box-shadow: 2px 0 12px rgba(0,0,0,0.1); }
     .nav-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid #1068ff; }
     .nav-section { margin-bottom: 16px; }
+    .nav-group-label { font-size: 12px; font-weight: 700; color: #1a1a1a; margin: 14px 0 8px; padding: 5px 8px; background: #f5f7fa; border-radius: 6px; display: flex; align-items: center; gap: 6px; }
+    .nav-group-label::before { content: ''; width: 3px; height: 12px; background: #1068ff; border-radius: 2px; }
     .nav-section-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; padding-left: 8px; }
     .nav-item { display: block; padding: 8px 12px; font-size: 13px; color: #333; border-radius: 8px; cursor: pointer; transition: all 0.15s; text-decoration: none; }
+    .nav-item.is-pending { color: #999; }
     .nav-item:hover { background: #e6f7ff; color: #1068ff; }
     .nav-item.active { background: #1068ff; color: #fff; }
 
@@ -53,15 +56,53 @@
   </style>
 </head>
 <body>
+  <!-- 外壳级轻量 toast（占位入口提示） -->
+  <div id="mobileToast" style="position:fixed;left:50%;top:110px;transform:translateX(-50%) translateY(-8px);background:rgba(17,24,39,0.82);color:#fff;padding:8px 18px;border-radius:20px;font-size:13px;opacity:0;pointer-events:none;transition:opacity 0.2s,transform 0.2s;z-index:9999;white-space:nowrap;"></div>
   <div class="nav-panel">
-    <div class="nav-title">移动端-企业侧</div>
+    <div class="nav-title">移动端</div>
+    <!-- 端级分组：登录（默认落地，独立置顶）/ 政府端 / 企业端（仅 Tab 页面）/ 共用页面（Tab 页面外的页面均归共用，中性导航；与 index.html 移动端面板同构） -->
+    <!-- 登录为进入移动端的默认落地页，独立模块置顶（2026-12-08） -->
+    <a class="nav-item active" onclick="navigateTo('login')">🔑 登录</a>
+    <div class="nav-group-label">政府端</div>
+    <div class="nav-section">
+      <div class="nav-section-label">南山门户</div>
+      <!-- 门户属政府上下文：入口种 gov 会话，监管码 FAB 链路正确落地（2026-12-08） -->
+      <a class="nav-item" onclick="navigateToGov('gov-portal')">🏛️ 南山门户</a>
+    </div>
+    <!-- 政府端 Tab 页面（与企业端同框架五 tab；复用共享页面按 gov 会话渲染） -->
     <div class="nav-section">
       <div class="nav-section-label">Tab 页面</div>
-      <a class="nav-item active" onclick="navigateTo('enterprise-code')">🏠 企业码首页</a>
-      <a class="nav-item" onclick="navigateTo('control-list')">📋 管控列表</a>
-      <a class="nav-item" onclick="navigateTo('workbench')">⚡ 工作台</a>
-      <a class="nav-item" onclick="navigateTo('task-list')">📌 任务管理</a>
-      <a class="nav-item" onclick="navigateTo('profile')">👤 我的中心</a>
+      <a class="nav-item" onclick="navigateToGov('enterprise-code', '首页（监管码）')">🏠 首页（监管码）</a>
+      <a class="nav-item" onclick="navigateToGov('control-list')">📋 列表</a>
+      <a class="nav-item" onclick="navigateToGov('workbench')">⚡ 工作台</a>
+      <a class="nav-item" onclick="navigateToGov('task-list')">📌 任务</a>
+      <a class="nav-item" onclick="navigateToGov('profile')">👤 我的</a>
+    </div>
+    <div class="nav-group-label">企业端-基础（企业码）</div>
+    <div class="nav-section">
+      <div class="nav-section-label">Tab 页面</div>
+      <a class="nav-item" onclick="navigateToEnt('enterprise-code', '首页（企业码）')">🏠 首页（企业码）</a>
+      <a class="nav-item" onclick="navigateToEnt('control-list')">📋 管控列表</a>
+      <a class="nav-item" onclick="navigateToEnt('workbench')">⚡ 工作台</a>
+      <a class="nav-item" onclick="navigateToEnt('task-list')">📌 任务管理</a>
+      <a class="nav-item" onclick="navigateToEnt('profile')">👤 我的中心</a>
+    </div>
+    <!-- 码首页/二级页面/工作台子页均为共用页面，移入「共用页面」分组，中性导航（2026-12-08） -->
+    <div class="nav-group-label">企业端-项目（项目码）</div>
+    <!-- 项目模式 Tab 页面：以企业码为基础复用共享页，按 project 会话渲染（2026-12-08） -->
+    <div class="nav-section">
+      <div class="nav-section-label">Tab 页面</div>
+      <a class="nav-item" onclick="navigateToProj('enterprise-code', '首页（项目码）')">🏠 首页（项目码）</a>
+      <a class="nav-item" onclick="navigateToProj('control-list')">📋 列表</a>
+      <a class="nav-item" onclick="navigateToProj('workbench')">⚡ 工作台</a>
+      <a class="nav-item" onclick="navigateToProj('task-list')">📌 任务</a>
+      <a class="nav-item" onclick="navigateToProj('profile')">👤 我的</a>
+    </div>
+    <div class="nav-group-label">共用页面</div>
+    <!-- 以下均为三端共用页面：中性导航，不绑定端会话，当前会话是什么端就按什么端渲染（2026-12-08） -->
+    <div class="nav-section">
+      <a class="nav-item" onclick="navigateTo('scan')">📷 扫一扫</a>
+      <a class="nav-item" onclick="navigateTo('code-change')">🔄 异常记录</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-label">码首页</div>
@@ -75,8 +116,6 @@
       <a class="nav-item" onclick="navigateTo('check-execute')">📝 码上排查执行</a>
       <a class="nav-item" onclick="navigateTo('hazard-detail')">🔧 隐患详情</a>
       <a class="nav-item" onclick="navigateTo('check-detail')">📄 检查详情</a>
-      <a class="nav-item" onclick="navigateTo('code-change')">🔄 异常记录</a>
-      <a class="nav-item" onclick="navigateTo('scan')">📷 扫一扫</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-label">工作台子页</div>
@@ -84,10 +123,6 @@
       <a class="nav-item" onclick="navigateTo('hazard-stats')">📉 隐患统计</a>
       <a class="nav-item" onclick="navigateTo('my-inspections')">✅ 我的检查</a>
       <a class="nav-item" onclick="navigateTo('my-hazards')">🚨 我的隐患</a>
-    </div>
-    <div class="nav-section">
-      <div class="nav-section-label">其他</div>
-      <a class="nav-item" onclick="navigateTo('login')">🔑 登录</a>
     </div>
   </div>
 
@@ -104,7 +139,7 @@
           <span class="nav-bar-action"></span>
         </div>
         <div class="phone-content">
-          <iframe id="mobileFrame" src="modules/mobile/enterprise-code.html"></iframe>
+          <iframe id="mobileFrame" src="modules/mobile/login.html"></iframe>
         </div>
         <div class="tab-bar">
           <div class="tab-item active" onclick="switchTab(0,'enterprise-code')">
@@ -137,8 +172,8 @@
     <div class="info-title">当前页面</div>
     <div class="info-section">
       <h4>PRD 章节</h4>
-      <div class="info-row"><span class="info-row-label">章节</span><span class="info-row-value" id="infoSection">6.5.3</span></div>
-      <div class="info-row"><span class="info-row-label">页面</span><span class="info-row-value" id="infoPage">企业码首页</span></div>
+      <div class="info-row"><span class="info-row-label">章节</span><span class="info-row-value" id="infoSection">6.5.2</span></div>
+      <div class="info-row"><span class="info-row-label">页面</span><span class="info-row-value" id="infoPage">登录</span></div>
     </div>
     <div class="info-section">
       <h4>模拟数据</h4>
@@ -203,6 +238,92 @@
     }
     var currentModule = 'enterprise-code';
     var previousModule = '';
+    // 轻量 toast（占位入口提示用，如「项目模式页面待建」）——与 index.html 外壳同款
+    function mobileToast(msg) {
+      var el = document.getElementById('mobileToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = '1';
+      el.style.transform = 'translateX(-50%) translateY(0)';
+      clearTimeout(el._toastTimer);
+      el._toastTimer = setTimeout(function() {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(-50%) translateY(-8px)';
+      }, 1800);
+    }
+
+    // 信息面板「页面」字段按菜单条目显示（与 index.html 外壳同款）
+    function setInfoPage(name) {
+      var el = document.getElementById('infoPage');
+      if (el && name) el.textContent = name;
+    }
+    // 当前菜单上下文（与 index.html 外壳同款）
+    var _navKind = null;
+    // 当前会话渲染模式（与 index.html 外壳同款）：gov / basic / project / ...
+    function currentSessionMode() {
+      try {
+        var raw = localStorage.getItem('safety_mobile_session');
+        var s = raw ? JSON.parse(raw) : null;
+        if (!s) return null;
+        if (s.portalType === 'gov') return 'gov';
+        var list = s.identities || [];
+        var active = null;
+        for (var i = 0; i < list.length; i++) { if (list[i].domainId === s.activeDomainId) active = list[i]; }
+        if (!active && list.length) active = list[0];
+        return active ? active.mode : null;
+      } catch (e) { return null; }
+    }
+    // 菜单即上下文（2026-12-08 定案）：政府端入口种 gov 会话、企业端入口种 ent 会话；
+    // 页面渲染模式跟随菜单而非历史会话，登录选端只决定落地页。种子与登录页写入同构。
+    var MOBILE_DEMO_SESSIONS = {
+      gov: { portalType: 'gov', govOrgId: 'NS-AMB', govOrgName: '区应急管理局', phone: '13800138000' },
+      ent: { portalType: 'ent', phone: '13800138000',
+        identities: [{ domainId: 'CHEM_002', name: '医药化工', mode: 'basic', industry: 'CHEM', entId: 'E001', entName: '深圳市天道医药有限公司', roleTag: '安全管理人员' }],
+        activeDomainId: 'CHEM_002' },
+      // 项目模式：复用企业码页面按 project 身份渲染（2026-12-08）；
+      // 演示主体与统一演示数据对齐：南山科技园二期建设项目 / 房屋建设工程（2026-12-08）
+      proj: { portalType: 'ent', phone: '13800138000',
+        identities: [{ domainId: 'CONS_001', name: '房屋建设工程', mode: 'project', industry: 'CONS', entId: 'P001', entName: '南山科技园二期建设项目', roleTag: '项目负责人' }],
+        activeDomainId: 'CONS_001' }
+    };
+    function seedPortalSession(kind) {
+      try {
+        var raw = localStorage.getItem('safety_mobile_session');
+        var s = null;
+        try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
+        if (!s || s.portalType !== kind) {
+          var data = JSON.parse(JSON.stringify(MOBILE_DEMO_SESSIONS[kind]));
+          data.loginTime = Date.now();
+          localStorage.setItem('safety_mobile_session', JSON.stringify(data));
+        }
+      } catch (e) { /* 种子失败时按现有会话导航 */ }
+    }
+    function navigateToGov(mod, displayName) {
+      seedPortalSession('gov');
+      _navKind = 'gov';
+      navigateTo(mod);
+      if (displayName) setInfoPage(displayName);
+    }
+    function navigateToEnt(mod, displayName) {
+      seedPortalSession('ent');
+      _navKind = 'ent';
+      navigateTo(mod);
+      if (displayName) setInfoPage(displayName);
+    }
+    function navigateToProj(mod, displayName) {
+      seedPortalSession('proj');
+      _navKind = 'proj';
+      navigateTo(mod);
+      if (displayName) setInfoPage(displayName);
+    }
+    // 中性导航并清菜单上下文：页内发起的跳转（账号切换等）不残留上次菜单端别，
+    // 高亮按会话端别消歧；与 index.html mobileNavNeutral 同名同构（2026-12-08）
+    window.mobileNavNeutral = function(mod, displayName) {
+      _navKind = null;
+      navigateTo(mod);
+      if (displayName) setInfoPage(displayName);
+    };
+
     function navigateTo(mod) {
       previousModule = currentModule;
       currentModule = mod;
@@ -213,7 +334,18 @@
       document.getElementById('infoPage').textContent = info.name || mod;
       navItems.forEach(function(n){
         n.classList.remove('active');
-        if(n.getAttribute('onclick') && n.getAttribute('onclick').indexOf(mod) > -1) n.classList.add('active');
+        // 高亮按「入口函数 + 模块」联合匹配（与 index.html 外壳同款，2026-12-08）
+        var _oc = n.getAttribute('onclick') || '';
+        var _m = _oc.match(/^(navigateTo(?:Gov|Ent|Proj)?)\('([^']+)'/);
+        var _want = _navKind === 'gov' ? 'navigateToGov' : _navKind === 'proj' ? 'navigateToProj' : _navKind === 'ent' ? 'navigateToEnt' : null;
+        // 无菜单上下文时按会话端别消歧（中性入口跳转），避免共享 Tab 页跨组条目多处高亮（2026-12-08）
+        if (_want === null) {
+          var _sm = currentSessionMode();
+          if (_sm === 'gov') _want = 'navigateToGov';
+          else if (_sm === 'project') _want = 'navigateToProj';
+          else if (_sm === 'basic') _want = 'navigateToEnt';
+        }
+        if (_m && _m[2] === mod && (_want === null || _m[1] === _want || _m[1] === 'navigateTo')) n.classList.add('active');
       });
       var ti = tabModules.indexOf(mod);
       if(ti >= 0){ tabs.forEach(function(t){t.classList.remove('active');}); tabs[ti].classList.add('active'); }

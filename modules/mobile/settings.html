@@ -189,9 +189,13 @@
         var identity = MobileSession.getActiveIdentity();
         showToast('已切换到：' + (identity ? identity.name : ''));
         hideIdentitySheet();
-        // 通知父页面刷新首页
+        // 按切换后身份模式分流落地口径：project → 首页（项目码），basic → 首页（企业码）；
+        // 走中性导航（清菜单上下文），高亮按会话端别消歧（2026-12-08）
+        var _home = (identity && identity.mode === 'project') ? '首页（项目码）' : '首页（企业码）';
         setTimeout(function() {
-          if (window.parent && window.parent.mobileNav) window.parent.mobileNav('enterprise-code');
+          var _p = window.parent;
+          if (_p && _p.mobileNavNeutral) _p.mobileNavNeutral('enterprise-code', _home);
+          else if (_p && _p.mobileNav) _p.mobileNav('enterprise-code');
         }, 600);
       } else {
         showToast('切换失败，请重试');

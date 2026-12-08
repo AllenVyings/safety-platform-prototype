@@ -302,6 +302,10 @@
             <div class="ec-card-icon-btn" onclick="safeNavigate('scan')" title="扫一扫">
               <svg viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
             </div>
+            <!-- 政府模式专属：跳回南山门户（门户⇄监管码互跳特殊按钮，默认隐藏，gov 会话时显示） -->
+            <div class="ec-card-icon-btn" id="govPortalEntry" style="display:none" onclick="navToGovPortal()" title="返回门户">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
           </div>
           <div id="homeEntityName" style="font-size:var(--wc-font-title);font-weight:700;color:var(--wc-text-primary);text-align:left;margin-bottom:var(--wc-gap-xl);">深圳市天道医药有限公司</div>
           <div class="ec-qr-wrap" onclick="goCodeChange('homeEntityName')">
@@ -971,6 +975,14 @@
     function switchHazardTimeRange(val) { /* TODO: 切换数据 */ }
 
     // ========== 安全导航（iframe/独立打开兼容） ==========
+    // 政府模式专属：跳回南山门户（门户⇄监管码互跳，2026-12-07）
+    function navToGovPortal() {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileNav === 'function') { window.parent.mobileNav('gov-portal'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('gov-portal'); return; }
+      }
+      window.location.href = 'gov-portal.html';
+    }
     function safeNavigate(page) {
       if (page === 'check-list') {
         var shown = document.getElementById('homeEntityName');
@@ -1045,7 +1057,28 @@
       if (typeof MobilePageConfig !== 'undefined') {
         var config = MobilePageConfig.getHomeConfig();
         if (config && config.portalType) {
-          // 企业名固定按样例「深圳市天道医药有限公司」展示，不被登录会话身份覆盖
+          // 企业名固定按样例「深圳市天道医药有限公司」展示，不被登录会话身份覆盖；
+          // 政府模式例外：按 PRD《首页（监管码）》§1 显示监管单位名称（区应急管理局）
+          var _isGov = config.portalType === 'gov';
+          var _isProj = config.mode === 'project';
+          if (_isGov || _isProj) {
+            // 主体名：gov=监管单位（区应急管理局）；项目模式=项目名（身份 entName，如 南山科技园二期建设项目）
+            var nameEl = document.getElementById('homeEntityName');
+            if (nameEl && config.entityName) nameEl.textContent = config.entityName;
+          }
+          if (_isGov) {
+            var govBtn = document.getElementById('govPortalEntry');
+            if (govBtn) govBtn.style.display = '';
+          }
+          if (_isGov || _isProj) {
+            // 模式品牌按公共规范模式表渲染：快捷入口与主 Tab 标签，配置源 mobile-page-config.js（2026-12-08）
+            var _qa = config.quickActions || [];
+            var _ql = document.querySelectorAll('.ec-quick-label');
+            for (var qi = 0; qi < _ql.length && qi < _qa.length; qi++) _ql[qi].textContent = _qa[qi].label;
+            var _mt = config.mainTabLabels || [];
+            var _mtEls = document.querySelectorAll('.ec-main-tab');
+            for (var mi = 0; mi < _mtEls.length && mi < _mt.length; mi++) _mtEls[mi].textContent = _mt[mi];
+          }
           var codeColors = {
             basic: '#52c41a',
             project: '#1068ff',
