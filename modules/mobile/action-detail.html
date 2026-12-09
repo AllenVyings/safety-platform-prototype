@@ -235,9 +235,19 @@
     function readTarget() {
       var t = null;
       try { t = JSON.parse(localStorage.getItem(TARGET_KEY) || 'null'); localStorage.removeItem(TARGET_KEY); } catch (e) { t = null; }
-      return (t && t.type && t.id != null) ? t : { type: 'period', id: 1 };
+      return (t && t.type && t.id != null) ? t : { type: 'period', id: 1, dept: '', street: '' };
     }
     var cur = readTarget();
+    /* P1 筛选继承（2026-12-10）：门户筛选条条件随种子带入，KPI 按系数缩放（与 PC 看板口径一致） */
+    var fDept = cur.dept || '', fStreet = cur.street || '';
+    function fFactor() { return fDept && fStreet ? 0.16 : fDept ? 0.42 : fStreet ? 0.30 : 1; }
+    function fk(n) { return Math.max(1, Math.round(n * fFactor())); }
+    function filterTagHTML() {
+      var parts = [];
+      if (fDept) parts.push(fDept);
+      if (fStreet) parts.push(fStreet);
+      return parts.length ? '<span class="ad-tag" style="cursor:default">筛选：' + esc(parts.join(' · ')) + '</span>' : '';
+    }
 
     /* ================= 时期三态（与门户时间轴演示口径一致：第 1 期 done、第 2 期 current） ================= */
     function periodState(idx) { return idx === 0 ? ['已完成', 'st-pdone'] : idx === 1 ? ['进行中', 'st-doing'] : ['未开始', 'st-todo']; } /* 时期三态蓝系统一（H1） */
@@ -259,7 +269,7 @@
           '<span class="ad-type">' + typeLabel + '</span>' +
         '</div>') +
         '<div class="ad-title">' + esc(title) + '</div>' +
-        '<div class="ad-tags">' + tagsHTML + '</div>';
+        '<div class="ad-tags">' + tagsHTML + filterTagHTML() + '</div>';
     }
     function goBack() {
       if (window.parent && window.parent !== window) {
@@ -319,7 +329,7 @@
       fieldBaseMode = 'type'; dutyOpen = false;
       renderHead('重点领域', f.name,
         '<span class="ad-tag">牵头：' + esc(f.lead) + '</span>' +
-        '<span class="ad-tag">发现隐患 ' + f.d + ' 处</span>' +
+        '<span class="ad-tag">发现隐患 ' + fk(f.d) + ' 处</span>' +
         '<span class="ad-tag">整改率 ' + f.rate + '%</span>');
       var html = '';
       /* ① 工作责任：牵头一行 + 分工折叠 */
@@ -336,11 +346,12 @@
         '<div class="ad-seg"><button id="segType" class="active" onclick="switchBase(\'type\')">场所类型</button><button id="segStreet" onclick="switchBase(\'street\')">街道分布</button></div>' +
         '<div id="baseWrap">' + baseGridHTML(f) + '</div>');
       /* ③ 隐患闭环管控：KPI 四格 + 等级 donut */
-      var major = Math.round(f.d * 0.063), general = f.d - major;
+      var fd = fk(f.d), ftimes = fk(f.times), fent = fk(f.ent);
+      var major = Math.round(fd * 0.063), general = fd - major;
       html += card('③ 隐患闭环管控', '',
         '<div class="ad-kpis">' +
-          kpi('出动人次', num(f.times), '') + kpi('巡查企业/场所', num(f.ent), '') +
-          kpi('发现隐患', num(f.d), 'red') + kpi('整改率', f.rate + '%', 'green') +
+          kpi('出动人次', num(ftimes), '') + kpi('巡查企业/场所', num(fent), '') +
+          kpi('发现隐患', num(fd), 'red') + kpi('整改率', f.rate + '%', 'green') +
         '</div>' +
         '<div class="ad-chart">' + donutSVG(84, general, major) +
           '<div class="ad-legend">' +
@@ -458,9 +469,10 @@
         '</div>';
       }).join('') + '</div>');
       /* ⑤ 数据统计（KPI 数字卡，不出图——决策 D11） */
+      var kt = fk(t.times), ks = fk(t.should), ke = fk(t.ent), kh = fk(t.hidden);
       html += card('⑤ 数据统计', '', '<div class="ad-kpis three">' +
-        kpi('出动人次', num(t.times), '') + kpi('应检企业/场所', num(t.should), '') + kpi('巡查企业/场所', num(t.ent), '') +
-        kpi('发现隐患', num(t.hidden), 'red') + kpi('平均隐患数', (t.hidden / Math.max(1, t.ent)).toFixed(2), 'orange') + kpi('整改率', t.rate + '%', 'green') +
+        kpi('出动人次', num(kt), '') + kpi('应检企业/场所', num(ks), '') + kpi('巡查企业/场所', num(ke), '') +
+        kpi('发现隐患', num(kh), 'red') + kpi('平均隐患数', (kh / Math.max(1, ke)).toFixed(2), 'orange') + kpi('整改率', t.rate + '%', 'green') +
       '</div><div class="ad-sub" style="margin-top:8px">完整统计图表请在 PC 端数据看板查看</div>');
       document.getElementById('adBody').innerHTML = html;
     }
