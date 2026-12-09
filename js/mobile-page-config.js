@@ -68,7 +68,7 @@ var MobilePageConfig = (function() {
   var CODE_BORDER_COLORS = {
     gov: 'var(--wc-code-border-green)',
     basic: 'var(--wc-code-border-green)',
-    project: 'var(--wc-code-border-blue, #1068ff)',
+    project: 'var(--wc-code-border-green)',
     special: 'var(--wc-code-border-orange, #fa8c16)',
     other: 'var(--wc-code-border-green)'
   };
@@ -79,7 +79,7 @@ var MobilePageConfig = (function() {
   var PAGE_GRADIENTS = {
     gov: 'linear-gradient(180deg, #1068ff 0%, #3d86ff 30%, #5a9aff 50%, #70a4fd 70%, #b8d4fe 85%, var(--wc-page-bg) 100%)',
     ent_basic: 'linear-gradient(180deg, #1068ff 0%, #3d86ff 30%, #5a9aff 50%, #70a4fd 70%, #b8d4fe 85%, var(--wc-page-bg) 100%)',
-    ent_project: 'linear-gradient(180deg, #722ed1 0%, #9254de 30%, #b37feb 50%, #d3adf7 70%, #efdbff 85%, var(--wc-page-bg) 100%)',
+    ent_project: 'linear-gradient(180deg, #1068ff 0%, #3d86ff 30%, #5a9aff 50%, #70a4fd 70%, #b8d4fe 85%, var(--wc-page-bg) 100%)',
     ent_special: 'linear-gradient(180deg, #fa8c16 0%, #ffa940 30%, #ffc069 50%, #ffd591 70%, #fff7e6 85%, var(--wc-page-bg) 100%)',
     ent_other: 'linear-gradient(180deg, #13c2c2 0%, #36cfc9 30%, #5cdbd3 50%, #87e8de 70%, #e6fffb 85%, var(--wc-page-bg) 100%)'
   };
@@ -158,9 +158,7 @@ var MobilePageConfig = (function() {
   function getHomeConfig() {
     var ctx = _getContext();
     var mode = ctx.mode || 'basic';
-    var statsKey = mode === 'gov' ? 'gov' : mode;
-    var stats = HOME_STATS[statsKey] || HOME_STATS.basic;
-    var quickActions = HOME_QUICK_ACTIONS[statsKey] || HOME_QUICK_ACTIONS.basic;
+    var config = homeConfigForMode(mode);
 
     // 主体名称
     var entityName = '';
@@ -172,11 +170,32 @@ var MobilePageConfig = (function() {
       entityName = '管控对象';
     }
 
+    config.portalType = ctx.portalType;
+    config.entityName = entityName;
+    return config;
+  }
+
+  /**
+   * 按指定模式取首页配置（不读会话）：码页下钻选中对象（gov 列表下钻企业/项目）时
+   * 按选中对象的模式渲染品牌（2026-12-08）
+   * @param {string} mode basic/project/special/other/gov
+   * @returns {object}
+   */
+  function getHomeConfigForMode(mode) {
+    return homeConfigForMode(mode || 'basic');
+  }
+
+  function homeConfigForMode(mode) {
+    mode = mode || 'basic';
+    var statsKey = mode === 'gov' ? 'gov' : mode;
+    var stats = HOME_STATS[statsKey] || HOME_STATS.basic;
+    var quickActions = HOME_QUICK_ACTIONS[statsKey] || HOME_QUICK_ACTIONS.basic;
+
     // 码类型标签
     var codeTypeLabel = CODE_TYPE_LABELS[mode] || '安全码';
 
     // 背景渐变
-    var gradientKey = ctx.portalType === 'gov' ? 'gov' : ('ent_' + mode);
+    var gradientKey = mode === 'gov' ? 'gov' : ('ent_' + mode);
     var gradient = PAGE_GRADIENTS[gradientKey] || PAGE_GRADIENTS.ent_basic;
 
     // 边框颜色
@@ -184,7 +203,7 @@ var MobilePageConfig = (function() {
 
     // 主Tab面板标题（按模式区分）
     var mainTabLabels = {
-      gov: ['监管概况', '巡查统计', '隐患统计'],
+      gov: ['安全管控', '人员履职', '隐患统计'],
       basic: ['安全管控', '人员履职', '隐患统计'],
       project: ['项目管控', '人员履职', '隐患统计'],
       special: ['场所管控', '人员履职', '隐患统计'],
@@ -192,9 +211,7 @@ var MobilePageConfig = (function() {
     };
 
     return {
-      portalType: ctx.portalType,
       mode: mode,
-      entityName: entityName,
       codeTypeLabel: codeTypeLabel,
       gradient: gradient,
       borderColor: borderColor,
@@ -539,8 +556,8 @@ var MobilePageConfig = (function() {
     if (!place && places.length > 0) place = places[0];
     if (!place) return null;
 
-    var gradientKey = mode === 'gov' ? 'gov' : ('ent_' + (mode === 'special' ? 'special' : mode));
-    var gradient = PAGE_GRADIENTS[gradientKey] || PAGE_GRADIENTS.ent_basic;
+    // 码页=对象维度页面：头部固定平台标准蓝渐变，不随会话模式变（2026-12-08 用户确认「系统统一规范色」）
+    var gradient = PAGE_GRADIENTS.ent_basic;
     var borderColor = CODE_BORDER_COLORS.special || CODE_BORDER_COLORS.basic;
 
     return {
@@ -639,8 +656,8 @@ var MobilePageConfig = (function() {
     if (!hazard) return null;
 
     // 危险源码页使用场所码的上层渐变（special 橙色 / basic 蓝色 / project 紫色）
-    var gradientKey = mode === 'gov' ? 'gov' : ('ent_' + (mode === 'special' ? 'special' : mode));
-    var gradient = PAGE_GRADIENTS[gradientKey] || PAGE_GRADIENTS.ent_basic;
+    // 码页=对象维度页面：头部固定平台标准蓝渐变，不随会话模式变（2026-12-08 用户确认「系统统一规范色」）
+    var gradient = PAGE_GRADIENTS.ent_basic;
     var borderColor = CODE_BORDER_COLORS[mode] || CODE_BORDER_COLORS.basic;
 
     return {
@@ -657,6 +674,7 @@ var MobilePageConfig = (function() {
 
   return {
     getHomeConfig: getHomeConfig,
+    getHomeConfigForMode: getHomeConfigForMode,
     getListConfig: getListConfig,
     getProfileConfig: getProfileConfig,
     getWorkbenchConfig: getWorkbenchConfig,

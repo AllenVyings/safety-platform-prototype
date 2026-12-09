@@ -1524,8 +1524,9 @@ var ANNOTATIONS_CONFIG = {
     {
       id: 'm-ec-004',
       selector: '#ecCalendar',
+      hideInGov: true,
       position: 'top-right',
-      title: '码色日历',
+      title: '码色日历（仅企业模式）',
       category: '交互说明',
       categoryColor: 'info',
       description: '按月展示企业每日码色（绿/黄/红方块），未来日期置灰，可前后翻月（不可翻到未来月）。今天不默认选中。点击任一有码色的日期，直接下钻至「异常记录」页并显示所点那天的数据（携带企业名称+所点日期，写入 codeChangeViewDate）；点二维码进入则默认显示当天。',

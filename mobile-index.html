@@ -54,6 +54,11 @@
     .info-row-label { color: #666; }
     .info-row-value { color: #1a1a1a; font-weight: 500; }
   </style>
+  <!-- 移动端模拟数据面板数据源（2026-12-08 面板动态化，与 index.html 同构） -->
+  <script src="js/domain-data.js?v=20261208"></script>
+  <script src="js/shared/district-data.js?v=20261208"></script>
+  <script src="js/key-place-data.js?v=20261208"></script>
+  <script src="js/shared/unified-demo-data.js?v=20261208"></script>
 </head>
 <body>
   <!-- 外壳级轻量 toast（占位入口提示） -->
@@ -155,7 +160,7 @@
             <span class="tab-label">工作台</span>
           </div>
           <div class="tab-item" onclick="switchTab(3,'task-list')">
-            <span class="tab-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg></span>
+            <span class="tab-icon"><span style="position:relative"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg><span style="position:absolute;top:-4px;right:-8px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#ff4d4f;color:#fff;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;box-sizing:border-box;">28</span></span></span>
             <span class="tab-label">任务</span>
           </div>
           <div class="tab-item" onclick="switchTab(4,'profile')">
@@ -177,10 +182,9 @@
     </div>
     <div class="info-section">
       <h4>模拟数据</h4>
-      <div class="info-row"><span class="info-row-label">企业</span><span class="info-row-value">深圳市天道医药有限公司</span></div>
-      <div class="info-row"><span class="info-row-label">安全码</span><span class="info-row-value" style="color:#52c41a">绿色</span></div>
-      <div class="info-row"><span class="info-row-label">场所</span><span class="info-row-value">5个</span></div>
-      <div class="info-row"><span class="info-row-label">危险源</span><span class="info-row-value">2个</span></div>
+      <div id="mockDataRows">
+        <div class="info-row"><span class="info-row-label">企业</span><span class="info-row-value">—</span></div>
+      </div>
     </div>
     <div class="info-section">
       <h4>操作提示</h4>
@@ -253,6 +257,8 @@
     }
 
     // 信息面板「页面」字段按菜单条目显示（与 index.html 外壳同款）
+    // 暴露给 iframe 子页面：gov 列表下钻回写「页面」字段（与 index.html setMobileInfoPage 同构，2026-12-08）
+    window.setInfoPage = setInfoPage;
     function setInfoPage(name) {
       var el = document.getElementById('infoPage');
       if (el && name) el.textContent = name;
@@ -324,6 +330,67 @@
       if (displayName) setInfoPage(displayName);
     };
 
+
+  /* 模拟数据面板动态化（2026-12-08 遗留②销项）：随会话端别/主体渲染，
+     数据源=统一演示数据 + key-place 台账（不再写死企业演示口径） */
+  function updateMockPanel() {
+    var box = document.getElementById('mockDataRows');
+    if (!box) return;
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null'); } catch (e) { raw = null; }
+    var rows;
+    if (!raw) {
+    rows = [['企业', '—'], ['安全码', '—'], ['场所', '—'], ['危险源', '—']];
+    } else if (raw.portalType === 'gov') {
+    var govOrgId = raw.govOrgId || '';
+    var kc = 0, domCount = 0;
+    try {
+      if (typeof loadKeyPlaceData === 'function' && typeof DOMAIN_TABLE_DATA !== 'undefined') {
+      var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+      Object.keys(store || {}).forEach(function(did) {
+        var d = DOMAIN_TABLE_DATA.filter(function(x) { return x.id === did; })[0];
+        var sup = d ? (d.supervisors || []).map(function(x) { return x.orgId; }) : [];
+        if (govOrgId && sup.length && sup.indexOf(govOrgId) < 0) return;
+        (store[did] || []).forEach(function(pt) { if (String(pt.status) === '1') kc++; });
+      });
+      }
+      if (typeof DOMAIN_TABLE_DATA !== 'undefined') {
+      DOMAIN_TABLE_DATA.forEach(function(d) {
+        if (String(d.status) !== '1') return;
+        var sup = (d.supervisors || []).map(function(x) { return x.orgId; });
+        if (!govOrgId || !sup.length || sup.indexOf(govOrgId) >= 0) domCount++;
+      });
+      }
+    } catch (e) {}
+    rows = [
+      ['监管单位', raw.govOrgName || '—'],
+      ['安全码', '绿色'],
+      ['辖区重点场所', kc ? kc + ' 个' : '—'],
+      ['管控领域', domCount ? domCount + ' 类' : '—']
+    ];
+    } else {
+    var idn = null;
+    var list = raw.identities || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].domainId === raw.activeDomainId) idn = list[i]; }
+    if (!idn && list.length) idn = list[0];
+    var isProj = idn && idn.mode === 'project';
+    var ud = window.UNIFIED_DEMO_DATA || {};
+    var places, hazards;
+    try {
+      places = isProj ? (ud.projectPlaces || ud.places || []).length : (ud.places || []).length;
+      hazards = isProj ? (ud.projectHazards || ud.hazards || []).length : (ud.hazards || []).length;
+    } catch (e) { places = 5; hazards = 2; }
+    rows = [
+      [isProj ? '项目' : '企业', idn ? idn.entName : '—'],
+      ['安全码', '绿色'],
+      ['场所', places + ' 个'],
+      ['危险源', hazards + ' 个']
+    ];
+    }
+    box.innerHTML = rows.map(function(r) {
+    return '<div class="mobile-info-row"><span class="mock-label">' + r[0] + '</span><span class="mock-value">' + r[1] + '</span></div>';
+    }).join('');
+  }
     function navigateTo(mod) {
       previousModule = currentModule;
       currentModule = mod;
@@ -332,6 +399,7 @@
       var info = pageInfo[mod] || {};
       document.getElementById('infoSection').textContent = info.section || '-';
       document.getElementById('infoPage').textContent = info.name || mod;
+      updateMockPanel();
       navItems.forEach(function(n){
         n.classList.remove('active');
         // 高亮按「入口函数 + 模块」联合匹配（与 index.html 外壳同款，2026-12-08）

@@ -264,8 +264,14 @@ var MobileSession = (function() {
  */
 function navTo(page) {
   try {
-    if (window.parent && window.parent !== window && typeof window.parent.navigateTo === 'function') {
+    if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+      // index.html 外壳：中性导航（面板/标题联动，高亮按会话消歧）——原仅支持 mobile-index 的 navigateTo，
+      // index 外壳下静默失败导致码页快捷入口点击无响应（2026-12-08 修复）
+      window.parent.mobileNavNeutral(page);
+    } else if (window.parent && window.parent !== window && typeof window.parent.navigateTo === 'function') {
       window.parent.navigateTo(page);
+    } else {
+      window.location.href = page + '.html';
     }
   } catch (e) { /* 静默失败 */ }
 }

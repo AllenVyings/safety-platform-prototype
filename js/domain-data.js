@@ -149,6 +149,9 @@ var DOMAIN_TABLE_DATA = [
   { id: 'COMM_018', name: '"三小"场所（小型游乐场）', industry: 'COMM', industryName: '公共场所类', mode: 'basic', status: '1', desc: '小型游乐场安全管理', supervisors: [domainSupRef('industry', 'NS-MARKET'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 24 },
   // ===== 建设工程类 (CONS) 1项 =====
   { id: 'CONS_001', name: '房屋建设工程', industry: 'CONS', industryName: '建设工程类', mode: 'project', status: '1', desc: '房屋建设工程施工安全管理', supervisors: [domainSupRef('industry', 'NS-HOUSING'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 3 },
+  { id: 'CONS_002', name: '市政工程', industry: 'CONS', industryName: '建设工程类', mode: 'project', status: '1', desc: '市政工程施工安全管理', supervisors: [domainSupRef('industry', 'NS-HOUSING'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 25 },
+  { id: 'CONS_003', name: '公路工程', industry: 'CONS', industryName: '建设工程类', mode: 'project', status: '1', desc: '公路工程施工安全管理', supervisors: [domainSupRef('industry', 'NS-HOUSING'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 26 },
+  { id: 'CONS_004', name: '水利工程', industry: 'CONS', industryName: '建设工程类', mode: 'project', status: '1', desc: '水利工程施工安全管理', supervisors: [domainSupRef('industry', 'NS-WATER'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 27 },
   // ===== 交通运输类 (TRANS) 1项 =====
   { id: 'TRANS_001', name: '劝导路口', industry: 'TRANS', industryName: '交通运输类', mode: 'other', status: '1', desc: '交通安全劝导路口管理', supervisors: [domainSupRef('industry', 'NS-TRAFFIC-POLICE'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 6 },
   // ===== 危险化学品类 (CHEM) 2项 =====

@@ -165,6 +165,12 @@
     .filter-tag.active { background: var(--brand-blue); color: var(--wc-card-bg); }
     .filter-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 
+    /* ========== gov 管控对象类型标签（2026-12-08） ========== */
+    .gov-type-tag { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 500; vertical-align: middle; }
+    .gov-type-ent { background: #e6f4ff; color: #1677ff; }
+    .gov-type-project { background: #fff4e6; color: #fa8c16; }
+    .gov-type-keyplace { background: #f0fff4; color: #52c41a; }
+
   </style>
 </head>
 <body>
@@ -480,6 +486,12 @@
 
       var searchInput = document.getElementById('listSearchInput');
       if (searchInput) searchInput.placeholder = config.searchPlaceholder || '请输入场所码或危险源';
+      // gov 视角 Tab 名分流：管控对象/单位人员（2026-12-08）
+      if (config.portalType === 'gov') {
+        var tabs = document.querySelectorAll('.cl-header-tab');
+        if (tabs[0]) tabs[0].textContent = '管控对象';
+        if (tabs[1]) tabs[1].textContent = '单位人员';
+      }
     }
 
     /* ========== 重点场所分组（按领域小类，数据源 js/key-place-data.js，与企业端安全管控对象管理同套） ========== */
@@ -488,6 +500,8 @@
       if (!box || typeof DOMAIN_TABLE_DATA === 'undefined') return;
       if (typeof loadKeyPlaceData !== 'function') return;
       var ctx = (typeof MobilePageConfig !== 'undefined') ? MobilePageConfig.getListConfig() : null;
+      // gov 视角重点场所已并入「领域小类→管控对象」主树（initGovList），此处不再重复渲染（2026-12-08）
+      if (ctx && ctx.portalType === 'gov') { box.innerHTML = ''; return; }
       var portalType = ctx && ctx.portalType ? ctx.portalType : 'ent';
       var entName = (ctx && ctx.identity && (ctx.identity.entName || ctx.identity.name)) || '';
       var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
@@ -534,37 +548,202 @@
       box.innerHTML = html;
     }
 
+    /* ========== gov 视角：领域小类 → 管控对象（企业/项目/重点场所，2026-12-08） ========== */
+    var GOV_QR_SVG = '<svg class="qrcode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="14"/><line x1="21" y1="14" x2="21" y2="14"/><line x1="14" y1="21" x2="14" y2="21"/><line x1="21" y1="21" x2="21" y2="21"/><line x1="17" y1="14" x2="17" y2="17"/><line x1="14" y1="17" x2="17" y2="17"/><line x1="17" y1="20" x2="20" y2="20"/><line x1="20" y1="17" x2="20" y2="20"/></svg>';
+    var GOV_ENT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 21v-4h6v4"/><path d="M9 7h2"/><path d="M9 11h2"/><path d="M15 7h2"/><path d="M15 11h2"/></svg>';
+    var GOV_PROJ_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg>';
+    var GOV_TYPE_LABELS = { ent: '企业', project: '项目', keyplace: '重点场所' };
+
+    /* 按领域小类聚合三类管控对象：企业（统一演示主体 domainId）/ 项目（domainName 匹配）/ 重点场所（special 小类） */
+    function govCollectObjects() {
+      var byDomain = {};
+      // 企业：共享企业台账全量聚合（enterprise-data.js，2026-12-08 修复——原仅聚合 UNIFIED_ENTERPRISE 1 家，
+      // 漏 SHARED_ENTERPRISE_DATA 113 家）；码色按索引确定性分布演示（数据源无 codeColor 字段）
+      if (typeof SHARED_ENTERPRISE_DATA !== 'undefined') {
+        var _entColors = ['green', 'green', 'yellow', 'green', 'red'];
+        SHARED_ENTERPRISE_DATA.forEach(function(ent, i) {
+          if (!ent.name || !ent.domainId || String(ent.status) !== '启用') return;
+          (byDomain[ent.domainId] = byDomain[ent.domainId] || []).push({
+            type: 'ent', name: ent.name, person: ent.leader || '', color: ent.codeColor || _entColors[i % 5],
+            supervisionOrgIds: ent.supervisionOrgIds || null
+          });
+        });
+      }
+      // 项目：共享项目数据按 domainName 匹配领域小类
+      if (typeof SHARED_PROJECT_DATA !== 'undefined') {
+        SHARED_PROJECT_DATA.forEach(function(p) {
+          if (!p.projectName) return;
+          var d = DOMAIN_TABLE_DATA.filter(function(x) { return x.name === p.domainName && String(x.status) === '1'; })[0];
+          if (!d) return;
+          (byDomain[d.id] = byDomain[d.id] || []).push({
+            type: 'project', name: p.projectName, person: '', color: p.codeColor || 'green',
+            supervisionOrgIds: p.supervisionOrgIds || null
+          });
+        });
+      }
+      // 重点场所：special 领域小类（政府视角看辖区全部，含纯政府监管对象）
+      if (typeof loadKeyPlaceData === 'function') {
+        var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+        Object.keys(store || {}).forEach(function(did) {
+          (store[did] || []).forEach(function(pt) {
+            if (String(pt.status) !== '1') return;
+            (byDomain[did] = byDomain[did] || []).push({
+              type: 'keyplace', name: pt.place_name, person: pt.hazard_handler_name || '', color: pt.code_state || 'green',
+              supervisionOrgIds: pt.supervisionOrgIds || null
+            });
+          });
+        });
+      }
+      return byDomain;
+    }
+
+    function initGovList() {
+      var box = document.getElementById('riskList');
+      if (!box || typeof DOMAIN_TABLE_DATA === 'undefined') return;
+      var ctx = (typeof MobilePageConfig !== 'undefined') ? MobilePageConfig.getListConfig() : null;
+      if (!ctx || ctx.portalType !== 'gov') return;
+      var ICONS = { ent: GOV_ENT_SVG, project: GOV_PROJ_SVG, keyplace: (typeof STAR_SVG === 'string' ? STAR_SVG : GOV_ENT_SVG) };
+      var byDomain = govCollectObjects();
+      // 监管职责过滤（2026-12-08 用户口径）：
+      // BR-GOV-CL-08 领域小类级——当前账号在领域小类 supervisors 三级监管责任挂名才进入候选；
+      // BR-GOV-CL-09 对象级——对象显式配置 supervisionOrgIds 时按其过滤，缺省继承所属领域小类 supervisors
+      var _sess = (typeof MobileSession !== 'undefined') ? MobileSession.get() : null;
+      var govOrgId = (_sess && _sess.govOrgId) || '';
+      function underSupervision(supOrgIds) {
+        if (!govOrgId || !supOrgIds || !supOrgIds.length) return true; // 无账号上下文或未配置时不过滤
+        return supOrgIds.indexOf(govOrgId) >= 0;
+      }
+      var subcats = DOMAIN_TABLE_DATA.filter(function(d) {
+        return String(d.status) === '1'
+          && underSupervision((d.supervisors || []).map(function(sup) { return sup.orgId; }));
+      }).sort(function(a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); });
+      var html = '';
+      var tally = { ent: 0, project: 0, keyplace: 0, red: 0, yellow: 0, green: 0 };
+      subcats.forEach(function(sc, idx) {
+        var objs = (byDomain[sc.id] || []).filter(function(o) { return underSupervision(o.supervisionOrgIds); });
+        if (!objs.length) return;
+        var open = idx === 0; // 只展开第一个领域小类，其余默认收起（2026-12-08 用户定案）
+        var cards = '';
+        objs.forEach(function(o) {
+          tally[o.type] = (tally[o.type] || 0) + 1;
+          tally[o.color] = (tally[o.color] || 0) + 1;
+          var click = o.type === 'keyplace'
+            ? "goCodeObject('charge-place','keyplace','" + o.name + "','" + (o.person || '') + "')"
+            : "goCodeObject('enterprise-code','" + o.type + "','" + o.name + "','')";
+          cards +=
+            '<div class="child-card" data-objtype="' + o.type + '" data-color="' + o.color + '" style="cursor:pointer;" title="进入' + (GOV_TYPE_LABELS[o.type] || '') + '码" onclick="' + click + '">' +
+            '<span class="child-icon">' + ICONS[o.type] + '</span>' +
+            '<div class="child-info">' +
+            '<div class="child-name">' + o.name + '<span class="gov-type-tag gov-type-' + o.type + '">' + (GOV_TYPE_LABELS[o.type] || '') + '</span></div>' +
+            '<div class="child-person"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' + (o.person || '&#8212;') + '</div>' +
+            '</div>' +
+            '<span class="child-qr qr-' + o.color + '">' + GOV_QR_SVG + '</span>' +
+            '</div>';
+        });
+        html +=
+          '<div class="group-card' + (open ? ' expanded' : '') + '" data-objgroup="1">' +
+          '<div class="group-header" onclick="toggleGroup(this)">' +
+          '<span class="group-name">' + sc.name + '<span class="count">(' + objs.length + ')</span></span>' +
+          '<span class="group-chevron"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>' +
+          '</div>' +
+          '<div class="group-children' + (open ? '' : ' collapsed') + '">' +
+          '<div class="children-gutter">' +
+          '<div class="children-line-col"><div class="v-line"></div></div>' +
+          '<div style="flex:1;display:flex;flex-direction:column;">' + cards + '</div>' +
+          '</div>' +
+          '</div>' +
+          '</div>';
+      });
+      box.innerHTML = html;
+      // 筛选区：仅一行码色筛选（全部码色/红/黄/绿 + 计数，2026-12-08 用户定：只显示一行）
+      var fa = document.getElementById('filterAreaRisk');
+      if (fa) {
+        fa.innerHTML =
+          '<div class="cl-filter-row">' +
+          '<span class="cl-filter-tag category active" data-type="objcolor" data-val="all" onclick="onGovFilterTag(this)">全部</span>' +
+          '<span class="cl-filter-tag" data-type="objcolor" data-val="red" onclick="onGovFilterTag(this)">红码 (' + tally.red + ')</span>' +
+          '<span class="cl-filter-tag" data-type="objcolor" data-val="yellow" onclick="onGovFilterTag(this)">黄码 (' + tally.yellow + ')</span>' +
+          '<span class="cl-filter-tag" data-type="objcolor" data-val="green" onclick="onGovFilterTag(this)">绿码 (' + tally.green + ')</span>' +
+          '</div>';
+      }
+    }
+
+    /* gov 筛选交互：对象类型行单选、码色行多选（与原筛选交互习惯一致） */
+    function onGovFilterTag(el) {
+      var row = el.parentElement;
+      if (!row) return;
+      var val = el.getAttribute('data-val');
+      if (val === 'all') {
+        row.querySelectorAll('.cl-filter-tag').forEach(function(t) { t.classList.remove('active'); });
+        el.classList.add('active');
+      } else {
+        el.classList.toggle('active');
+        var any = row.querySelectorAll('.cl-filter-tag.active').length > 0;
+        var allTag = row.querySelector('.cl-filter-tag[data-val="all"]');
+        if (allTag) allTag.classList.toggle('active', !any);
+      }
+      applyGovFilter();
+    }
+
+    function applyGovFilter() {
+      var typeRow = document.querySelector('#filterAreaRisk .cl-filter-tag[data-type="objtype"].active');
+      var typeVal = typeRow ? typeRow.getAttribute('data-val') : 'all';
+      var colors = [];
+      document.querySelectorAll('#filterAreaRisk .cl-filter-tag[data-type="objcolor"].active').forEach(function(t) {
+        var v = t.getAttribute('data-val');
+        if (v !== 'all') colors.push(v);
+      });
+      document.querySelectorAll('#riskList .child-card[data-objtype]').forEach(function(c) {
+        var okType = typeVal === 'all' || c.getAttribute('data-objtype') === typeVal;
+        var okColor = colors.length === 0 || colors.indexOf(c.getAttribute('data-color')) >= 0;
+        c.style.display = (okType && okColor) ? '' : 'none';
+      });
+      document.querySelectorAll('#riskList > .group-card[data-objgroup]').forEach(function(g) {
+        var any = Array.prototype.some.call(g.querySelectorAll('.child-card'), function(c) { return c.style.display !== 'none'; });
+        g.style.display = any ? '' : 'none';
+      });
+    }
+
     /* 页面跳转：外壳内走 parent.navigateTo，独立打开直接跳 .html（goCodeChange 同款降级） */
     function goPage(page) {
-      if (window.parent && window.parent !== window && typeof window.parent.navigateTo === 'function') {
-        window.parent.navigateTo(page);
+      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+        window.parent.mobileNavNeutral(page);
       } else {
         window.location.href = page + '.html';
       }
     }
 
-    /* 点击下钻：写入选中对象（type/name/person），码页初始化后读取并覆盖渲染（读取即消费） */
+    /* 点击下钻：写入选中对象（type/name/person），码页初始化后读取并覆盖渲染（读取即消费）；
+       goPage 走外壳中性导航联动后，外壳「页面」字段显示下钻对象名（2026-12-08） */
     function goCodeObject(page, type, name, person) {
       try {
         localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person }));
       } catch (e) {}
       goPage(page);
+      try {
+        var _p = (window.parent && window.parent !== window) ? window.parent : null;
+        var _fn = _p && (_p.setMobileInfoPage || _p.setInfoPage);
+        if (typeof _fn === 'function') _fn(name);
+      } catch (e) {}
     }
 
     // initListPage 将在外部脚本加载后调用（syncRiskCounts 移至末块，在重点场所渲染后计数）
   </script>
-<script src="../../js/domain-data.js"></script>
-<script src="../../js/shared/district-data.js"></script>
-<script src="../../js/key-place-data.js?v=20261206"></script>
-<script src="../../js/shared/unified-demo-data.js"></script>
-<script src="../../js/mobile-page-config.js"></script>
-<script src="../../js/mobile-session.js"></script>
+<script src="../../js/domain-data.js?v=20261208"></script>
+<script src="../../js/shared/district-data.js?v=20261208"></script>
+<script src="../../js/shared/enterprise-data.js?v=20261208"></script>
+<script src="../../js/shared/project-data.js?v=20261208"></script>
+<script src="../../js/key-place-data.js?v=20261208"></script>
+<script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+<script src="../../js/mobile-page-config.js?v=20261208"></script>
+<script src="../../js/mobile-session.js?v=20261208"></script>
 <script>
     var STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
     initListPage();
+    initGovList();
     initKeyPlaceSection();
     syncRiskCounts();
 </script>
-<script src="../../js/annotations.js"></script>
+<script src="../../js/annotations.js?v=20261209"></script>
 </body>
 </html>

@@ -21,6 +21,11 @@
   <script src="js/components.js"></script>
   <script src="js/router.js?v=20261030-portal"></script>
   <script src="js/app.js"></script>
+  <!-- 移动端模拟数据面板数据源（2026-12-08 面板动态化） -->
+  <script src="js/domain-data.js?v=20261208"></script>
+  <script src="js/shared/district-data.js?v=20261208"></script>
+  <script src="js/key-place-data.js?v=20261208"></script>
+  <script src="js/shared/unified-demo-data.js?v=20261208"></script>
   
   <style>
     /* 页面初始加载样式 */
@@ -369,7 +374,7 @@
                   <div class="mobile-tab-item active" onclick="mobileTab(0,'enterprise-code')"><span class="mobile-tab-icon"><svg viewBox="0 0 24 24"><path d="M3 12L12 3l9 9"/><path d="M5 10v10a1 1 0 001 1h3v-6h6v6h3a1 1 0 001-1V10"/></svg></span><span class="mobile-tab-label">首页</span></div>
                   <div class="mobile-tab-item" onclick="mobileTab(1,'control-list')"><span class="mobile-tab-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="mobile-tab-label">列表</span></div>
                   <div class="mobile-tab-item" onclick="mobileTab(2,'workbench')"><span class="mobile-tab-icon"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/></svg></span><span class="mobile-tab-label">工作台</span></div>
-                  <div class="mobile-tab-item" onclick="mobileTab(3,'task-list')"><span class="mobile-tab-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg></span><span class="mobile-tab-label">任务</span></div>
+                  <div class="mobile-tab-item" onclick="mobileTab(3,'task-list')"><span class="mobile-tab-icon" style="position:relative"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg><span style="position:absolute;top:-4px;right:-8px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#ff4d4f;color:#fff;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;box-sizing:border-box;">28</span></span><span class="mobile-tab-label">任务</span></div>
                   <div class="mobile-tab-item" onclick="mobileTab(4,'profile')"><span class="mobile-tab-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span class="mobile-tab-label">我的</span></div>
                 </div>
                 <div class="mobile-tab-safe-area"></div>
@@ -388,10 +393,9 @@
           </div>
           <div class="mobile-info-section">
             <h4>模拟数据</h4>
-            <div class="mobile-info-row"><span class="mobile-info-row-label">企业</span><span class="mobile-info-row-value">深圳市天道医药有限公司</span></div>
-            <div class="mobile-info-row"><span class="mobile-info-row-label">安全码</span><span class="mobile-info-row-value" style="color:#52c41a">绿色</span></div>
-            <div class="mobile-info-row"><span class="mobile-info-row-label">场所</span><span class="mobile-info-row-value">5个</span></div>
-            <div class="mobile-info-row"><span class="mobile-info-row-label">危险源</span><span class="mobile-info-row-value">2个</span></div>
+            <div id="mockDataRows">
+              <div class="mobile-info-row"><span class="mobile-info-row-label">企业</span><span class="mobile-info-row-value">—</span></div>
+            </div>
           </div>
         </div>
       </div>
@@ -969,6 +973,8 @@
       }, 1800);
     };
     // 信息面板「页面」字段按菜单条目显示（两端口径不同时由入口传入显示名，如 首页（监管码）/首页（企业码））
+    // 暴露给 iframe 子页面：gov 列表下钻时由 goCodeObject 回写「页面」字段（2026-12-08）
+    window.setMobileInfoPage = setMobileInfoPage;
     function setMobileInfoPage(name) {
       var el = document.getElementById('mobileInfoPage');
       if (el && name) el.textContent = name;
@@ -1002,6 +1008,67 @@
         identities: [{ domainId: 'CONS_001', name: '房屋建设工程', mode: 'project', industry: 'CONS', entId: 'P001', entName: '南山科技园二期建设项目', roleTag: '项目负责人' }],
         activeDomainId: 'CONS_001' }
     };
+
+    /* 模拟数据面板动态化（2026-12-08 遗留②销项）：随会话端别/主体渲染，
+       数据源=统一演示数据 + key-place 台账（不再写死企业演示口径） */
+    function updateMockPanel() {
+      var box = document.getElementById('mockDataRows');
+      if (!box) return;
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null'); } catch (e) { raw = null; }
+      var rows;
+      if (!raw) {
+        rows = [['企业', '—'], ['安全码', '—'], ['场所', '—'], ['危险源', '—']];
+      } else if (raw.portalType === 'gov') {
+        var govOrgId = raw.govOrgId || '';
+        var kc = 0, domCount = 0;
+        try {
+          if (typeof loadKeyPlaceData === 'function' && typeof DOMAIN_TABLE_DATA !== 'undefined') {
+            var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+            Object.keys(store || {}).forEach(function(did) {
+              var d = DOMAIN_TABLE_DATA.filter(function(x) { return x.id === did; })[0];
+              var sup = d ? (d.supervisors || []).map(function(x) { return x.orgId; }) : [];
+              if (govOrgId && sup.length && sup.indexOf(govOrgId) < 0) return;
+              (store[did] || []).forEach(function(pt) { if (String(pt.status) === '1') kc++; });
+            });
+          }
+          if (typeof DOMAIN_TABLE_DATA !== 'undefined') {
+            DOMAIN_TABLE_DATA.forEach(function(d) {
+              if (String(d.status) !== '1') return;
+              var sup = (d.supervisors || []).map(function(x) { return x.orgId; });
+              if (!govOrgId || !sup.length || sup.indexOf(govOrgId) >= 0) domCount++;
+            });
+          }
+        } catch (e) {}
+        rows = [
+          ['监管单位', raw.govOrgName || '—'],
+          ['安全码', '绿色'],
+          ['辖区重点场所', kc ? kc + ' 个' : '—'],
+          ['管控领域', domCount ? domCount + ' 类' : '—']
+        ];
+      } else {
+        var idn = null;
+        var list = raw.identities || [];
+        for (var i = 0; i < list.length; i++) { if (list[i].domainId === raw.activeDomainId) idn = list[i]; }
+        if (!idn && list.length) idn = list[0];
+        var isProj = idn && idn.mode === 'project';
+        var ud = window.UNIFIED_DEMO_DATA || {};
+        var places, hazards;
+        try {
+          places = isProj ? (ud.projectPlaces || ud.places || []).length : (ud.places || []).length;
+          hazards = isProj ? (ud.projectHazards || ud.hazards || []).length : (ud.hazards || []).length;
+        } catch (e) { places = 5; hazards = 2; }
+        rows = [
+          [isProj ? '项目' : '企业', idn ? idn.entName : '—'],
+          ['安全码', '绿色'],
+          ['场所', places + ' 个'],
+          ['危险源', hazards + ' 个']
+        ];
+      }
+      box.innerHTML = rows.map(function(r) {
+        return '<div class="mobile-info-row"><span class="mock-label">' + r[0] + '</span><span class="mock-value">' + r[1] + '</span></div>';
+      }).join('');
+    }
     function seedPortalSession(kind) {
       try {
         var raw = localStorage.getItem('safety_mobile_session');
@@ -1052,6 +1119,7 @@
       var pageEl = document.getElementById('mobileInfoPage');
       if (secEl) secEl.textContent = info.section || '-';
       if (pageEl) pageEl.textContent = info.name || mod;
+      updateMockPanel();
       // Update nav panel active
       document.querySelectorAll('#mobileNavPanel .mobile-nav-item').forEach(function(n) {
         n.classList.remove('active');

@@ -89,6 +89,13 @@
     if (!annotations || annotations.length === 0) return;
 
     annotations.forEach(function(ann, index) {
+      /* hideInGov：标注锚点仅在非 gov 模式存在（如码色日历，gov 面板被统计卡替换）时跳过加载，消除预期缺失警告 */
+      if (ann.hideInGov) {
+        try {
+          var _ms = (typeof MobileSession !== 'undefined') ? MobileSession.get() : null;
+          if (_ms && _ms.portalType === 'gov') return;
+        } catch (e) {}
+      }
       var targetEl = document.querySelector(ann.selector);
       if (!targetEl) {
         console.warn('[Annotations] Selector not found: ' + ann.selector + ' (module: ' + moduleId + ')');
