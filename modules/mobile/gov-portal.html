@@ -209,8 +209,10 @@
     .pf-item.selected { color: #1550cf; background: #eaf1ff; }
     .pf-item .pf-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pf-item svg { width: 11px; height: 11px; flex: none; }
-    .pf-spacer { flex: 1; }
-    .pf-upd { font-size: 10px; color: #9aa3b2; white-space: nowrap; }
+    /* 文本搜索框（用户 2026-12-10「更新时间删掉，筛选条件左边放搜索框支持模糊查询」）：占剩余宽度居左 */
+    .pf-search { flex: 1; min-width: 0; height: 30px; border: 1px solid #e3e9f2; border-radius: 8px; background: #f8fafc; padding: 0 10px; font-size: 12px; color: #1f2a3a; outline: none; }
+    .pf-search::placeholder { color: #9aa3b2; }
+    .pf-search:focus { border-color: #1550cf; background: #fff; }
     /* 筛选抽屉 */
     .pf-mask { position: fixed; inset: 0; background: rgba(10,20,40,.45); z-index: 200; display: none; }
     .pf-mask.show { display: block; }
@@ -284,10 +286,9 @@
 
       <!-- P1 门户级筛选条（需求文档 D7：部门+街道，Tab 与清单之间；随清单滚动） -->
       <div class="portal-filter">
+        <input type="search" class="pf-search" id="pfSearch" placeholder="搜索领域 / 专题" oninput="applySearch(this.value)">
         <div class="pf-item" id="pfDept" onclick="openFilter('dept')"><span class="pf-label">全部部门</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></div>
         <div class="pf-item" id="pfStreet" onclick="openFilter('street')"><span class="pf-label">全部街道</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></div>
-        <div class="pf-spacer"></div>
-        <span class="pf-upd">数据更新时间 2026-12-20 09:00</span>
       </div>
 
       <!-- Tab1 重要时期：6 大时期纵向时间轴（C1 口径修正 2026-12-09，需求文档 V1.1 决策 D5）
@@ -421,7 +422,8 @@
 
     /* ================= P1 门户级筛选（2026-12-10，需求文档 D7） ================= */
     var D = window.ACTION_DATA || {};
-    var filterDept = '', filterStreet = '';
+    var filterDept = '', filterStreet = '', filterKw = '';
+    function kwMatch(name) { return !filterKw || String(name).indexOf(filterKw) > -1; }
     var PF_DEPTS = ["区应急管理局", "区住房建设局", "区消防救援局", "区水务局", "区城管和综合执法局", "南山交管大队", "市交通运输局南山管理局", "区商务局", "南山海事局", "市市场监管局南山监管局"];
     /* 筛选缩放系数（与 PC 看板口径一致）：双选 0.16 / 仅部门 0.42 / 仅街道 0.30 */
     function filterFactor() {
@@ -445,11 +447,11 @@
       el.innerHTML = D.FIELDS.map(function (f, i) {
         var d = Math.round(f.d * k);
         var meta = '<div class="portal-row-meta"><span class="prm-sub">发现隐患 <b>' + d + '</b> 处 · 整改率 <b>' + f.rate + '%</b></span></div>';
-        return '<div class="portal-row" onclick="goDetail(\'field\', ' + i + ')">' +
+        return { name: f.name, html: '<div class="portal-row" onclick="goDetail(\'field\', ' + i + ')">' +
           '<div class="portal-row-icon">' + domainIcon(i) + '</div>' +
           '<div class="portal-row-main"><div class="portal-row-name">' + f.name + '</div>' + meta + '</div>' +
-          '<svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></div>';
-      }).join('');
+          '<svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></div>' };
+      }).filter(function (x) { return kwMatch(x.name); }).map(function (x) { return x.html; }).join('');
     }
 /* P1 图标常量表：从 614166b 静态行提取（修复 harvestIcons 依赖已删静态行的逻辑矛盾，2026-12-10） */
     var DOMAIN_ICONS = [
@@ -498,11 +500,11 @@
           '<span class="prm-bar"><i class="' + (t.lag ? 'lag' : t.status === 'todo' ? 'todo' : '') + '" style="width:' + prog + '%"></i></span>' +
           '<span class="prm-pct">' + prog + '%</span></div>' +
           '<div class="portal-row-meta"><span class="prm-sub">发现隐患 <b>' + hidden + '</b> 处 · ' + t.dept + '</span></div>';
-        return '<div class="portal-row" onclick="goDetail(\'topic\', ' + t.n + ')">' +
+        return { name: t.name, html: '<div class="portal-row" onclick="goDetail(\'topic\', ' + t.n + ')">' +
           '<div class="portal-row-icon">' + topicIcon(t.n) + '</div>' +
           '<div class="portal-row-main"><div class="portal-row-name">' + t.name + '</div>' + meta + '</div>' +
-          '<svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></div>';
-      }).join('');
+          '<svg class="portal-row-arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></div>' };
+      }).filter(function (x) { return kwMatch(x.name); }).map(function (x) { return x.html; }).join('');
     }
     function topicIcon(n) { return TOPIC_ICONS[n - 1] || '<svg viewBox="0 0 24 24" fill="none" stroke="#1550cf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l1.5 5H2.5L4 4z"/><path d="M5 9v12h14V9"/></svg>'; } /* TOPIC_ICONS 按序号数组，n-1 取位 */
     /* 筛选抽屉 */
@@ -526,6 +528,11 @@
       if (pfCur === 'dept') filterDept = v; else filterStreet = v;
       applyFilter();
       closeFilter();
+    }
+    function applySearch(v) {
+      filterKw = (v || '').trim();
+      renderDomainPanel();
+      renderTopicPanel();
     }
     function applyFilter() {
       document.querySelector('#pfDept .pf-label').textContent = filterDept || '全部部门';
