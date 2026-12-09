@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>攻坚行动详情</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       攻坚行动详情页 · 移动端门户下钻（C2，2026-12-09，需求文档 V1.2）
+       单文件三类型：?type=period|field|topic（localStorage 种子传参，读取即消费）
+       —— period 重要时期（五块）/ field 重点领域（四板块）/ topic 攻坚专题（五板块）
+       视觉延续门户风格：蓝渐变头部 + 灰底白卡板块（决策 D12）；
+       长文不上移动端（D8）：标准规范/智能监管/风险总结/组织架构不收录。
+       外壳注册 transparentNav + hideBack（自绘头部与返回键，同门户先例）。
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--wc-page-bg, #f5f6f8); }
+
+    /* ---- 头部：门户同款南山实景照片 + 渐变叠加（用户 2026-12-09「蓝色背景太单调，沿用门户的图片」）；
+       照片参数与 gov-portal 同款（auto 308px / center -50px，天际线带）；渐变按头部高度适度加重保文字可读 ---- */
+    .ad-head.shell { padding-top: 100px; } /* 无 topbar 行，标题直接距导航带 9px */
+    .ad-head {
+      flex: none;
+      background-image: linear-gradient(180deg, rgba(11,50,140,0.55) 0%, rgba(13,58,165,0.40) 30%, rgba(17,68,185,0.72) 72%, #1550cf 100%), url('images/portal-nanshan-bg.jpg');
+      background-size: 100% 100%, auto 308px;
+      background-position: 0 0, center -50px;
+      background-repeat: no-repeat, no-repeat;
+      padding: 16px 16px 14px; /* 独立打开；外壳内 .shell 类避开导航带（H2） */
+      color: #fff;
+    }
+    .ad-topbar { display: flex; align-items: center; gap: 8px; height: 30px; }
+    .ad-back { display: flex; align-items: center; gap: 2px; font-size: 13px; color: rgba(255,255,255,.95); cursor: pointer; padding: 4px 6px 4px 0; flex: none; }
+    .ad-back:active { opacity: .7; }
+    .ad-back svg { width: 18px; height: 18px; }
+    .ad-type { flex: 1; text-align: center; font-size: 10px; font-weight: 500; letter-spacing: 3px; color: rgba(255,255,255,.6); margin-right: 60px; } /* margin 补偿自绘返回键宽度使类型字居中 */
+    .ad-topbar.no-back .ad-type { margin-right: 0; }
+    .ad-title { margin-top: 8px; font-size: 22px; font-weight: 700; line-height: 1.35; text-shadow: 0 1px 6px rgba(10,40,110,.35); } /* 主标题 22/700（微信大标题惯例），与固定栏栏目名 17/600 拉开主次（用户 2026-12-09） */
+    .ad-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .ad-tag { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 4px; background: rgba(255,255,255,.16); color: rgba(255,255,255,.85); white-space: nowrap; }
+    /* 状态标签（专题四态沿用 PC；时期三态蓝系统一）——min-width 48 与门户等宽原则兼容 4 字文案 */
+    .ad-tag.st { min-width: 48px; text-align: center; letter-spacing: 1px; padding: 3px 8px; }
+    .st-done { background: #e7f6ec; color: #16a34a; }
+    .st-pdone { background: #eaf1ff; color: #1550cf; } /* 时期「已完成」蓝系（门户蓝色系统一定案，H1） */
+    .st-doing { background: #eaf1ff; color: #1550cf; }
+    .st-todo { background: #f3f5f9; color: #9aa3b2; }
+    .st-lag { background: #fdecea; color: #dc2626; }
+
+    /* ---- 内容区 ---- */
+    .ad-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 0 24px; }
+    .ad-body::-webkit-scrollbar { display: none; }
+    .ad-card { background: var(--wc-card-bg, #fff); border-radius: 14px; margin: 10px 16px 0; padding: 14px; box-shadow: var(--wc-shadow-card-sm, 0 1px 4px rgba(15,40,80,.05)); }
+    .ad-card h3 { margin: 0; /* 重置浏览器默认 margin 15px（页面无全局 margin reset，致标题上方 29px/下方 14px 不对称——用户 2026-12-09） */ display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; color: #1f2a3a; }
+    .ad-card h3::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: #1550cf; flex: none; }
+    .ad-sub { font-size: 11px; color: #9aa3b2; margin-top: 5px; }
+    .ad-num { margin-left: auto; font-size: 12px; font-weight: 600; color: #1550cf; white-space: nowrap; }
+
+    /* 通用文本块 */
+    .ad-text { font-size: 14px; line-height: 1.8; color: #3b4657; margin-top: 10px; text-align: left; } /* 生产级移动端正文左对齐（H3） */
+    /* 标签流（节点/领域） */
+    .ad-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .ad-chip { font-size: 12px; font-weight: 600; color: #1550cf; background: #eaf1ff; border-radius: 4px; padding: 5px 12px; }
+    /* 列表行（重点工作/专题链接） */
+    .ad-rows { margin-top: 8px; }
+    .ad-row { display: flex; gap: 8px; padding: 10px 0; font-size: 14px; line-height: 1.7; color: #3b4657; border-bottom: 1px dashed #e8ecf2; }
+    .ad-row:last-child { border-bottom: none; }
+    /* 圆点 7px 挂首行：中心对齐第一行文字中心（用户 2026-12-09「圆点大些，多行只与第一行中点对齐」）——
+       align-self:flex-start + margin-top = 首行中心 11.9px - 半径 3.5px = 8.4px（挂首行不受多行影响，中文列表惯例） */
+    .ad-row::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #1550cf; flex: none; align-self: flex-start; margin-top: 8.4px; }
+    .ad-row.link { cursor: pointer; align-items: center; }
+    .ad-row.link:active { background: #f7f8fa; }
+    .ad-row .grow { flex: 1; min-width: 0; }
+    .ad-row .arrow { flex: none; width: 14px; height: 14px; }
+
+    /* 折叠（工作责任分工） */
+    .ad-fold-toggle { display: flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12px; font-weight: 600; color: #1550cf; cursor: pointer; }
+    .ad-fold-toggle svg { width: 12px; height: 12px; transition: transform .18s; }
+    .ad-fold-toggle.open svg { transform: rotate(90deg); }
+    .ad-fold { display: none; margin-top: 8px; }
+    .ad-fold.show { display: block; }
+    .duty-row { display: flex; gap: 8px; align-items: flex-start; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; }
+    .duty-row:last-child { margin-bottom: 0; }
+    .duty-dept { flex: none; font-size: 11px; font-weight: 600; color: #1550cf; background: #eaf1ff; border-radius: 4px; padding: 2px 7px; max-width: 40%; }
+    .duty-txt { flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; color: #3b4657; }
+    .ad-lead-line { display: flex; gap: 8px; margin-top: 10px; font-size: 14px; line-height: 1.7; }
+    .ad-lead-line b { color: #1550cf; font-weight: 600; }
+
+    /* 风险底数：切换 + 小类卡 + 街道卡 */
+    .ad-seg { display: inline-flex; background: #eef1f6; border-radius: 7px; padding: 3px; margin-top: 10px; }
+    .ad-seg button { border: none; background: transparent; color: #6b7280; font-size: 12px; font-weight: 600; padding: 5px 16px; border-radius: 5px; cursor: pointer; }
+    .ad-seg button.active { background: #1550cf; color: #fff; }
+    .ad-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+    .ad-base-card { background: #f8fafc; border-radius: 10px; padding: 11px 12px; cursor: pointer; }
+    .ad-base-card:active { background: #f0f5ff; }
+    .ad-base-card.static { cursor: default; }
+    .bc-name { font-size: 12px; color: #6b7280; font-weight: 600; }
+    .bc-num { font-size: 21px; font-weight: 700; color: #1550cf; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .bc-num small { font-size: 11px; font-weight: 600; color: #9aa3b2; margin-left: 3px; }
+    .bc-sub { font-size: 10.5px; color: #9aa3b2; margin-top: 3px; line-height: 1.5; }
+    .bc-pct { font-size: 10.5px; color: #9aa3b2; margin-top: 2px; }
+    .bc-bar { height: 4px; background: #e5eaf1; border-radius: 3px; overflow: hidden; margin-top: 6px; }
+    .bc-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #1550cf, #5aa7ff); }
+    .bc-hint { font-size: 10.5px; color: #1550cf; font-weight: 600; margin-top: 3px; }
+
+    /* KPI 格 */
+    .ad-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 10px; }
+    .ad-kpis.three { grid-template-columns: repeat(3, 1fr); }
+    .ad-kpi { background: #f8fafc; border-radius: 10px; padding: 11px 12px; }
+    .ad-kpi .k-label { font-size: 11px; color: #6b7280; }
+    .ad-kpi .k-val { font-size: 20px; font-weight: 700; color: #1550cf; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .ad-kpi.red .k-val { color: #dc2626; }
+    .ad-kpi.green .k-val { color: #16a34a; }
+    .ad-kpi.orange .k-val { color: #ea7a13; }
+
+    /* donut 图例 */
+    .ad-chart { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+    .ad-chart svg { flex: none; }
+    .ad-legend { flex: 1; }
+    .ad-legend .lg-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #3b4657; padding: 4px 0; }
+    .ad-legend .lg-row i { width: 9px; height: 9px; border-radius: 2px; }
+    .ad-legend .lg-row b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+    /* 执行阶段：竖向步骤条 */
+    .ad-steps { margin-top: 12px; }
+    .step-item { display: flex; position: relative; padding-bottom: 14px; cursor: pointer; }
+    .step-item:last-child { padding-bottom: 0; }
+    .step-axis { position: relative; flex: none; width: 18px; display: flex; justify-content: center; }
+    .step-axis::before { content: ''; position: absolute; left: 8px; top: 18px; bottom: -18px; width: 2px; background: #dfe6f2; }
+    .step-item:last-child .step-axis::before { display: none; }
+    .step-dot { position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; margin-top: 4px; }
+    .step-item.done .step-dot { background: #16a34a; }
+    .step-item.doing .step-dot { width: 12px; height: 12px; margin-top: 3px; background: #1550cf; box-shadow: 0 0 0 3px rgba(21,80,207,.15); }
+    .step-main { flex: 1; min-width: 0; margin-left: 10px; background: #f8fafc; border-radius: 10px; padding: 10px 12px; }
+    .step-main:active { background: #f0f5ff; }
+    .step-title-row { display: flex; align-items: center; gap: 8px; }
+    .step-title { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #1f2a3a; }
+    .step-date { font-size: 11px; color: #9aa3b2; margin-top: 3px; }
+    .step-sec { font-size: 11px; color: #1550cf; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 3px; }
+    .step-sec svg { width: 11px; height: 11px; }
+
+    /* 专题目标 */
+    .ad-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+    .ad-goal { background: #f8fafc; border-radius: 10px; padding: 11px 12px; position: relative; }
+    .goal-name { font-size: 12px; font-weight: 600; color: #1f2a3a; padding-right: 52px; min-height: 17px; }
+    .goal-target { font-size: 19px; font-weight: 700; color: #1550cf; margin-top: 6px; }
+    .goal-cur { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .goal-cur b { color: #1550cf; }
+    .goal-tag { position: absolute; right: 10px; top: 10px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+    .goal-tag.ok { background: #e7f6ec; color: #16a34a; }
+    .goal-tag.run { background: #eaf1ff; color: #1550cf; }
+    .goal-tag.wait { background: #f3f5f9; color: #9aa3b2; }
+
+    /* 任务拆解 */
+    .ad-tasks { margin-top: 8px; }
+    .task-card { border: 1px solid #eef1f6; border-radius: 10px; padding: 11px 12px; margin-top: 9px; }
+    .task-card:active { background: #fafbfc; }
+    .task-head { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .task-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #1f2a3a; }
+    .task-caret { flex: none; width: 12px; height: 12px; color: #9aa3b2; transition: transform .18s; }
+    .task-card.open .task-caret { transform: rotate(90deg); }
+    .task-meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .task-lead { font-size: 11px; color: #1550cf; background: #eaf1ff; border-radius: 4px; padding: 2px 7px; font-weight: 600; }
+    .task-bar-wrap { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 90px; }
+    .task-bar { flex: 1; height: 5px; background: #e5eaf1; border-radius: 3px; overflow: hidden; }
+    .task-bar i { display: block; height: 100%; border-radius: 3px; background: #1550cf; }
+    .task-bar-wrap b { font-size: 11px; color: #1550cf; font-variant-numeric: tabular-nums; }
+    .task-nums { display: flex; gap: 12px; margin-top: 7px; font-size: 11px; color: #6b7280; }
+    .task-nums b { color: #1f2a3a; font-variant-numeric: tabular-nums; }
+    .task-desc { display: none; margin-top: 9px; padding-top: 9px; border-top: 1px dashed #eef1f6; font-size: 13px; line-height: 1.8; color: #3b4657; }
+    .task-card.open .task-desc { display: block; }
+
+    .ad-empty { font-size: 12px; color: #9aa3b2; text-align: center; padding: 18px 0; }
+
+    /* ---- 底部抽屉（佐证材料 / 企业列表） ---- */
+    .ad-mask { position: fixed; inset: 0; background: rgba(10,20,40,.45); z-index: 200; display: none; }
+    .ad-mask.show { display: block; }
+    .ad-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 201; background: #fff; border-radius: 16px 16px 0 0; max-height: 72vh; display: flex; flex-direction: column; transform: translateY(100%); transition: transform .22s ease-out; }
+    .ad-sheet.show { transform: translateY(0); }
+    .sheet-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 15px 16px 11px; border-bottom: 1px solid #eef1f6; }
+    .sheet-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: #1f2a3a; }
+    .sheet-close { flex: none; font-size: 13px; color: #1550cf; cursor: pointer; padding: 4px 2px 4px 10px; }
+    .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 26px; }
+    .mat-group-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #1f2a3a; margin: 12px 0 8px; }
+    .mat-group-title:first-child { margin-top: 2px; }
+    .mat-group-title::before { content: ''; width: 3px; height: 11px; border-radius: 2px; background: #1550cf; }
+    .mat-file { display: flex; align-items: center; gap: 10px; background: #f8fafc; border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+    .mat-file:active { background: #f0f5ff; }
+    .fic { width: 32px; height: 32px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: #fff; flex: none; }
+    .fic.docx { background: #2b5fd9; } .fic.xlsx { background: #16a34a; } .fic.pdf { background: #dc2626; } .fic.jpg { background: #7c3aed; }
+    .fn { flex: 1; min-width: 0; font-size: 13px; color: #1f2a3a; }
+    .view { flex: none; font-size: 11px; color: #1550cf; font-weight: 600; }
+    .mat-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .photo { background: #f8fafc; border: 1px dashed #c9d4e4; border-radius: 8px; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; }
+    .photo .p-txt { font-size: 11px; color: #6b7280; line-height: 1.5; }
+    .mat-record { background: #f8fafc; border-radius: 8px; padding: 11px 13px; }
+    .mr-text { font-size: 13px; color: #3b4657; line-height: 1.8; text-align: left; }
+    .sheet-stage-info { background: #f8fafc; border-radius: 8px; padding: 10px 12px; margin-bottom: 4px; font-size: 13px; color: #3b4657; line-height: 1.8; }
+    .ent-row { display: flex; align-items: center; gap: 8px; padding: 11px 2px; border-bottom: 1px solid #eef1f6; }
+    .ent-row:last-child { border-bottom: none; }
+    .ent-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #1f2a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ent-meta { flex: none; font-size: 11px; color: #6b7280; }
+    .ent-risk { flex: none; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+    .ent-risk.high { background: #fdecea; color: #dc2626; }
+    .ent-risk.mid { background: #fdf0e2; color: #ea7a13; }
+    .ent-risk.low { background: #eaf1ff; color: #1550cf; }
+    .zd-empty { font-size: 12px; color: #9aa3b2; background: #f8fafc; border: 1px dashed #d5dce6; border-radius: 8px; padding: 14px; text-align: center; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="m-page">
+    <div class="ad-head" id="adHead"></div>
+    <div class="ad-body" id="adBody"></div>
+  </div>
+
+  <div class="ad-mask" id="adMask" onclick="closeSheet()"></div>
+  <div class="ad-sheet" id="adSheet">
+    <div class="sheet-head">
+      <div class="sheet-title" id="sheetTitle"></div>
+      <span class="sheet-close" onclick="closeSheet()">关闭</span>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <script src="../../js/shared/mobile-action-data.js"></script>
+  <script>
+    /* ================= 工具 ================= */
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function num(n) { return Number(n).toLocaleString(); }
+    var D = window.ACTION_DATA;
+
+    /* ================= 目标读取（localStorage 种子，读取即消费——同 selectedCodeObject 模式） ================= */
+    var TARGET_KEY = 'action_detail_target';
+    function readTarget() {
+      var t = null;
+      try { t = JSON.parse(localStorage.getItem(TARGET_KEY) || 'null'); localStorage.removeItem(TARGET_KEY); } catch (e) { t = null; }
+      return (t && t.type && t.id != null) ? t : { type: 'period', id: 1 };
+    }
+    var cur = readTarget();
+
+    /* ================= 时期三态（与门户时间轴演示口径一致：第 1 期 done、第 2 期 current） ================= */
+    function periodState(idx) { return idx === 0 ? ['已完成', 'st-pdone'] : idx === 1 ? ['进行中', 'st-doing'] : ['未开始', 'st-todo']; } /* 时期三态蓝系统一（H1） */
+
+    /* ================= 头部 ================= */
+    /* 外壳内（index.html）：返回由外壳导航键承担、类型名称入固定导航栏标题位（setMobileNavTitle，
+       同监管码按会话分流标题机制——用户 2026-12-09），页面头部无 topbar 行更紧凑；
+       独立打开 / mobile-index（无导航条）：自绘返回键 + eyebrow 类型字兜底 */
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+    if (IN_SHELL) document.getElementById('adHead').classList.add('shell'); /* 避开外壳导航带 91px（H2） */
+    function renderHead(typeLabel, title, tagsHTML) {
+      if (IN_SHELL && typeof window.parent.setMobileNavTitle === 'function') {
+        try { window.parent.setMobileNavTitle(typeLabel); } catch (e) {}
+      }
+      document.getElementById('adHead').innerHTML =
+        (IN_SHELL ? '' :
+        '<div class="ad-topbar">' +
+          '<span class="ad-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+          '<span class="ad-type">' + typeLabel + '</span>' +
+        '</div>') +
+        '<div class="ad-title">' + esc(title) + '</div>' +
+        '<div class="ad-tags">' + tagsHTML + '</div>';
+    }
+    function goBack() {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileNav === 'function') { window.parent.mobileNav('gov-portal'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('gov-portal'); return; }
+      }
+      window.location.href = 'gov-portal.html';
+    }
+
+    /* ================= 专题行（时期/领域共用） ================= */
+    function topicRowHTML(n) {
+      var t = D.TOPICS[n - 1]; if (!t) return '';
+      var st = D.topicStatus(t);
+      return '<div class="ad-row link" onclick="goTopic(' + n + ')">' +
+        '<span class="grow">' + esc(t.name) + '</span>' +
+        '<span class="ad-tag st ' + st[1] + '">' + st[0] + '</span>' +
+        '<svg class="arrow" viewBox="0 0 16 16" fill="none" stroke="#c7c7cc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></div>';
+    }
+    function goTopic(n) {
+      cur = { type: 'topic', id: n };
+      render();
+      document.getElementById('adBody').scrollTop = 0;
+    }
+    function goField(name) {
+      for (var i = 0; i < D.FIELDS.length; i++) {
+        if (D.FIELDS[i].name === name) { cur = { type: 'field', id: i }; render(); document.getElementById('adBody').scrollTop = 0; return; }
+      }
+    }
+
+    /* ================= 类型一：时期详情（五块全保留） ================= */
+    function renderPeriod() {
+      var p = D.PERIODS[cur.id]; if (!p) return;
+      var st = periodState(cur.id);
+      renderHead('重要时期', p.name,
+        '<span class="ad-tag">' + esc(p.stage) + '</span>' +
+        '<span class="ad-tag st ' + st[1] + '">' + st[0] + '</span>' +
+        '<span class="ad-tag">' + esc(p.time) + '</span>');
+      var html = '';
+      html += card('行动总体进度', '', '<div class="ad-text">' + esc(p.progress) + '</div>');
+      html += card('重要节点', p.nodes.length + ' 个', '<div class="ad-chips">' + p.nodes.map(function (n) { return '<span class="ad-chip">' + esc(n) + '</span>'; }).join('') + '</div>');
+      html += card('重点工作', p.works.length + ' 项', '<div class="ad-rows">' + p.works.map(function (w) { return '<div class="ad-row"><span class="grow">' + esc(w) + '</span></div>'; }).join('') + '</div>');
+      html += card('责任部门', '', '<div class="ad-lead-line"><span>✦</span><span>' + esc(p.lead) + '</span></div>');
+      var topicRows = p.topics.map(topicRowHTML).join('');
+      html += card('涉及领域与已开展专题', p.fields.length + ' 个领域 · ' + p.topics.length + ' 个专题',
+        '<div class="ad-chips">' + p.fields.map(function (f) { return '<span class="ad-chip" style="cursor:pointer" onclick="goField(\'' + f + '\')">' + esc(f) + '</span>'; }).join('') + '</div>' +
+        '<div class="ad-rows">' + topicRows + '</div>');
+      document.getElementById('adBody').innerHTML = html;
+    }
+    function card(title, right, inner) {
+      return '<div class="ad-card"><h3>' + esc(title) + (right ? '<span class="ad-num">' + esc(right) + '</span>' : '') + '</h3>' + inner + '</div>';
+    }
+
+    /* ================= 类型二：领域详情（四板块） ================= */
+    var fieldBaseMode = 'type', dutyOpen = false;
+    function renderField() {
+      var f = D.FIELDS[cur.id]; if (!f) return;
+      fieldBaseMode = 'type'; dutyOpen = false;
+      renderHead('重点领域', f.name,
+        '<span class="ad-tag">牵头：' + esc(f.lead) + '</span>' +
+        '<span class="ad-tag">发现隐患 ' + f.d + ' 处</span>' +
+        '<span class="ad-tag">整改率 ' + f.rate + '%</span>');
+      var html = '';
+      /* ① 工作责任：牵头一行 + 分工折叠 */
+      var duty = D.FIELD_DUTY[cur.id] || [];
+      html += card('① 工作责任', '',
+        '<div class="ad-lead-line"><b>牵头单位</b><span>' + esc(f.lead) + '</span></div>' +
+        '<div class="ad-fold-toggle' + (dutyOpen ? ' open' : '') + '" onclick="toggleDuty()">部门分工明细（' + duty.length + ' 项）<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l4 4-4 4"/></svg></div>' +
+        '<div class="ad-fold' + (dutyOpen ? ' show' : '') + '" id="dutyFold">' + duty.map(function (d) {
+          return '<div class="duty-row"><span class="duty-dept">' + esc(d[0]) + '</span><span class="duty-txt">' + esc(d[1]) + '</span></div>';
+        }).join('') + '</div>');
+      /* ② 风险底数 */
+      var baseTotal = f.base.reduce(function (s, b) { return s + b.n; }, 0);
+      html += card('② 风险底数', num(baseTotal) + ' 处',
+        '<div class="ad-seg"><button id="segType" class="active" onclick="switchBase(\'type\')">场所类型</button><button id="segStreet" onclick="switchBase(\'street\')">街道分布</button></div>' +
+        '<div id="baseWrap">' + baseGridHTML(f) + '</div>');
+      /* ③ 隐患闭环管控：KPI 四格 + 等级 donut */
+      var major = Math.round(f.d * 0.063), general = f.d - major;
+      html += card('③ 隐患闭环管控', '',
+        '<div class="ad-kpis">' +
+          kpi('出动人次', num(f.times), '') + kpi('巡查企业/场所', num(f.ent), '') +
+          kpi('发现隐患', num(f.d), 'red') + kpi('整改率', f.rate + '%', 'green') +
+        '</div>' +
+        '<div class="ad-chart">' + donutSVG(84, general, major) +
+          '<div class="ad-legend">' +
+            '<div class="lg-row"><i style="background:#f59e0b"></i>一般隐患<b>' + num(general) + ' 处</b></div>' +
+            '<div class="lg-row"><i style="background:#dc2626"></i>重大事故隐患<b>' + num(major) + ' 处</b></div>' +
+          '</div></div>');
+      /* ④ 关联专题 */
+      var zdHTML = f.zd.length ? '<div class="ad-rows">' + f.zd.map(topicRowHTML).join('') + '</div>'
+                                : '<div class="ad-empty">本领域暂无关联攻坚专题</div>';
+      html += card('④ 关联专题', f.zd.length ? f.zd.length + ' 项' : '', zdHTML);
+      document.getElementById('adBody').innerHTML = html;
+    }
+    function kpi(label, val, cls) {
+      return '<div class="ad-kpi ' + cls + '"><div class="k-label">' + esc(label) + '</div><div class="k-val">' + val + '</div></div>';
+    }
+    function toggleDuty() {
+      dutyOpen = !dutyOpen;
+      var fold = document.getElementById('dutyFold');
+      var tog = document.querySelector('.ad-fold-toggle');
+      if (fold) fold.classList.toggle('show', dutyOpen);
+      if (tog) tog.classList.toggle('open', dutyOpen);
+    }
+    function baseGridHTML(f) {
+      if (fieldBaseMode === 'type') {
+        return '<div class="ad-grid2">' + f.base.map(function (b, i) {
+          return '<div class="ad-base-card" onclick="openEntList(' + i + ')">' +
+            '<div class="bc-name">' + esc(b.t) + '</div>' +
+            '<div class="bc-num">' + num(b.n) + '<small>' + esc(b.u || '处') + '</small></div>' +
+            '<div class="bc-hint">查看企业列表 ›</div></div>';
+        }).join('') + '</div>';
+      }
+      var sb = D.fieldStreetBase(f);
+      return '<div class="ad-grid2">' + sb.items.map(function (x) {
+        var pct = sb.total ? (x.n / sb.total * 100).toFixed(1) : '0.0';
+        return '<div class="ad-base-card static">' +
+          '<div class="bc-name">' + esc(x.s) + '</div>' +
+          '<div class="bc-num">' + num(x.n) + '<small>处</small></div>' +
+          '<div class="bc-pct">占比 ' + pct + '%</div>' +
+          '<div class="bc-bar"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('') + '</div>';
+    }
+    function switchBase(mode) {
+      fieldBaseMode = mode;
+      var f = D.FIELDS[cur.id]; if (!f) return;
+      document.getElementById('segType').classList.toggle('active', mode === 'type');
+      document.getElementById('segStreet').classList.toggle('active', mode === 'street');
+      document.getElementById('baseWrap').innerHTML = baseGridHTML(f);
+    }
+    /* 企业列表示例（底部抽屉，演示占位——同 PC 看板 genEnterprises 口径） */
+    var ENT_POOL = ['深圳市南山城市建设投资发展有限公司', '深圳市海纳物业管理有限公司', '深圳市鹏城安居运营有限公司', '深圳市粤海商业运营管理有限公司', '深圳市蛇口招商置业有限公司', '深圳市沙河物业管理有限公司', '深圳市桃源社区服务有限公司', '深圳市西丽产业发展有限公司', '深圳市前海城市运营有限公司', '深圳市南头安居建设有限公司'];
+    var STREETS8 = ['南山街道', '南头街道', '沙河街道', '蛇口街道', '招商街道', '粤海街道', '西丽街道', '桃源街道'];
+    function openEntList(i) {
+      var f = D.FIELDS[cur.id]; if (!f || !f.base[i]) return;
+      var b = f.base[i];
+      var rows = '';
+      for (var k = 0; k < Math.min(b.n, 10); k++) {
+        var risks = [['重大', 'high'], ['较大', 'mid'], ['一般', 'low'], ['一般', 'low']][k % 4];
+        rows += '<div class="ent-row"><span class="ent-name">' + ENT_POOL[k % ENT_POOL.length] + '</span>' +
+          '<span class="ent-meta">' + STREETS8[k % 8] + ' · 隐患 ' + [28, 16, 9, 5, 12, 7, 4, 11, 6, 15][k % 10] + '</span>' +
+          '<span class="ent-risk ' + risks[1] + '">' + risks[0] + '</span></div>';
+      }
+      openSheet(f.name + ' · ' + b.t,
+        '<div class="sheet-stage-info">该场所类型共 <b style="color:#1550cf">' + num(b.n) + '</b> ' + esc(b.u || '处') + '，以下展示前 ' + Math.min(b.n, 10) + ' 家代表单位（演示数据）</div>' + rows);
+    }
+
+    /* ================= 类型三：专题详情（五板块） ================= */
+    var zdBaseMode = 'street';
+    function renderTopic() {
+      var t = D.TOPICS[cur.id - 1]; if (!t) return;
+      var d = D.buildZdData(t);
+      var st = D.topicStatus(t);
+      var prog = D.topicProg(t);
+      zdBaseMode = 'street';
+      renderHead('攻坚专题', t.name,
+        '<span class="ad-tag st ' + st[1] + '">' + st[0] + '</span>' +
+        '<span class="ad-tag">进度 ' + prog + '%</span>' +
+        '<span class="ad-tag">牵头：' + esc(t.dept) + '</span>' +
+        '<span class="ad-tag">' + esc(t.domain) + '</span>');
+      var html = '';
+      /* ① 对象底数 */
+      var segHTML = d.base.types
+        ? '<div class="ad-seg"><button id="zsegType" onclick="switchZdBase(\'type\')">场所类型</button><button id="zsegStreet" class="active" onclick="switchZdBase(\'street\')">区域</button></div>'
+        : '';
+      html += card('① 对象底数', num(d.base.total) + ' ' + esc(d.base.unit), segHTML + '<div id="zdBaseWrap">' + zdBaseHTML(d) + '</div>');
+      /* ② 执行阶段（竖向步骤条 + 佐证抽屉） */
+      html += card('② 执行阶段', d.stages.length + ' 个阶段', '<div class="ad-steps">' + d.stages.map(function (s, i) {
+        var ss = s.s === 'done' ? ['done', '已完成'] : s.s === 'doing' ? ['doing', '进行中'] : ['', '待开展'];
+        return '<div class="step-item ' + ss[0] + '" onclick="openMats(' + i + ')">' +
+          '<div class="step-axis"><span class="step-dot"></span></div>' +
+          '<div class="step-main"><div class="step-title-row"><span class="step-title">' + esc(s.title) + '</span><span class="ad-tag st ' + (s.s === 'done' ? 'st-done' : s.s === 'doing' ? 'st-doing' : 'st-todo') + '">' + ss[1] + '</span></div>' +
+          '<div class="step-date">' + esc(s.d) + '</div>' +
+          '<div class="step-sec">查看佐证材料<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></div></div></div>';
+      }).join('') + '</div>');
+      /* ③ 专题目标 */
+      html += card('③ 专题目标', '', '<div class="ad-goals">' + d.goals.map(function (g) {
+        var cls = g.st === '已达成' ? 'ok' : g.st === '未启动' ? 'wait' : 'run';
+        return '<div class="ad-goal"><span class="goal-tag ' + cls + '">' + esc(g.st) + '</span>' +
+          '<div class="goal-name">' + esc(g.name) + '</div>' +
+          '<div class="goal-target">' + esc(g.target) + '</div>' +
+          '<div class="goal-cur">当前 <b>' + esc(g.cur) + '</b></div></div>';
+      }).join('') + '</div>');
+      /* ④ 任务拆解 */
+      html += card('④ 任务拆解', '共 ' + d.tasks.length + ' 项', '<div class="ad-tasks">' + d.tasks.map(function (k, i) {
+        var stc = k.st === '已完成' ? 'st-done' : k.st === '待开展' ? 'st-todo' : k.st === '延期·滞后' ? 'st-lag' : 'st-doing';
+        var barColor = k.st === '延期·滞后' ? '#dc2626' : k.st === '已完成' ? '#16a34a' : k.st === '待开展' ? '#9aa3b2' : '#1550cf';
+        return '<div class="task-card" id="task_' + i + '">' +
+          '<div class="task-head" onclick="toggleTask(' + i + ')">' +
+            '<svg class="task-caret" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l4 4-4 4"/></svg>' +
+            '<span class="task-name">' + esc(k.name) + '</span>' +
+            '<span class="ad-tag st ' + stc + '">' + esc(k.st) + '</span></div>' +
+          '<div class="task-meta"><span class="task-lead">' + esc(k.lead) + '</span>' +
+            '<span class="task-bar-wrap"><span class="task-bar"><i style="width:' + Math.max(0, Math.min(100, k.prog)) + '%;background:' + barColor + '"></i></span><b>' + k.prog + '%</b></span></div>' +
+          '<div class="task-nums"><span>隐患 <b>' + num(k.hidden) + '</b> 处</span><span>整改率 <b>' + k.rate + '%</b></span></div>' +
+          '<div class="task-desc"><b style="color:#1550cf">落实单位：</b>' + esc(k.impl) + '<br><b style="color:#1550cf">任务内容：</b>' + esc(k.desc) + '</div>' +
+        '</div>';
+      }).join('') + '</div>');
+      /* ⑤ 数据统计（KPI 数字卡，不出图——决策 D11） */
+      html += card('⑤ 数据统计', '', '<div class="ad-kpis three">' +
+        kpi('出动人次', num(t.times), '') + kpi('应检企业/场所', num(t.should), '') + kpi('巡查企业/场所', num(t.ent), '') +
+        kpi('发现隐患', num(t.hidden), 'red') + kpi('平均隐患数', (t.hidden / Math.max(1, t.ent)).toFixed(2), 'orange') + kpi('整改率', t.rate + '%', 'green') +
+      '</div><div class="ad-sub" style="margin-top:8px">完整统计图表请在 PC 端数据看板查看</div>');
+      document.getElementById('adBody').innerHTML = html;
+    }
+    function zdBaseHTML(d) {
+      var b = d.base;
+      if (b.types && zdBaseMode === 'type') {
+        return '<div class="ad-grid2">' + b.types.map(function (x) {
+          return '<div class="ad-base-card static"><div class="bc-name">' + esc(x.name) + '</div>' +
+            '<div class="bc-num">' + num(x.n) + '<small>' + esc(b.unit) + '</small></div>' +
+            (x.sub ? '<div class="bc-sub">' + esc(x.sub) + '</div>' : '') + '</div>';
+        }).join('') + '</div>';
+      }
+      var raw = {};
+      D.ZD_STREETS.forEach(function (s, i) { raw[s] = b.dist[i] || 0; });
+      var items = D.ZD_STREET_ORDER.map(function (s) { return { s: s, n: raw[s] || 0 }; });
+      return '<div class="ad-grid2">' + items.map(function (x) {
+        var pct = b.total ? (x.n / b.total * 100).toFixed(1) : '0.0';
+        return '<div class="ad-base-card static"><div class="bc-name">' + esc(x.s) + '</div>' +
+          '<div class="bc-num">' + num(x.n) + '<small>' + esc(b.unit) + '</small></div>' +
+          '<div class="bc-pct">占比 ' + pct + '%</div>' +
+          '<div class="bc-bar"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('') + '</div>';
+    }
+    function switchZdBase(mode) {
+      zdBaseMode = mode;
+      var t = D.TOPICS[cur.id - 1]; if (!t) return;
+      document.getElementById('zsegType').classList.toggle('active', mode === 'type');
+      document.getElementById('zsegStreet').classList.toggle('active', mode === 'street');
+      document.getElementById('zdBaseWrap').innerHTML = zdBaseHTML(D.buildZdData(t));
+    }
+    function toggleTask(i) {
+      var el = document.getElementById('task_' + i);
+      if (el) el.classList.toggle('open');
+    }
+    /* 佐证材料抽屉 */
+    function fileExtIcon(name) {
+      var ext = (name.split('.').pop() || '').toLowerCase();
+      return { pdf: 'pdf', doc: 'docx', docx: 'docx', xls: 'xlsx', xlsx: 'xlsx', png: 'jpg', jpg: 'jpg', jpeg: 'jpg' }[ext] || 'docx';
+    }
+    function openMats(i) {
+      var t = D.TOPICS[cur.id - 1]; if (!t) return;
+      var d = D.buildZdData(t), s = d.stages[i]; if (!s) return;
+      var stTxt = s.s === 'done' ? '已完成' : s.s === 'doing' ? '进行中' : '待开展';
+      var mats = s.mats || [];
+      var files = mats.filter(function (m) { return m.type === 'file'; });
+      var photos = mats.filter(function (m) { return m.type === 'photo'; });
+      var records = mats.filter(function (m) { return m.type === 'record'; });
+      var html = '<div class="sheet-stage-info"><b style="color:#1550cf">' + esc(s.title) + '</b>（' + esc(s.d) + ' · ' + stTxt + '）<br>' + esc(s.desc) + '</div>';
+      html += files.length ? '<div class="mat-group-title">文件资料</div>' + files.map(function (m) {
+        var ic = fileExtIcon(m.name);
+        return '<div class="mat-file"><span class="fic ' + ic + '">' + ic.toUpperCase() + '</span><span class="fn">' + esc(m.name) + '</span><span class="view">查看 ›</span></div>';
+      }).join('') : '';
+      html += photos.length ? '<div class="mat-group-title">现场照片</div><div class="mat-photos">' + photos.map(function (m) {
+        return '<div class="photo"><span class="p-txt">' + esc(m.name) + '</span></div>';
+      }).join('') + '</div>' : '';
+      html += records.map(function (m) {
+        return '<div class="mat-group-title">' + esc(m.title) + '</div><div class="mat-record"><div class="mr-text">' + esc(m.text) + '</div></div>';
+      }).join('');
+      if (!mats.length) html += '<div class="zd-empty">该阶段暂未同步佐证材料（以业务系统报送结果为准）</div>';
+      openSheet('阶段佐证材料', html);
+    }
+    function openSheet(title, bodyHTML) {
+      document.getElementById('sheetTitle').textContent = title;
+      document.getElementById('sheetBody').innerHTML = bodyHTML;
+      document.getElementById('adMask').classList.add('show');
+      document.getElementById('adSheet').classList.add('show');
+    }
+    function closeSheet() {
+      document.getElementById('adMask').classList.remove('show');
+      document.getElementById('adSheet').classList.remove('show');
+    }
+
+    /* ================= donut（SVG stroke-dasharray 简版，监管码首页同手法无光晕） ================= */
+    function donutSVG(size, general, major) {
+      var total = general + major; if (!total) total = 1;
+      var cx = size / 2, r = size / 2 - 8, c = 2 * Math.PI * r;
+      var segs = [
+        { v: general, color: '#f59e0b' },
+        { v: major, color: '#dc2626' }
+      ];
+      var acc = 0, el = '';
+      segs.forEach(function (s) {
+        var frac = s.v / total;
+        el += '<circle cx="' + cx + '" cy="' + cx + '" r="' + r + '" fill="none" stroke="' + s.color + '" stroke-width="10" stroke-dasharray="' + (frac * c) + ' ' + c + '" stroke-dashoffset="' + (-acc * c) + '" transform="rotate(-90 ' + cx + ' ' + cx + ')"/>';
+        acc += frac;
+      });
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' + el +
+        '<text x="' + cx + '" y="' + (cx + 2) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#1f2937">' + num(general + major) + '</text>' +
+        '<text x="' + cx + '" y="' + (cx + 15) + '" text-anchor="middle" font-size="8.5" fill="#9aa3b2">隐患总数</text></svg>';
+    }
+
+    /* ================= 入口 ================= */
+    function render() {
+      if (cur.type === 'period') renderPeriod();
+      else if (cur.type === 'field') renderField();
+      else renderTopic();
+    }
+    render();
+  </script>
+  <script src="../../js/mobile-session.js?v=20261208"></script>
+</body>
+</html>
