@@ -205,7 +205,10 @@
     /* ---- P1 门户级筛选条（2026-12-10，需求文档 D7） ---- */
     /* 筛选条容器去卡片化（用户 2026-12-10「外面那个白色的卡片直接去掉」）：控件裸排在页面灰底上；
        去壳后控件颜色调整（用户「看不清」）——三个控件统一白底+描边加深 #dfe6f2，与灰底拉开对比 */
-    .portal-filter { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    /* 筛选条吸顶固定（用户 2026-12-10「搜索、筛选条件不需要随页面滚动」）：
+       DOM 移出滚动容器（seg-tabs 之后、portal-body 之前）——flex 固定层真固定，
+       无 sticky 过渡缝隙/残影；左右 padding 14px 与清单对齐 */
+    .portal-filter { display: flex; align-items: center; gap: 8px; padding: 8px 14px 10px; flex-shrink: 0; }
     .pf-item { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #3b4657; background: #fff; border: 1px solid #dfe6f2; border-radius: 8px; padding: 6px 10px; cursor: pointer; flex: none; max-width: 46%; }
     .pf-item:active { background: #f0f5ff; }
     .pf-item.selected { color: #1550cf; background: #eaf1ff; border-color: #c9d9f2; }
@@ -290,15 +293,16 @@
       <div class="seg-tab" data-panel="topic">攻坚专题（17）</div>
     </div>
 
+    <!-- 门户级筛选条（D7：部门+街道+搜索）——吸顶固定（用户 2026-12-10「不需要随页面滚动」）：
+         DOM 移出滚动容器真固定（sticky 与 Tab 过渡有残影缝隙，已弃）；随头部恒定可见 -->
+    <div class="portal-filter">
+      <input type="search" class="pf-search" id="pfSearch" placeholder="请输入" oninput="applySearch(this.value)">
+      <div class="pf-item" id="pfDept" onclick="openFilter('dept')"><span class="pf-label">全部部门</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></div>
+      <div class="pf-item" id="pfStreet" onclick="openFilter('street')"><span class="pf-label">全部街道</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></div>
+    </div>
+
     <!-- 内容区 -->
     <div class="portal-body">
-
-      <!-- P1 门户级筛选条（需求文档 D7：部门+街道，Tab 与清单之间；随清单滚动） -->
-      <div class="portal-filter">
-        <input type="search" class="pf-search" id="pfSearch" placeholder="请输入" oninput="applySearch(this.value)">
-        <div class="pf-item" id="pfDept" onclick="openFilter('dept')"><span class="pf-label">全部部门</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></div>
-        <div class="pf-item" id="pfStreet" onclick="openFilter('street')"><span class="pf-label">全部街道</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></div>
-      </div>
 
       <!-- Tab1 重要时期：6 大时期纵向时间轴（C1 口径修正 2026-12-09，需求文档 V1.1 决策 D5）
            时期/阶段/时间按《南山区2026年岁末年初暨2027年安全生产集中攻坚整治行动总体方案》§二；
