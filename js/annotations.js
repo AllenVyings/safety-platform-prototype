@@ -85,6 +85,11 @@
     var moduleId = getModuleId();
     if (!moduleId || !ANNOTATIONS_CONFIG) return;
 
+    /* 重渲染前清理旧徽章（rerender 场景防重复挂载，2026-12-10：门户筛选联动/详情页切类型多次触发） */
+    try {
+      document.querySelectorAll('.ann-marker').forEach(function (m) { m.remove(); });
+    } catch (e) {}
+
     var annotations = ANNOTATIONS_CONFIG[moduleId];
     if (!annotations || annotations.length === 0) return;
 

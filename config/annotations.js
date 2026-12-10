@@ -2064,4 +2064,96 @@ var ANNOTATIONS_CONFIG = {
     }
   ],
 
+  /* ===== 南山门户（攻坚行动移动门户，2026-12-10 标注层；PRD V1.6a） ===== */
+  'mobile/gov-portal': [
+    {
+      id: 'mp-001', selector: '.portal-hero', position: 'top-right',
+      title: '头部形象区', category: '交互说明', categoryColor: 'info',
+      description: '南山实景照片+蓝色渐变叠加（照片 308px/垂直偏移 -50px：塔尖完整、顶部留天空、楼群居中）；口号胶囊「一码统管 · 安全强安」右对齐位于水面带，避开外壳小程序胶囊按钮区。外壳 transparentNav 白字叠加。',
+      prdRef: 'AC-MP-05 南山门户-PRD V1.6a'
+    },
+    {
+      id: 'mp-002', selector: '.seg-tabs', position: 'top-right',
+      title: '三段维度 Tab', category: '交互说明', categoryColor: 'info',
+      description: '重要时期（6 大时期）/ 重点领域（12）/ 攻坚专题（17），与行动"61217"格局同构。凸起式白块选中态（底部外圆弧）；切换时清单区滚动重置回顶。',
+      prdRef: 'AC-MP-02 / AC-MP-09'
+    },
+    {
+      id: 'mp-003', selector: '.portal-filter', position: 'top-right',
+      title: '筛选条：搜索 + 部门/街道', category: '交互说明', categoryColor: 'info',
+      description: '搜索框支持领域/专题名称模糊查询（即时过滤、清空恢复、不继承详情页）；部门/街道底部抽屉单选（含全部），选中后清单统计联动刷新——缩放系数与 PC 看板一致（双选 ×0.16 / 仅部门 ×0.42 / 仅街道 ×0.30）；筛选条件随种子带入领域/专题详情页（头部筛选标签 + KPI 缩放）。',
+      prdRef: '南山门户-PRD V1.6a §3.1 筛选条行'
+    },
+    {
+      id: 'mp-004', selector: '#panel-period', position: 'top-right',
+      title: '六大时期时间轴（三态）', category: '业务规则', categoryColor: 'warning',
+      description: '按行动总体方案 §二 划分 6 大时期（原 6 节点实为岁末年初期内节点，已收进时期①详情）。三态统一蓝色系：已完成=蓝点白勾+浅蓝轴线段；进行中=环套实心圆+双层晕+浅蓝渐变卡；未开始=灰空心点+内容灰化。状态标签固定 48px 等宽（已完成/进行中/未开始）；时间具体年月日显示卡片右下角。演示口径拨第 2 期三态同屏，真实运行由数据驱动。',
+      prdRef: 'AC-MP-10 / PRD §4.1 口径勘误'
+    },
+    {
+      id: 'mp-005', selector: '#panel-domain', position: 'top-right',
+      title: '重点领域清单', category: '交互说明', categoryColor: 'info',
+      description: '12 个领域条目（区级真实清单，名称全文不缩写）；行 = 图标+领域名+统计副行「发现隐患 N 处 · 整改率 N%」，随部门/街道筛选联动缩放。点击行进入领域详情页。',
+      prdRef: 'PRD §3.1 清单列表行 / §4.2'
+    },
+    {
+      id: 'mp-006', selector: '#panel-topic', position: 'top-right',
+      title: '攻坚专题清单', category: '交互说明', categoryColor: 'info',
+      description: '17 个专题按方案序号 1-17 排列；行 = 图标+专题名+状态标签四态（已完成绿/进行中蓝/待开展灰/延期·滞后红，沿用 PC 口径）+细进度条+%+副行（发现隐患 N 处 · 牵头单位）。点击行进入专题详情页。',
+      prdRef: 'PRD §3.1 清单列表行 / §4.3'
+    },
+    {
+      id: 'mp-007', selector: '.portal-fab', position: 'top-right',
+      title: '唯一浮钮「监管码」', category: '交互说明', categoryColor: 'info',
+      description: '门户⇄监管码互跳特殊按钮（右下 right 16 / bottom 64，58px 蓝渐变）。原「码上排查」浮钮已换装删除，门户不再有码上排查直达入口。点击经外壳跳转监管码首页（gov 模式渲染）。',
+      prdRef: 'AC-MP-06 / PRD V1.5 浮钮合并'
+    },
+    {
+      id: 'mp-008', selector: '.portal-body', position: 'top-right',
+      title: '滚动模型', category: '交互说明', categoryColor: 'info',
+      description: '头部固定（照片+Tab 恒定可见），仅清单区滚动（唯一滚动容器，隐藏滚动条）。底部留白 24px——不为浮钮特地避让（P15 已回退，浮钮悬浮内容上属标准 FAB 行为，末行被压属自然交互）。',
+      prdRef: 'AC-MP-03 / BR-MP-06'
+    }
+  ],
+
+  /* ===== 攻坚行动下钻详情页（三类型共用页，2026-12-10 标注层） ===== */
+  'mobile/action-detail': [
+    {
+      id: 'ad-001', selector: '.ad-head', position: 'top-right',
+      title: '头部与固定栏机制', category: '交互说明', categoryColor: 'info',
+      description: '门户同款南山实景照片+渐变叠加。外壳内：类型名称（重要时期/重点领域/攻坚专题）显示在固定导航栏标题位（动态接口 17px/600 随类型切换，导航离开自动复原），页面标题 22px/700；返回由外壳导航键承担。独立打开：自绘返回键+类型字兜底显示。',
+      prdRef: 'AC-MP-08 / PRD V1.6a §3.4'
+    },
+    {
+      id: 'ad-002', selector: '#adBody', position: 'top-right',
+      title: '三类型单文件架构', category: '业务规则', categoryColor: 'warning',
+      description: '单文件三类型（localStorage 种子传参读取即消费）：时期五块 / 领域四板块 / 专题五板块（见各类型标注）。长文板块（标准规范/智能监管/风险总结/组织架构）与完整统计图表不上移动端，留 PC 看板。跨类跳转（时期→专题、领域→专题）为页内重渲染。',
+      prdRef: 'BR-MP-08 / AC-MP-11'
+    },
+    {
+      id: 'ad-003', selector: '.ad-fold-toggle', position: 'top-right',
+      title: '①工作责任（领域型）', category: '交互说明', categoryColor: 'info',
+      description: '牵头单位一行直显；部门分工明细（6-7 行）默认折叠、点击展开。所属「领域详情页」四板块之一。',
+      prdRef: 'PRD §3.4 领域板块'
+    },
+    {
+      id: 'ad-004', selector: '.ad-steps', position: 'top-right',
+      title: '②执行阶段（专题型）', category: '业务规则', categoryColor: 'warning',
+      description: 'PC 横轴 → 移动端竖向步骤条（阶段名+时间+状态点 done 绿/doing 蓝）。点击阶段弹底部抽屉查看佐证材料（文件/照片/会议记录三类，占位样式）——「真查真改」的领导验查入口。所属「专题详情页」。',
+      prdRef: 'PRD §3.4 专题板块 / 佐证材料保留定案'
+    },
+    {
+      id: 'ad-005', selector: '.ad-kpis.three', position: 'top-right',
+      title: '⑤数据统计（专题型）', category: '业务规则', categoryColor: 'warning',
+      description: 'KPI 数字卡六格（出动人次/应检/巡查企业场所/发现隐患/平均隐患数/整改率），带筛选时按系数缩放。不出图——8 张统计图表（出动/隐患等级/高频隐患/整改期限/整改情况/企业分析等）留 PC 看板。所属「专题详情页」末块。',
+      prdRef: 'D11 定案 / AC-MP-11'
+    },
+    {
+      id: 'ad-006', selector: '.ad-chart', position: 'top-right',
+      title: '③隐患闭环管控（领域型）', category: '交互说明', categoryColor: 'info',
+      description: '继承门户筛选（头部筛选态标签）+ KPI 四格（出动人次/巡查企业场所/发现隐患/整改率）+ 隐患等级构成 donut 一张（一般橙/重大红，SVG stroke-dasharray 同监管码手法）。街道分布图、隐患类型图留 PC。所属「领域详情页」。',
+      prdRef: 'D10 定案 / PRD §3.4 领域板块'
+    }
+  ]
+
 };
