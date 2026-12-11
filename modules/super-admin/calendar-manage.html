@@ -7,33 +7,462 @@
   <link rel="stylesheet" href="../../css/variables.css">
   <link rel="stylesheet" href="../../css/framework.css">
   <style>
-    .placeholder-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-page); }
-    .placeholder-card { text-align: center; background: var(--bg-primary); border-radius: var(--radius-xl); padding: 48px 60px; box-shadow: var(--shadow-md); }
-    .placeholder-icon { font-size: 64px; margin-bottom: var(--spacing-md); }
-    .placeholder-title { font-size: var(--font-size-xxl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--spacing-sm); }
-    .placeholder-desc { font-size: var(--font-size-md); color: var(--text-tertiary); }
-    .placeholder-badge { display: inline-block; margin-top: var(--spacing-md); padding: var(--spacing-xs) var(--spacing-md); background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning-light); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: 500; }
+    /* 页面特有样式（framework.css 已提供：modal/tag/btn 等，勿重写） */
+    .page-container { padding: 20px; }
+    .main-layout { display: flex; flex-direction: column; gap: 16px; height: calc(100vh - 40px); min-height: 0; }
+
+    /* 顶部工具行 */
+    .cal-toolbar { display: flex; align-items: center; gap: 12px; background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: 12px 20px; flex-shrink: 0; }
+    .year-picker { display: flex; align-items: center; gap: 10px; }
+    .year-btn { border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-secondary); width: 32px; height: 32px; border-radius: var(--radius-md); cursor: pointer; font-size: 14px; line-height: 1; }
+    .year-btn:hover { color: var(--primary); border-color: var(--primary); }
+    .year-label { font-size: var(--font-size-lg); font-weight: 600; min-width: 110px; text-align: center; }
+    .cal-actions { margin-left: auto; display: flex; gap: 8px; }
+    .scheme-tag { margin-left: 8px; }
+
+    /* 统计卡（4 个） */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; flex-shrink: 0; }
+    .stat-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; position: relative; overflow: hidden; }
+    .stat-label { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-bottom: 4px; }
+    .stat-value { font-size: 24px; font-weight: 700; }
+    .stat-indicator { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+
+    /* 年历视图（12 月网格 4 列 × 3 行） */
+    .year-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-content: start; padding-bottom: 8px; }
+    .month-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: 10px 12px; }
+    .month-name { font-size: var(--font-size-sm); font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .month-name .mn-count { font-size: 10px; color: var(--text-tertiary); font-weight: 400; }
+    .cal-table { width: 100%; border-collapse: collapse; }
+    .cal-table th { font-size: 10px; color: var(--text-tertiary); font-weight: 400; padding: 2px 0; text-align: center; }
+    .cal-table td { text-align: center; padding: 1px; }
+    .day-cell { position: relative; width: 100%; aspect-ratio: 1 / 1; max-width: 34px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 11px; border-radius: 5px; cursor: pointer; color: var(--text-primary); box-sizing: border-box; }
+    .day-cell:hover { box-shadow: 0 0 0 2px var(--primary) inset; }
+    .day-cell.empty { cursor: default; visibility: hidden; }
+    .day-cell.WEEKEND { background: var(--bg-secondary); color: var(--text-tertiary); }
+    .day-cell.HOLIDAY { background: var(--danger); color: #fff; font-weight: 600; }
+    .day-cell.ADJUSTED_WORKDAY { background: var(--primary); color: #fff; font-weight: 600; }
+    .day-cell.locked { cursor: not-allowed; opacity: .55; }
+    .day-cell.locked:hover { box-shadow: none; }
+    .day-cell.locked::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-tertiary); }
+    .day-cell.today { box-shadow: 0 0 0 2px var(--warning) inset; }
+    .legend-bar { display: flex; align-items: center; gap: 16px; font-size: var(--font-size-xs); color: var(--text-tertiary); flex-shrink: 0; background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: 8px 20px; }
+    .lg-item { display: flex; align-items: center; gap: 6px; }
+    .lg-swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+    .lg-swatch.w { background: var(--bg-secondary); }
+    .lg-swatch.h { background: var(--danger); }
+    .lg-swatch.a { background: var(--primary); }
+    .lg-swatch.lock { background: var(--bg-secondary); position: relative; }
+    .lg-swatch.lock::after { content: ''; position: absolute; right: 1px; bottom: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--text-tertiary); }
+
+    /* 日期编辑弹窗（420px） */
+    .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .radio-grid label { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); cursor: pointer; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .radio-grid label.sel { border-color: var(--primary); background: var(--primary-light); }
+    .date-preview { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-section); border-radius: var(--radius-md); font-size: var(--font-size-sm); }
   </style>
 </head>
 <body>
-  <div class="module-page placeholder-page" data-module="super-admin/calendar-manage">
-    <div class="placeholder-card">
-      <div class="placeholder-icon">📅</div>
-      <div class="placeholder-title">日历管理</div>
-      <div class="placeholder-desc">年度节假日与工作日方案管理</div>
-      <div class="placeholder-badge">待开发</div>
+  <div class="module-page page-container" data-module="super-admin/calendar-manage">
+    <div class="main-layout">
+      <!-- 年份选择器 + 操作 -->
+      <div class="cal-toolbar">
+        <div class="year-picker">
+          <button class="year-btn" onclick="switchYear(-1)" title="上一年">◀</button>
+          <span class="year-label" id="yearLabel">2026 年度</span>
+          <button class="year-btn" onclick="switchYear(1)" title="下一年">▶</button>
+        </div>
+        <span id="schemeStatus"></span>
+        <div class="cal-actions">
+          <button class="btn btn-default" id="copyBtn" onclick="copyPrevYear()">复制上年方案</button>
+          <button class="btn btn-default" onclick="exportScheme()">导出</button>
+          <button class="btn btn-primary" id="publishBtn" onclick="publishScheme()">发布</button>
+        </div>
+      </div>
+
+      <!-- 统计卡 -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div><div class="stat-label">全年工作日数</div><div class="stat-value" id="statWorkdays">0</div></div>
+          <div class="stat-indicator" style="background:var(--primary)"></div>
+        </div>
+        <div class="stat-card">
+          <div><div class="stat-label">全年节假日数</div><div class="stat-value" id="statHolidays">0</div></div>
+          <div class="stat-indicator" style="background:var(--danger)"></div>
+        </div>
+        <div class="stat-card">
+          <div><div class="stat-label">调休工作日数</div><div class="stat-value" id="statAdjusted">0</div></div>
+          <div class="stat-indicator" style="background:var(--warning)"></div>
+        </div>
+        <div class="stat-card">
+          <div><div class="stat-label">方案状态</div><div class="stat-value" id="statStatus" style="font-size:18px">—</div></div>
+          <div class="stat-indicator" style="background:var(--success)"></div>
+        </div>
+      </div>
+
+      <!-- 年历视图（12 月） -->
+      <div class="year-grid" id="yearGrid"></div>
+
+      <!-- 图例 -->
+      <div class="legend-bar">
+        <span>图例：</span>
+        <span class="lg-item"><span class="lg-swatch" style="border:1px solid var(--border)"></span>工作日</span>
+        <span class="lg-item"><span class="lg-swatch w"></span>周末</span>
+        <span class="lg-item"><span class="lg-swatch h"></span>节假日</span>
+        <span class="lg-item"><span class="lg-swatch a"></span>调休工作日</span>
+        <span class="lg-item"><span class="lg-swatch lock"></span>已过去日期（不可修改）</span>
+        <span style="margin-left:auto">供任务管理、扫码「跳过节假日」等模块读取（按年度引用，不随方案调整失效）</span>
+      </div>
     </div>
   </div>
-  <script>
-    (function() {
-      'use strict';
-      const CONFIG = { moduleId: 'sa-calendar-manage', moduleName: '日历管理' };
-      let state = { initialized: false };
-      function init() { if (state.initialized) return; console.log(`[${CONFIG.moduleId}] 模块初始化`); state.initialized = true; }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
-      window.destroyModule = function() { console.log(`[${CONFIG.moduleId}] 模块销毁`); state.initialized = false; };
-    })();
-  </script>
+
+  <!-- 日期类型编辑弹窗（420px） -->
+  <div class="modal-overlay" id="dateModal">
+    <div class="modal-dialog" style="width:420px">
+      <div class="modal-header"><span class="modal-title">编辑日期类型</span><span class="modal-close" onclick="closeModal('dateModal')">&times;</span></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">日期</label>
+          <div class="date-preview"><span id="dpDate" style="font-weight:600"></span><span id="dpWeek" style="color:var(--text-tertiary);font-size:var(--font-size-xs)"></span><span id="dpCur" style="margin-left:auto"></span></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 日期类型</label>
+          <div class="radio-grid" id="typeGrid">
+            <label data-v="WORKDAY"><input type="radio" name="dtType" value="WORKDAY"> 工作日</label>
+            <label data-v="WEEKEND"><input type="radio" name="dtType" value="WEEKEND"> 周末</label>
+            <label data-v="HOLIDAY"><input type="radio" name="dtType" value="HOLIDAY"> 节假日</label>
+            <label data-v="ADJUSTED_WORKDAY"><input type="radio" name="dtType" value="ADJUSTED_WORKDAY"> 调休工作日</label>
+          </div>
+        </div>
+        <div class="form-group" id="fgName">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 节假日名称</label>
+          <input class="form-input" id="dfName" maxlength="50" placeholder="如「春节」「元旦」（类型=节假日时必填）">
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注</label>
+          <textarea class="form-input" id="dfRemark" maxlength="200" rows="3" placeholder="最长 200 字符"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('dateModal')">取消</button>
+        <button class="btn btn-primary" onclick="saveDate()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认弹窗 -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-dialog" style="width:420px">
+      <div class="modal-header"><span class="modal-title" id="confirmTitle">确认</span><span class="modal-close" onclick="closeModal('confirmModal')">&times;</span></div>
+      <div class="modal-body"><div style="font-size:var(--font-size-sm);color:var(--text-secondary);line-height:1.7" id="confirmText"></div></div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('confirmModal')">取消</button>
+        <button class="btn btn-primary" id="confirmOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+/* ================= 日历管理（PRD：01-超管端/日历管理-PRD.md） =================
+   年历视图（12 月网格）+ 年份切换 + 日期类型标注 + 复制上年（星期对齐/覆盖确认/闰年跳过）+ 发布只读
+   BR-CAL-01 年度方案唯一 / 02 新年度自动 DRAFT（周末默认）/ 03 已发布不可修改
+   04 复制自动对齐星期 / 05 已过去日期不可修改 / 06 发布前校验全部标注 */
+
+/* 演示基准日：今天 = 2026-12-10（与全平台演示口径一致） */
+var TODAY = '2026-12-10';
+var WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+var TYPE_LABEL = { WORKDAY: '工作日', WEEKEND: '周末', HOLIDAY: '节假日', ADJUSTED_WORKDAY: '调休工作日' };
+
+/* ---------- 演示数据：节假日清单（演示口径排布，正式以国务院办公厅文件为准） ---------- */
+var HOLIDAY_SETS = {
+  2025: [
+    { m: 1, d: 1, name: '元旦' },
+    { m: 1, s: 28, e: 2, e2: 3, name: '春节' },            /* 1/28 ~ 2/3 */
+    { m: 4, s: 4, e: 4, e2: 6, name: '清明节' },            /* 4/4 ~ 4/6 */
+    { m: 5, s: 1, e: 5, e2: 5, name: '劳动节' },            /* 5/1 ~ 5/5 */
+    { m: 5, d: 31, name: '端午节' }, { m: 6, d: 1, name: '端午节' }, { m: 6, d: 2, name: '端午节' },
+    { m: 10, s: 1, e: 10, e2: 8, name: '国庆节·中秋节' },   /* 10/1 ~ 10/8 */
+    { m: 1, d: 26, adj: true }, { m: 2, d: 8, adj: true },
+    { m: 4, d: 27, adj: true },
+    { m: 9, d: 28, adj: true }, { m: 10, d: 11, adj: true }
+  ],
+  2026: [
+    { m: 1, s: 1, e: 1, e2: 3, name: '元旦' },              /* 1/1 ~ 1/3 */
+    { m: 2, s: 15, e: 2, e2: 21, name: '春节' },            /* 2/15 ~ 2/21 */
+    { m: 4, s: 4, e: 4, e2: 6, name: '清明节' },
+    { m: 5, s: 1, e: 5, e2: 5, name: '劳动节' },
+    { m: 6, s: 19, e: 6, e2: 21, name: '端午节' },
+    { m: 9, s: 25, e: 9, e2: 27, name: '中秋节' },
+    { m: 10, s: 1, e: 10, e2: 7, name: '国庆节' },
+    { m: 2, d: 14, adj: true }, { m: 2, d: 28, adj: true },
+    { m: 4, d: 26, adj: true },
+    { m: 10, d: 10, adj: true }
+  ]
+};
+
+/* 年度方案存储：dates 仅存非默认条目（默认按星期：周六日=WEEKEND 其余 WORKDAY） */
+var calSchemes = {};
+function ensureScheme(year) {
+  if (!calSchemes[year]) {
+    var dates = {};
+    (HOLIDAY_SETS[year] || []).forEach(function(item) {
+      if (item.adj) {
+        dates[key(year, item.m, item.d)] = { type: 'ADJUSTED_WORKDAY', name: '', remark: '', customized: true };
+      } else if (item.d != null) {
+        dates[key(year, item.m, item.d)] = { type: 'HOLIDAY', name: item.name, remark: '', customized: true };
+      } else {
+        for (var day = item.s; day <= item.e2; day++) {
+          dates[key(year, item.m, day)] = { type: 'HOLIDAY', name: item.name, remark: '', customized: true };
+        }
+      }
+    });
+    calSchemes[year] = {
+      status: HOLIDAY_SETS[year] ? 'PUBLISHED' : 'DRAFT',
+      publishedAt: HOLIDAY_SETS[year] ? year + '-01-05 10:00' : '',
+      dates: dates
+    };
+  }
+  return calSchemes[year];
+}
+function key(y, m, d) { return y + '-' + pad(m) + '-' + pad(d); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+var currentYear = 2026;
+var editingKey = null;
+var confirmAction = null;
+
+/* ---------- 工具 ---------- */
+function $(id) { return document.getElementById(id); }
+function showModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+function showToast(msg) {
+  var el = $('_toast');
+  if (!el) { el = document.createElement('div'); el.id = '_toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;z-index:10001;opacity:1;transition:opacity .2s;pointer-events:none';
+  clearTimeout(el._t);
+  el._t = setTimeout(function() { el.style.opacity = '0'; }, 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function askConfirm(title, text, warn, onOk) {
+  $('confirmTitle').textContent = title;
+  var t = $('confirmText');
+  t.textContent = text;
+  t.style.color = warn ? 'var(--warning)' : 'var(--text-secondary)';
+  confirmAction = onOk;
+  showModal('confirmModal');
+}
+$('confirmOk').onclick = function() { closeModal('confirmModal'); if (confirmAction) confirmAction(); confirmAction = null; };
+function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+function weekOf(y, m, d) { return new Date(y, m - 1, d).getDay(); }   /* 0=周日 */
+function isPast(y, m, d) { return key(y, m, d) < TODAY; }
+/* 有效日期类型（默认按星期推导） */
+function typeOf(scheme, y, m, d) {
+  var k = key(y, m, d);
+  if (scheme.dates[k]) return scheme.dates[k].type;
+  var w = weekOf(y, m, d);
+  return (w === 0 || w === 6) ? 'WEEKEND' : 'WORKDAY';
+}
+function entryOf(scheme, y, m, d) { return scheme.dates[key(y, m, d)] || null; }
+
+/* ---------- 年份切换 ---------- */
+function switchYear(delta) {
+  currentYear += delta;
+  ensureScheme(currentYear);
+  renderAll();
+}
+
+/* ---------- 统计 ---------- */
+function calcStats(scheme, y) {
+  var workdays = 0, holidays = 0, adjusted = 0;
+  for (var m = 1; m <= 12; m++) {
+    for (var d = 1; d <= daysInMonth(y, m); d++) {
+      var t = typeOf(scheme, y, m, d);
+      if (t === 'WORKDAY') workdays++;
+      else if (t === 'HOLIDAY') holidays++;
+      else if (t === 'ADJUSTED_WORKDAY') adjusted++;
+    }
+  }
+  return { workdays: workdays, holidays: holidays, adjusted: adjusted };
+}
+
+/* ---------- 渲染 ---------- */
+function renderAll() {
+  var scheme = ensureScheme(currentYear);
+  $('yearLabel').textContent = currentYear + ' 年度';
+
+  /* 方案状态与按钮态 */
+  var published = scheme.status === 'PUBLISHED';
+  $('schemeStatus').innerHTML = published
+    ? '<span class="tag tag-green scheme-tag">已发布</span><span style="font-size:var(--font-size-xs);color:var(--text-tertiary)">发布于 ' + scheme.publishedAt + ' · 只读</span>'
+    : '<span class="tag tag-orange scheme-tag">草稿</span><span style="font-size:var(--font-size-xs);color:var(--text-tertiary)">可编辑 · 发布前校验全部日期已标注</span>';
+  $('publishBtn').disabled = published;
+  $('publishBtn').style.display = published ? 'none' : '';
+  $('copyBtn').disabled = published;
+
+  var st = calcStats(scheme, currentYear);
+  $('statWorkdays').textContent = st.workdays;
+  $('statHolidays').textContent = st.holidays;
+  $('statAdjusted').textContent = st.adjusted;
+  $('statStatus').textContent = published ? '已发布（只读）' : '草稿（可编辑）';
+
+  /* 年历 */
+  var html = '';
+  for (var m = 1; m <= 12; m++) {
+    var mHoliday = 0, mAdj = 0;
+    for (var d = 1; d <= daysInMonth(currentYear, m); d++) {
+      var t = typeOf(scheme, currentYear, m, d);
+      if (t === 'HOLIDAY') mHoliday++;
+      if (t === 'ADJUSTED_WORKDAY') mAdj++;
+    }
+    var badge = (mHoliday || mAdj) ? '<span class="mn-count">' + (mHoliday ? '休 ' + mHoliday : '') + (mAdj ? ' 班 ' + mAdj : '') + '</span>' : '';
+    html += '<div class="month-card"><div class="month-name">' + m + '月' + badge + '</div>';
+    html += '<table class="cal-table"><thead><tr>';
+    WEEK_NAMES.forEach(function(w) { html += '<th>' + w + '</th>'; });
+    html += '</tr></thead><tbody>';
+    var firstWeek = weekOf(currentYear, m, 1);
+    var cell = 0, row = '';
+    for (var i = 0; i < firstWeek; i++) { row += '<td><div class="day-cell empty">·</div></td>'; cell++; }
+    for (var d2 = 1; d2 <= daysInMonth(currentYear, m); d2++) {
+      var t2 = typeOf(scheme, currentYear, m, d2);
+      var ent = entryOf(scheme, currentYear, m, d2);
+      var past = isPast(currentYear, m, d2);
+      var cls = 'day-cell ' + t2 + (past ? ' locked' : '') + (key(currentYear, m, d2) === TODAY ? ' today' : '');
+      var title = currentYear + '-' + pad(m) + '-' + pad(d2) + ' ' + TYPE_LABEL[t2] + (ent && ent.name ? ' · ' + ent.name : '') + (past ? '（已过去，不可修改）' : '');
+      row += '<td><div class="' + cls + '" title="' + esc(title) + '" onclick="clickDate(' + m + ',' + d2 + ')">' + d2 + '</div></td>';
+      cell++;
+      if (cell % 7 === 0) { html += '<tr>' + row + '</tr>'; row = ''; }
+    }
+    if (row) html += '<tr>' + row + '</tr>';
+    html += '</tbody></table></div>';
+  }
+  $('yearGrid').innerHTML = html;
+}
+
+/* ---------- 日期点击 ---------- */
+function clickDate(m, d) {
+  var scheme = ensureScheme(currentYear);
+  if (scheme.status === 'PUBLISHED') { showToast('该年度方案已发布，不可修改'); return; }   /* BR-CAL-03 */
+  if (isPast(currentYear, m, d)) { showToast('已过去的日期不可修改'); return; }              /* BR-CAL-05 */
+  openDateModal(m, d);
+}
+function openDateModal(m, d) {
+  editingKey = key(currentYear, m, d);
+  var scheme = ensureScheme(currentYear);
+  var ent = entryOf(scheme, currentYear, m, d);
+  var t = ent ? ent.type : typeOf(scheme, currentYear, m, d);
+  $('dpDate').textContent = currentYear + ' 年 ' + m + ' 月 ' + d + ' 日';
+  $('dpWeek').textContent = '星期' + WEEK_NAMES[weekOf(currentYear, m, d)];
+  $('dpCur').textContent = '当前：' + TYPE_LABEL[t];
+  selectType(t);
+  $('dfName').value = ent ? ent.name : '';
+  $('dfRemark').value = ent ? ent.remark : '';
+  showModal('dateModal');
+}
+function selectType(t) {
+  document.querySelectorAll('#typeGrid label').forEach(function(l) {
+    var on = l.dataset.v === t;
+    l.classList.toggle('sel', on);
+    l.querySelector('input').checked = on;
+  });
+  $('fgName').style.display = t === 'HOLIDAY' ? '' : 'none';
+}
+document.querySelectorAll('#typeGrid label').forEach(function(l) {
+  l.addEventListener('click', function() { selectType(l.dataset.v); });
+});
+function saveDate() {
+  var t = getSelectedType();
+  var scheme = ensureScheme(currentYear);
+  var name = $('dfName').value.trim();
+  var remark = $('dfRemark').value.trim();
+  if (t === 'HOLIDAY' && !name) { showToast('节假日名称必填（如「春节」「元旦」）'); return; }
+  if (!scheme.dates[editingKey]) scheme.dates[editingKey] = { type: t, name: '', remark: '', customized: true };
+  scheme.dates[editingKey].type = t;
+  scheme.dates[editingKey].name = t === 'HOLIDAY' ? name : '';
+  scheme.dates[editingKey].remark = remark;
+  scheme.dates[editingKey].customized = true;
+  closeModal('dateModal');
+  showToast(editingKey + ' 已标注为「' + TYPE_LABEL[t] + '」' + (t === 'HOLIDAY' ? '（' + name + '）' : ''));
+  renderAll();
+}
+function getSelectedType() {
+  var t = 'WORKDAY';
+  document.querySelectorAll('input[name="dtType"]').forEach(function(r) { if (r.checked) t = r.value; });
+  return t;
+}
+
+/* ---------- 复制上年方案（星期对齐：按月日映射，星期由当年自然星期决定） ---------- */
+function copyPrevYear() {
+  var scheme = ensureScheme(currentYear);
+  if (scheme.status === 'PUBLISHED') { showToast('该年度方案已发布，不可修改'); return; }   /* BR-CAL-03 */
+  var srcYear = currentYear - 1;
+  var src = calSchemes[srcYear];
+  if (!src || Object.keys(src.dates).length === 0) {
+    showToast(srcYear + ' 年度暂无方案数据，无法复制'); return;
+  }
+  var customCount = Object.keys(scheme.dates).filter(function(k) { return scheme.dates[k].customized; }).length;
+  function doCopy() {
+    var copied = 0;
+    Object.keys(src.dates).forEach(function(srcKey) {
+      var md = srcKey.slice(5);   /* MM-DD */
+      var mm = parseInt(md.slice(0, 2), 10), dd = parseInt(md.slice(3, 5), 10);
+      /* 闰年 2/29 特殊处理：非闰年跳过 */
+      if (mm === 2 && dd === 29 && daysInMonth(currentYear, 2) !== 29) return;
+      var nk = key(currentYear, mm, dd);
+      var s = src.dates[srcKey];
+      scheme.dates[nk] = { type: s.type, name: s.name, remark: s.remark, customized: true };
+      copied++;
+    });
+    showToast('已从 ' + srcYear + ' 年度复制 ' + copied + ' 条标注（星期自动对齐）');
+    renderAll();
+  }
+  if (customCount > 0) {
+    askConfirm('复制上年方案', '当前年度已有 ' + customCount + ' 条自定义数据，复制将覆盖，是否继续？', true, doCopy);
+  } else {
+    doCopy();
+  }
+}
+
+/* ---------- 发布（BR-CAL-06 发布前校验全部标注） ---------- */
+function publishScheme() {
+  var scheme = ensureScheme(currentYear);
+  if (scheme.status === 'PUBLISHED') { showToast('该年度方案已发布，不可重复发布'); return; }
+  /* 校验所有日期均已标注类型（默认推导即已标注，演示口径校验计数恒过） */
+  var total = 0, unmarked = 0;
+  for (var m = 1; m <= 12; m++) {
+    for (var d = 1; d <= daysInMonth(currentYear, m); d++) {
+      total++;
+      var t = typeOf(scheme, currentYear, m, d);
+      if (t !== 'WORKDAY' && t !== 'WEEKEND' && t !== 'HOLIDAY' && t !== 'ADJUSTED_WORKDAY') unmarked++;
+    }
+  }
+  if (unmarked > 0) { showToast('发布校验未通过：' + unmarked + ' 个日期未标注类型'); return; }
+  askConfirm('发布方案', '确定发布 ' + currentYear + ' 年度日历方案吗？发布后方案变为只读，立即对任务调度、扫码「跳过节假日」等业务生效。', false, function() {
+    scheme.status = 'PUBLISHED';
+    scheme.publishedAt = TODAY + ' ' + new Date().toTimeString().slice(0, 5);
+    showToast(currentYear + ' 年度方案已发布（工作日 ' + calcStats(scheme, currentYear).workdays + ' 天）');
+    renderAll();
+  });
+}
+
+/* ---------- 导出 ---------- */
+function exportScheme() {
+  showToast(currentYear + ' 年度方案导出任务已提交（12 个月 sheet + 日期类型 + 节假日标注）');
+}
+
+/* ---------- 弹窗通用：遮罩点击 / ESC 关闭 ---------- */
+document.querySelectorAll('.modal-overlay').forEach(function(o) {
+  o.addEventListener('click', function(e) { if (e.target === o) o.classList.remove('show'); });
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(function(o) { o.classList.remove('show'); });
+});
+
+/* ---------- 初始化 ---------- */
+renderAll();
+</script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
 </html>

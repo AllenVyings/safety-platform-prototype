@@ -7,33 +7,575 @@
   <link rel="stylesheet" href="../../css/variables.css">
   <link rel="stylesheet" href="../../css/framework.css">
   <style>
-    .placeholder-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-page); }
-    .placeholder-card { text-align: center; background: var(--bg-primary); border-radius: var(--radius-xl); padding: 48px 60px; box-shadow: var(--shadow-md); }
-    .placeholder-icon { font-size: 64px; margin-bottom: var(--spacing-md); }
-    .placeholder-title { font-size: var(--font-size-xxl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--spacing-sm); }
-    .placeholder-desc { font-size: var(--font-size-md); color: var(--text-tertiary); }
-    .placeholder-badge { display: inline-block; margin-top: var(--spacing-md); padding: var(--spacing-xs) var(--spacing-md); background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning-light); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: 500; }
+    /* 页面特有样式（framework.css 已提供：modal/tag/table-card/btn 等，勿重写） */
+    .page-container { padding: 20px; }
+    .main-layout { display: flex; gap: 16px; height: calc(100vh - 40px); min-height: 0; }
+
+    /* 左侧菜单树（320px，按端分组 4 棵树） */
+    .menu-tree { width: 320px; flex-shrink: 0; background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); display: flex; flex-direction: column; overflow: hidden; }
+    .menu-tree-head { padding: 12px 14px; border-bottom: 1px solid var(--border-section); display: flex; flex-direction: column; gap: 10px; background: var(--bg-section); }
+    .menu-tree-title { font-size: var(--font-size-md); font-weight: 600; }
+    .menu-tree-search input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--font-size-sm); box-sizing: border-box; }
+    .menu-tree-body { flex: 1; overflow-y: auto; padding: 8px; }
+    .mt-root { margin-bottom: 4px; }
+    .mt-node { position: relative; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--radius-md); cursor: pointer; font-size: var(--font-size-sm); color: var(--text-primary); min-height: 32px; }
+    .mt-node:hover { background: var(--bg-secondary); }
+    .mt-node.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+    .mt-node .mt-arrow { width: 14px; flex-shrink: 0; display: inline-flex; justify-content: center; color: var(--text-tertiary); font-size: 10px; transition: transform .15s; }
+    .mt-node .mt-arrow.expanded { transform: rotate(90deg); }
+    .mt-node .mt-arrow.leaf { visibility: hidden; }
+    .mt-node .mt-icon { color: var(--text-tertiary); flex-shrink: 0; display: inline-flex; }
+    .mt-node .mt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mt-node .mt-off { text-decoration: line-through; color: var(--text-tertiary); font-weight: 400; }
+    .mt-type { flex-shrink: 0; font-size: 10px; padding: 1px 6px; border-radius: 3px; line-height: 16px; }
+    .mt-type.DIRECTORY { background: var(--primary-light); color: var(--primary); }
+    .mt-type.MENU { background: var(--success-light, #f6ffed); color: var(--success); }
+    .mt-type.BUTTON { background: var(--bg-secondary); color: var(--text-tertiary); }
+    .mt-ops { margin-left: auto; display: none; gap: 2px; flex-shrink: 0; }
+    .mt-node:hover .mt-ops { display: inline-flex; }
+    .mt-ops button { border: none; background: transparent; color: var(--text-secondary); font-size: 12px; padding: 2px 4px; cursor: pointer; border-radius: 3px; line-height: 16px; }
+    .mt-ops button:hover { background: var(--primary-light); color: var(--primary); }
+    .mt-ops button.danger:hover { background: var(--danger-light, #fff1f0); color: var(--danger); }
+    .mt-children { overflow: hidden; }
+
+    /* 右侧详情区 */
+    .right-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .node-info-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: 14px 20px; flex-shrink: 0; }
+    .ni-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .ni-name { font-size: var(--font-size-lg); font-weight: 600; }
+    .ni-head .th-actions { margin-left: auto; display: flex; gap: 8px; }
+    .ni-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 20px; }
+    .ni-item { font-size: var(--font-size-sm); }
+    .ni-item .nLabel { color: var(--text-tertiary); font-size: var(--font-size-xs); margin-bottom: 2px; }
+    .ni-item .nVal { color: var(--text-primary); word-break: break-all; }
+    .code-chip { font-family: Consolas, Monaco, monospace; background: var(--bg-secondary); border-radius: var(--radius-sm); padding: 2px 8px; font-size: var(--font-size-xs); }
+    .copy-btn { border: none; background: transparent; color: var(--primary); cursor: pointer; font-size: 12px; padding: 0 4px; }
+    .children-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .children-head { display: flex; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border-section); }
+    .children-title { font-size: var(--font-size-md); font-weight: 600; }
+    .children-head .btn { margin-left: auto; }
+    .children-card .table-container { flex: 1; overflow: auto; }
+    .children-card table { width: 100%; border-collapse: collapse; }
+    .children-card th, .children-card td { padding: 11px 16px; text-align: left; font-size: var(--font-size-sm); border-bottom: 1px solid var(--border-section); }
+    .children-card th { background: var(--bg-section); color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+    .children-card .path-mono { font-family: Consolas, Monaco, monospace; font-size: var(--font-size-xs); color: var(--text-secondary); }
+    .row-actions { white-space: nowrap; }
+
+    /* 弹窗内开关 */
+    .switch-row { display: flex; align-items: center; gap: 10px; }
+    .mini-switch { display: inline-block; width: 36px; height: 20px; border-radius: 10px; background: var(--border); position: relative; cursor: pointer; transition: background .2s; }
+    .mini-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+    .mini-switch.on { background: var(--primary); }
+    .mini-switch.on::after { left: 18px; }
+    .switch-label { font-size: var(--font-size-sm); }
+    .type-hint { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-top: 4px; }
+    .radio-row { display: flex; gap: 16px; }
+    .radio-row label { display: flex; align-items: center; gap: 6px; font-size: var(--font-size-sm); cursor: pointer; }
   </style>
 </head>
 <body>
-  <div class="module-page placeholder-page" data-module="super-admin/menu-manage">
-    <div class="placeholder-card">
-      <div class="placeholder-icon">📋</div>
-      <div class="placeholder-title">菜单管理</div>
-      <div class="placeholder-desc">系统菜单与按钮权限配置</div>
-      <div class="placeholder-badge">待开发</div>
+  <div class="module-page page-container" data-module="super-admin/menu-manage">
+    <div class="main-layout">
+      <!-- 左侧：四端菜单树 -->
+      <div class="menu-tree">
+        <div class="menu-tree-head">
+          <div class="menu-tree-title">系统菜单树</div>
+          <div class="menu-tree-search"><input type="text" id="treeSearch" placeholder="搜索菜单名称" oninput="renderTree()"></div>
+        </div>
+        <div class="menu-tree-body" id="treeBody"></div>
+      </div>
+
+      <!-- 右侧：节点详情 + 子节点列表 -->
+      <div class="right-content">
+        <div class="node-info-card" id="nodeInfoCard"></div>
+        <div class="children-card">
+          <div class="children-head">
+            <span class="children-title" id="childrenTitle">子节点</span>
+            <button class="btn btn-primary" style="padding:5px 12px" id="addChildBtn" onclick="openMenuModal(-1)">+ 新增子节点</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px">序号</th>
+                  <th>名称</th>
+                  <th style="width:80px">类型</th>
+                  <th>权限标识</th>
+                  <th>路由</th>
+                  <th style="width:70px">排序</th>
+                  <th style="width:80px">状态</th>
+                  <th class="action-col" style="width:140px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="childrenBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-  <script>
-    (function() {
-      'use strict';
-      const CONFIG = { moduleId: 'sa-menu-manage', moduleName: '菜单管理' };
-      let state = { initialized: false };
-      function init() { if (state.initialized) return; console.log(`[${CONFIG.moduleId}] 模块初始化`); state.initialized = true; }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
-      window.destroyModule = function() { console.log(`[${CONFIG.moduleId}] 模块销毁`); state.initialized = false; };
-    })();
-  </script>
+
+  <!-- 新增/编辑菜单弹窗（520px） -->
+  <div class="modal-overlay" id="menuModal">
+    <div class="modal-dialog" style="width:520px">
+      <div class="modal-header"><span class="modal-title" id="menuModalTitle">新增子节点</span><span class="modal-close" onclick="closeModal('menuModal')">&times;</span></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 上级菜单</label>
+          <select class="form-input" id="mfParent"></select>
+          <div class="type-hint">创建后不可修改</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 菜单类型</label>
+          <div class="radio-row">
+            <label><input type="radio" name="mfType" value="DIRECTORY" onchange="onTypeChange()"> 目录</label>
+            <label><input type="radio" name="mfType" value="MENU" onchange="onTypeChange()" checked> 菜单</label>
+            <label><input type="radio" name="mfType" value="BUTTON" onchange="onTypeChange()"> 按钮</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 菜单名称</label>
+          <input class="form-input" id="mfName" maxlength="50" placeholder="最长 50 字符">
+        </div>
+        <div class="form-group" id="fgCode">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 权限标识</label>
+          <input class="form-input" id="mfCode" placeholder="格式 模块:功能:操作，如 system:role:add">
+          <div class="type-hint" id="codeHint">MENU / BUTTON 类型必填，全局唯一</div>
+        </div>
+        <div class="form-group" id="fgPath">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 路由路径</label>
+          <input class="form-input" id="mfPath" placeholder="前端路由，如 /system/role">
+        </div>
+        <div class="form-group" id="fgIcon">
+          <label class="form-label">图标</label>
+          <select class="form-input" id="mfIcon">
+            <option value="">无</option>
+            <option value="settings">settings</option>
+            <option value="users">users</option>
+            <option value="shield">shield</option>
+            <option value="box">box</option>
+            <option value="file">file</option>
+            <option value="grid">grid</option>
+            <option value="calendar">calendar</option>
+            <option value="book">book</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 排序号</label>
+          <input class="form-input" id="mfSort" type="number" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <div class="switch-row">
+            <div class="mini-switch on" id="mfVisible" onclick="this.classList.toggle('on')"></div>
+            <span class="switch-label">是否可见（隐藏菜单不在导航显示但路由可达）</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="switch-row">
+            <div class="mini-switch on" id="mfStatus" onclick="this.classList.toggle('on')"></div>
+            <span class="switch-label">状态（启用）</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('menuModal')">取消</button>
+        <button class="btn btn-primary" onclick="saveMenu()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认弹窗 -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-dialog" style="width:420px">
+      <div class="modal-header"><span class="modal-title" id="confirmTitle">确认</span><span class="modal-close" onclick="closeModal('confirmModal')">&times;</span></div>
+      <div class="modal-body"><div style="font-size:var(--font-size-sm);color:var(--text-secondary);line-height:1.7" id="confirmText"></div></div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('confirmModal')">取消</button>
+        <button class="btn btn-primary" id="confirmOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+/* ================= 菜单管理（PRD：01-超管端/菜单管理-PRD.md） =================
+   布局：左菜单树 320px（四端 4 棵树）+ 右节点详情卡 + 子节点列表
+   层级：DIRECTORY（端/分组）→ MENU（页面）→ BUTTON（按钮权限标识）
+   BR-MENU-01 权限标识全局唯一三段式 / 02 删目录级联 / 03 内置不可删不可改路由
+   05 最大深度 5 层 / 06 路由同端唯一 */
+
+/* ---------- 演示数据 ---------- */
+var SIDE_NAME = { super: '超管端', gov: '政府端', ent: '企业端', proj: '项目端' };
+var SIDE_ORDER = ['super', 'gov', 'ent', 'proj'];
+
+var sysMenus = [
+  { id: 1, parentId: 0, side: 'super', type: 'DIRECTORY', name: '超管端', code: '', path: '', icon: 'settings', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 2, parentId: 1, side: 'super', type: 'DIRECTORY', name: '系统管理', code: '', path: '', icon: 'settings', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 3, parentId: 2, side: 'super', type: 'MENU', name: '角色管理', code: 'system:role:view', path: '/system/role', icon: 'users', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 31, parentId: 3, side: 'super', type: 'BUTTON', name: '新增角色', code: 'system:role:add', path: '', icon: '', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+  { id: 32, parentId: 3, side: 'super', type: 'BUTTON', name: '编辑角色', code: 'system:role:edit', path: '', icon: '', sort: 2, status: 'ENABLED', visible: true, builtin: false },
+  { id: 33, parentId: 3, side: 'super', type: 'BUTTON', name: '删除角色', code: 'system:role:delete', path: '', icon: '', sort: 3, status: 'ENABLED', visible: true, builtin: false },
+  { id: 4, parentId: 2, side: 'super', type: 'MENU', name: '菜单管理', code: 'system:menu:view', path: '/system/menu', icon: 'grid', sort: 2, status: 'ENABLED', visible: true, builtin: true },
+  { id: 5, parentId: 2, side: 'super', type: 'MENU', name: '区域管理', code: 'system:area:view', path: '/system/area', icon: 'book', sort: 3, status: 'ENABLED', visible: true, builtin: false },
+  { id: 6, parentId: 1, side: 'super', type: 'DIRECTORY', name: '企业管理', code: '', path: '', icon: 'box', sort: 2, status: 'ENABLED', visible: true, builtin: true },
+  { id: 7, parentId: 6, side: 'super', type: 'MENU', name: '企业列表', code: 'ent:list:view', path: '/ent/list', icon: 'box', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+  { id: 8, parentId: 1, side: 'super', type: 'DIRECTORY', name: '安全监管', code: '', path: '', icon: 'shield', sort: 3, status: 'ENABLED', visible: true, builtin: true },
+  { id: 9, parentId: 8, side: 'super', type: 'MENU', name: '安全态势', code: 'sa:dashboard:view', path: '/sa/dashboard', icon: 'grid', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+
+  { id: 20, parentId: 0, side: 'gov', type: 'DIRECTORY', name: '政府端', code: '', path: '', icon: 'shield', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 21, parentId: 20, side: 'gov', type: 'DIRECTORY', name: '安全监管', code: '', path: '', icon: 'shield', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 22, parentId: 21, side: 'gov', type: 'MENU', name: '任务管理', code: 'gov:task:view', path: '/gov/task', icon: 'file', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+  { id: 23, parentId: 21, side: 'gov', type: 'MENU', name: '检查记录', code: 'gov:check:view', path: '/gov/check', icon: 'file', sort: 2, status: 'ENABLED', visible: true, builtin: false },
+  { id: 24, parentId: 21, side: 'gov', type: 'MENU', name: '隐患记录', code: 'gov:hazard:view', path: '/gov/hazard', icon: 'shield', sort: 3, status: 'DISABLED', visible: true, builtin: false },
+  { id: 25, parentId: 21, side: 'gov', type: 'MENU', name: '领域监管', code: 'gov:domain:view', path: '/gov/domain', icon: 'grid', sort: 4, status: 'ENABLED', visible: false, builtin: false },
+  { id: 26, parentId: 20, side: 'gov', type: 'DIRECTORY', name: '系统管理', code: '', path: '', icon: 'settings', sort: 2, status: 'ENABLED', visible: true, builtin: true },
+  { id: 27, parentId: 26, side: 'gov', type: 'MENU', name: '用户管理', code: 'gov:user:view', path: '/gov/user', icon: 'users', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+
+  { id: 40, parentId: 0, side: 'ent', type: 'DIRECTORY', name: '企业端', code: '', path: '', icon: 'box', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 41, parentId: 40, side: 'ent', type: 'DIRECTORY', name: '企业管理', code: '', path: '', icon: 'box', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 42, parentId: 41, side: 'ent', type: 'MENU', name: '安全管控对象', code: 'ent:object:view', path: '/ent/object', icon: 'box', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+  { id: 43, parentId: 41, side: 'ent', type: 'MENU', name: '检查记录', code: 'ent:check:view', path: '/ent/check', icon: 'file', sort: 2, status: 'ENABLED', visible: true, builtin: false },
+  { id: 44, parentId: 41, side: 'ent', type: 'MENU', name: '隐患整改', code: 'ent:reform:view', path: '/ent/reform', icon: 'shield', sort: 3, status: 'ENABLED', visible: true, builtin: false },
+  { id: 45, parentId: 40, side: 'ent', type: 'DIRECTORY', name: '组织权限', code: '', path: '', icon: 'users', sort: 2, status: 'ENABLED', visible: true, builtin: true },
+  { id: 46, parentId: 45, side: 'ent', type: 'MENU', name: '用户管理', code: 'ent:user:view', path: '/ent/user', icon: 'users', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+  { id: 47, parentId: 45, side: 'ent', type: 'MENU', name: '组织架构', code: 'ent:org:view', path: '/ent/org', icon: 'grid', sort: 2, status: 'ENABLED', visible: true, builtin: false },
+
+  { id: 60, parentId: 0, side: 'proj', type: 'DIRECTORY', name: '项目端', code: '', path: '', icon: 'file', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 61, parentId: 60, side: 'proj', type: 'DIRECTORY', name: '项目管理', code: '', path: '', icon: 'file', sort: 1, status: 'ENABLED', visible: true, builtin: true },
+  { id: 62, parentId: 61, side: 'proj', type: 'MENU', name: '安全管控对象（项目）', code: 'proj:object:view', path: '/proj/object', icon: 'box', sort: 1, status: 'ENABLED', visible: true, builtin: false },
+  { id: 63, parentId: 61, side: 'proj', type: 'MENU', name: '项目用户', code: 'proj:user:view', path: '/proj/user', icon: 'users', sort: 2, status: 'ENABLED', visible: true, builtin: false }
+];
+
+var selectedId = 3;
+var expanded = { 1: true, 2: true, 20: true, 21: true, 40: true, 41: true, 60: true, 61: true };   // 默认展开到二级
+var menuModalMode = 'add';
+var menuEditId = null;
+var menuModalParentId = null;
+var confirmAction = null;
+
+/* ---------- 工具 ---------- */
+function $(id) { return document.getElementById(id); }
+function showModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+function showToast(msg) {
+  var el = $('_toast');
+  if (!el) { el = document.createElement('div'); el.id = '_toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;z-index:10001;opacity:1;transition:opacity .2s;pointer-events:none';
+  clearTimeout(el._t);
+  el._t = setTimeout(function() { el.style.opacity = '0'; }, 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function askConfirm(title, text, warn, onOk) {
+  $('confirmTitle').textContent = title;
+  var t = $('confirmText');
+  t.textContent = text;
+  t.style.color = warn ? 'var(--warning)' : 'var(--text-secondary)';
+  confirmAction = onOk;
+  showModal('confirmModal');
+}
+$('confirmOk').onclick = function() { closeModal('confirmModal'); if (confirmAction) confirmAction(); confirmAction = null; };
+function nodeById(id) { return sysMenus.filter(function(n) { return n.id === id; })[0] || null; }
+function childrenOf(id) {
+  return sysMenus.filter(function(n) { return n.parentId === id; }).sort(function(a, b) { return a.sort - b.sort; });
+}
+function depthOf(id) {
+  var d = 1, n = nodeById(id);
+  while (n && n.parentId !== 0) { d++; n = nodeById(n.parentId); }
+  return d;
+}
+function sideOf(id) {
+  var n = nodeById(id);
+  while (n && n.parentId !== 0) { n = nodeById(n.parentId); }
+  return n ? n.side : null;
+}
+function descendantsOf(id) {
+  var out = [];
+  (function walk(pid) {
+    sysMenus.filter(function(n) { return n.parentId === pid; }).forEach(function(n) { out.push(n); walk(n.id); });
+  })(id);
+  return out;
+}
+function typeTag(t) {
+  var map = { DIRECTORY: ['tag-blue', '目录'], MENU: ['tag-green', '菜单'], BUTTON: ['tag-gray', '按钮'] };
+  return '<span class="tag ' + map[t][0] + '">' + map[t][1] + '</span>';
+}
+function statusTag(st) {
+  return st === 'ENABLED' ? '<span class="tag tag-green">启用</span>' : '<span class="tag tag-gray">停用</span>';
+}
+
+/* ---------- 左侧四端树 ---------- */
+function renderTree() {
+  var kw = $('treeSearch').value.trim();
+  var html = '';
+  SIDE_ORDER.forEach(function(side) {
+    var root = sysMenus.filter(function(n) { return n.side === side && n.parentId === 0; })[0];
+    if (!root) return;
+    html += '<div class="mt-root">';
+    html += renderNode(root, 0, kw);
+    html += '</div>';
+  });
+  $('treeBody').innerHTML = html;
+}
+function renderNode(n, depth, kw) {
+  var kids = childrenOf(n.id);
+  var selfMatch = !kw || n.name.indexOf(kw) > -1;
+  var kidsHtml = '';
+  var showKids = (expanded[n.id] || kw) && kids.length;
+  if (showKids) {
+    var rendered = '';
+    kids.forEach(function(k) {
+      var r = renderNode(k, depth + 1, kw);
+      if (r) rendered += r;
+    });
+    if (kw && !rendered) return selfMatch ? nodeHtml(n, depth, kids.length > 0, '') : '';
+    kidsHtml = '<div class="mt-children">' + rendered + '</div>';
+  } else if (kw && !selfMatch) {
+    /* 折叠态且不匹配：若后代有匹配仍需展示 */
+    var hit = descendantsOf(n.id).some(function(d) { return d.name.indexOf(kw) > -1; });
+    if (hit) { expanded[n.id] = true; showKids = true; kidsHtml = '<div class="mt-children">' + kids.map(function(k) { return renderNode(k, depth + 1, kw); }).join('') + '</div>'; }
+    else return '';
+  } else if (!selfMatch && !kids.length) {
+    return '';
+  }
+  return nodeHtml(n, depth, kids.length > 0, kidsHtml);
+}
+function nodeHtml(n, depth, hasKids, kidsHtml) {
+  var arrowCls = 'mt-arrow' + (expanded[n.id] ? ' expanded' : '') + (!hasKids ? ' leaf' : '');
+  var off = n.status !== 'ENABLED';
+  var ops = '';
+  if (!n.code || n.type !== 'BUTTON') {
+    ops += '<button title="新增子节点" onclick="event.stopPropagation();openMenuModal(-1,' + n.id + ')">＋</button>';
+  }
+  ops += '<button title="编辑" onclick="event.stopPropagation();openMenuModal(' + n.id + ')">✎</button>';
+  ops += '<button title="' + (n.status === 'ENABLED' ? '停用' : '启用') + '" onclick="event.stopPropagation();toggleMenuStatus(' + n.id + ')">' + (n.status === 'ENABLED' ? '⏻' : '▸') + '</button>';
+  if (!n.builtin) {
+    ops += '<button class="danger" title="删除" onclick="event.stopPropagation();deleteMenu(' + n.id + ')">✕</button>';
+  }
+  var html = '<div class="mt-node' + (n.id === selectedId ? ' active' : '') + '" style="padding-left:' + (8 + depth * 16) + 'px" onclick="selectNode(' + n.id + ')">';
+  html += '<span class="' + arrowCls + '" onclick="event.stopPropagation();toggleExpand(' + n.id + ')">▶</span>';
+  html += '<span class="mt-name' + (off ? ' mt-off' : '') + '">' + esc(n.name) + '</span>';
+  html += '<span class="mt-type ' + n.type + '">' + (n.type === 'DIRECTORY' ? '目录' : n.type === 'MENU' ? '菜单' : '按钮') + '</span>';
+  html += '<span class="mt-ops">' + ops + '</span>';
+  html += '</div>' + kidsHtml;
+  return html;
+}
+function toggleExpand(id) { expanded[id] = !expanded[id]; renderTree(); }
+function selectNode(id) {
+  selectedId = id;
+  if (!expanded[id]) expanded[id] = true;
+  renderTree(); renderRight();
+}
+
+/* ---------- 右侧详情 ---------- */
+function renderRight() {
+  var n = nodeById(selectedId);
+  if (!n) { $('nodeInfoCard').innerHTML = '<span style="color:var(--text-tertiary)">请选择左侧菜单节点</span>'; $('childrenBody').innerHTML = '<tr><td colspan="8" class="no-data">暂无数据</td></tr>'; return; }
+
+  /* 基本信息卡（PRD §3.3） */
+  var iconCell = (n.type === 'DIRECTORY' || n.type === 'MENU') ? (n.icon ? esc(n.icon) : '—') : '—';
+  var html = '<div class="ni-head"><span class="ni-name">' + esc(n.name) + '</span>' + typeTag(n.type) + statusTag(n.status);
+  html += '<div class="th-actions">';
+  html += '<button class="btn btn-default" style="padding:5px 12px" onclick="openMenuModal(' + n.id + ')">编辑</button>';
+  html += '<button class="btn btn-default" style="padding:5px 12px" onclick="toggleMenuStatus(' + n.id + ')">' + (n.status === 'ENABLED' ? '停用' : '启用') + '</button>';
+  if (!n.builtin) html += '<button class="btn btn-default" style="padding:5px 12px;color:var(--danger)" onclick="deleteMenu(' + n.id + ')">删除</button>';
+  html += '</div></div>';
+  html += '<div class="ni-grid">';
+  html += '<div class="ni-item"><div class="nLabel">所属端</div><div class="nVal">' + SIDE_NAME[sideOf(n.id)] + '</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">权限标识</div><div class="nVal">' + (n.code ? '<span class="code-chip">' + esc(n.code) + '</span><button class="copy-btn" onclick="copyCode(\'' + esc(n.code) + '\')">复制</button>' : '—') + '</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">路由路径</div><div class="nVal">' + (n.type === 'MENU' && n.path ? '<span class="code-chip">' + esc(n.path) + '</span>' : '—') + '</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">图标</div><div class="nVal">' + iconCell + '</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">可见性</div><div class="nVal">' + (n.visible ? '可见' : '隐藏') + '</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">排序号</div><div class="nVal">' + n.sort + '</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">层级深度</div><div class="nVal">' + depthOf(n.id) + ' / 5</div></div>';
+  html += '<div class="ni-item"><div class="nLabel">内置</div><div class="nVal">' + (n.builtin ? '是（不可删除）' : '否') + '</div></div>';
+  html += '</div>';
+  $('nodeInfoCard').innerHTML = html;
+
+  /* 子节点列表 */
+  $('childrenTitle').textContent = '子节点（' + childrenOf(n.id).length + '）';
+  $('addChildBtn').disabled = n.type === 'BUTTON';
+  $('addChildBtn').title = n.type === 'BUTTON' ? '按钮类型下不可新增子节点' : '';
+  var kids = childrenOf(n.id);
+  var rows = kids.map(function(k, i) {
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td>' + esc(k.name) + '</td>' +
+      '<td>' + typeTag(k.type) + '</td>' +
+      '<td>' + (k.code ? '<span class="code-chip">' + esc(k.code) + '</span>' : '—') + '</td>' +
+      '<td>' + (k.path ? '<span class="path-mono">' + esc(k.path) + '</span>' : '—') + '</td>' +
+      '<td>' + k.sort + '</td>' +
+      '<td>' + statusTag(k.status) + '</td>' +
+      '<td class="action-col row-actions">' +
+        '<button class="btn-link" onclick="openMenuModal(' + k.id + ')">编辑</button>' +
+        '<button class="btn-link" onclick="toggleMenuStatus(' + k.id + ')">' + (k.status === 'ENABLED' ? '停用' : '启用') + '</button>' +
+        (k.builtin ? '' : '<button class="btn-link danger" onclick="deleteMenu(' + k.id + ')">删除</button>') +
+      '</td></tr>';
+  }).join('');
+  $('childrenBody').innerHTML = rows || '<tr><td colspan="8" class="no-data">该节点暂无子节点，点击「+ 新增子节点」创建</td></tr>';
+}
+
+function copyCode(code) {
+  function fallback() {
+    var ta = document.createElement('textarea');
+    ta.value = code; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('已复制：' + code); } catch (e) { showToast('复制失败，请手动复制'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(function() { showToast('已复制：' + code); }, fallback);
+  } else fallback();
+}
+
+/* ---------- 停用/启用 / 删除 ---------- */
+function toggleMenuStatus(id) {
+  var n = nodeById(id); if (!n) return;
+  n.status = n.status === 'ENABLED' ? 'DISABLED' : 'ENABLED';
+  showToast(n.status === 'ENABLED' ? '「' + n.name + '」已启用（导航实时同步）' : '「' + n.name + '」已停用（各端导航不再显示）');
+  renderTree(); renderRight();
+}
+function deleteMenu(id) {
+  var n = nodeById(id); if (!n) return;
+  if (n.builtin) { showToast('系统内置菜单不可删除'); return; }   // BR-MENU-03
+  var desc = descendantsOf(id);
+  if (n.type === 'DIRECTORY' && desc.length) {
+    /* BR-MENU-02：删除目录级联删除所有子菜单和按钮 */
+    askConfirm('删除菜单', '「' + n.name + '」下有 ' + desc.length + ' 个子节点，删除后将级联删除所有子菜单和按钮，确定继续吗？', true, function() {
+      sysMenus = sysMenus.filter(function(x) { return x.id !== id && !desc.some(function(d) { return d.id === x.id; }); });
+      if (!nodeById(selectedId)) selectedId = n.parentId;
+      showToast('「' + n.name + '」及 ' + desc.length + ' 个子节点已级联删除');
+      renderTree(); renderRight();
+    });
+  } else {
+    askConfirm('删除菜单', '确定删除「' + n.name + '」吗？删除后不可恢复。', false, function() {
+      sysMenus = sysMenus.filter(function(x) { return x.id !== id; });
+      if (selectedId === id) selectedId = n.parentId;
+      showToast('「' + n.name + '」已删除');
+      renderTree(); renderRight();
+    });
+  }
+}
+
+/* ---------- 新增/编辑弹窗 ---------- */
+function parentOptions(selectedParentId) {
+  var html = '';
+  SIDE_ORDER.forEach(function(side) {
+    var root = sysMenus.filter(function(n) { return n.side === side && n.parentId === 0; })[0];
+    if (!root) return;
+    (function walk(n, depth) {
+      if (n.type !== 'BUTTON') {
+        html += '<option value="' + n.id + '"' + (n.id === selectedParentId ? ' selected' : '') + '>' + '　'.repeat(depth) + esc(n.name) + (n.type === 'MENU' ? '（菜单）' : '') + '</option>';
+      }
+      childrenOf(n.id).forEach(function(k) { walk(k, depth + 1); });
+    })(root, 0);
+  });
+  return html;
+}
+function openMenuModal(id, presetParentId) {
+  menuModalMode = id > 0 ? 'edit' : 'add';
+  menuEditId = id > 0 ? id : null;
+  var n = menuEditId ? nodeById(menuEditId) : null;
+  var parentId = n ? n.parentId : (presetParentId > 0 ? presetParentId : selectedId);
+  var parentNode = nodeById(parentId);
+  /* 按钮类型下不可新增子节点 */
+  if (menuModalMode === 'add' && parentNode && parentNode.type === 'BUTTON') {
+    showToast('按钮类型下不可新增子节点'); return;
+  }
+  $('menuModalTitle').textContent = menuModalMode === 'edit' ? '编辑菜单 - ' + n.name : '新增子节点';
+  $('mfParent').innerHTML = parentOptions(parentId);
+  $('mfParent').disabled = menuModalMode === 'edit';   /* 创建后不可改 */
+  var type = n ? n.type : 'MENU';
+  document.querySelectorAll('input[name="mfType"]').forEach(function(r) { r.checked = r.value === type; });
+  $('mfName').value = n ? n.name : '';
+  $('mfCode').value = n ? n.code : '';
+  $('mfPath').value = n ? n.path : '';
+  $('mfIcon').value = n ? (n.icon || '') : '';
+  $('mfSort').value = n ? n.sort : 0;
+  $('mfVisible').classList.toggle('on', n ? !!n.visible : true);
+  $('mfStatus').classList.toggle('on', n ? n.status === 'ENABLED' : true);
+  onTypeChange();
+  showModal('menuModal');
+}
+function getCheckedType() {
+  var t = 'MENU';
+  document.querySelectorAll('input[name="mfType"]').forEach(function(r) { if (r.checked) t = r.value; });
+  return t;
+}
+function onTypeChange() {
+  var t = getCheckedType();
+  var needCode = t === 'MENU' || t === 'BUTTON';
+  $('fgCode').style.display = needCode ? '' : 'none';
+  $('fgPath').style.display = t === 'MENU' ? '' : 'none';
+  $('fgIcon').style.display = t === 'BUTTON' ? 'none' : '';
+  $('codeHint').textContent = t === 'DIRECTORY' ? '' : (t === 'MENU' ? 'MENU 类型必填，格式 模块:功能:操作' : 'BUTTON 类型必填，格式 模块:功能:操作');
+}
+function saveMenu() {
+  var parentId = parseInt($('mfParent').value, 10);
+  var parentNode = nodeById(parentId);
+  var type = getCheckedType();
+  var name = $('mfName').value.trim();
+  var code = $('mfCode').value.trim();
+  var path = $('mfPath').value.trim();
+  var icon = $('mfIcon').value;
+  var sort = parseInt($('mfSort').value, 10) || 0;
+  var visible = $('mfVisible').classList.contains('on');
+  var status = $('mfStatus').classList.contains('on') ? 'ENABLED' : 'DISABLED';
+
+  if (!parentNode) { showToast('请选择上级菜单'); return; }
+  if (!name) { showToast('请输入菜单名称'); return; }
+  if (menuModalMode === 'add' && depthOf(parentId) + 1 > 5) {
+    showToast('菜单层级不能超过 5 层'); return;   /* BR-MENU-05 */
+  }
+  if ((type === 'MENU' || type === 'BUTTON') && !code) { showToast('请输入权限标识'); return; }
+  if (code && !/^[\w-]+(:[\w-]+){2,}$/.test(code)) { showToast('权限标识格式应为 模块:功能:操作'); return; }   /* BR-MENU-01 */
+  if ((type === 'MENU' || type === 'BUTTON') && code && sysMenus.some(function(x) { return x.code === code && x.id !== menuEditId; })) {
+    showToast('该权限标识已存在'); return;   /* BR-MENU-01 全局唯一 */
+  }
+  if (type === 'MENU') {
+    if (!path) { showToast('请输入路由路径'); return; }
+    var side = parentNode ? sideOf(parentId) : null;
+    if (side && sysMenus.some(function(x) { return x.type === 'MENU' && x.path === path && x.id !== menuEditId && sideOf(x.id) === side; })) {
+      showToast('该路由路径在当前端内已存在'); return;   /* BR-MENU-06 */
+    }
+  }
+  /* BR-MENU-03：内置菜单不可修改路由 */
+  if (menuModalMode === 'edit') {
+    var old = nodeById(menuEditId);
+    if (old.builtin && old.path !== path) { showToast('系统内置菜单不可修改路由'); return; }
+  }
+
+  if (menuModalMode === 'add') {
+    var maxId = sysMenus.reduce(function(m, x) { return Math.max(m, x.id); }, 0);
+    var newNode = { id: maxId + 1, parentId: parentId, side: sideOf(parentId), type: type, name: name, code: code, path: type === 'MENU' ? path : '', icon: type === 'BUTTON' ? '' : icon, sort: sort, status: status, visible: visible, builtin: false };
+    sysMenus.push(newNode);
+    expanded[parentId] = true;
+    selectedId = newNode.id;
+    showToast('「' + name + '」已创建并同步角色权限缓存');   /* BR-MENU-04 */
+  } else {
+    var n = nodeById(menuEditId);
+    n.name = name; n.type = type; n.code = type === 'DIRECTORY' ? '' : code;
+    n.path = type === 'MENU' ? path : ''; n.icon = type === 'BUTTON' ? '' : icon;
+    n.sort = sort; n.visible = visible; n.status = status;
+    showToast('「' + name + '」已更新（角色权限缓存同步）');
+  }
+  closeModal('menuModal');
+  renderTree(); renderRight();
+}
+
+/* ---------- 弹窗通用：遮罩点击 / ESC 关闭 ---------- */
+document.querySelectorAll('.modal-overlay').forEach(function(o) {
+  o.addEventListener('click', function(e) { if (e.target === o) o.classList.remove('show'); });
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(function(o) { o.classList.remove('show'); });
+});
+
+/* ---------- 初始化 ---------- */
+renderTree();
+renderRight();
+</script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
 </html>

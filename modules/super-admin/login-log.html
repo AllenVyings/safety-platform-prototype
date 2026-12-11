@@ -7,33 +7,420 @@
   <link rel="stylesheet" href="../../css/variables.css">
   <link rel="stylesheet" href="../../css/framework.css">
   <style>
-    .placeholder-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-page); }
-    .placeholder-card { text-align: center; background: var(--bg-primary); border-radius: var(--radius-xl); padding: 48px 60px; box-shadow: var(--shadow-md); }
-    .placeholder-icon { font-size: 64px; margin-bottom: var(--spacing-md); }
-    .placeholder-title { font-size: var(--font-size-xxl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--spacing-sm); }
-    .placeholder-desc { font-size: var(--font-size-md); color: var(--text-tertiary); }
-    .placeholder-badge { display: inline-block; margin-top: var(--spacing-md); padding: var(--spacing-xs) var(--spacing-md); background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning-light); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: 500; }
+    /* 页面特有样式（framework.css 已提供：modal/tag/table-card/filter-card/btn/pagination 等，勿重写） */
+    .page-container { padding: 20px; }
+    .main-layout { display: flex; flex-direction: column; gap: 16px; height: calc(100vh - 40px); min-height: 0; }
+
+    .tab-nav { display: flex; gap: 4px; border-bottom: 2px solid var(--border-section); flex-shrink: 0; }
+    .tab-btn { border: none; background: transparent; padding: 10px 20px; font-size: var(--font-size-md); color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab-btn.active { color: var(--primary); font-weight: 600; border-bottom-color: var(--primary); }
+    .tab-panel { display: none; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
+    .tab-panel.active { display: flex; }
+
+    .filter-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 14px 20px; border: 1px solid var(--border-section); flex-shrink: 0; }
+    .filter-card .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: transparent; }
+    .filter-card .filter-item { display: flex; align-items: center; gap: 6px; }
+    .filter-card .filter-bar select, .filter-card .filter-bar input { width: 240px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--font-size-sm); box-sizing: border-box; }
+    .filter-card .filter-bar input[type="date"] { width: 150px; }
+    .range-sep { color: var(--text-tertiary); margin: 0 2px; }
+    .page-note { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-left: auto; }
+
+    .list-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .list-card .table-container { flex: 1; overflow: auto; }
+    .list-card table { width: 100%; border-collapse: collapse; }
+    .list-card th, .list-card td { padding: 11px 14px; text-align: left; font-size: var(--font-size-sm); border-bottom: 1px solid var(--border-section); white-space: nowrap; }
+    .list-card th { background: var(--bg-section); color: var(--text-secondary); font-weight: 600; }
+    .mono-cell { font-family: Consolas, Monaco, monospace; font-size: var(--font-size-xs); color: var(--text-secondary); }
+    .fail-reason { color: var(--danger); font-size: var(--font-size-xs); }
+    .row-actions { white-space: nowrap; }
+    .session-warn { color: var(--warning); font-weight: 600; }
+
+    .side-super { background: var(--primary-light); color: var(--primary); }
+    .side-gov { background: var(--success-light, #f6ffed); color: var(--success); }
+    .side-ent { background: var(--warning-light); color: var(--warning); }
+    .side-proj { background: #f9f0ff; color: #722ed1; }
+    .side-tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 3px; line-height: 18px; }
+    .login-tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 3px; line-height: 18px; background: var(--primary-light); color: var(--primary); }
+    .logout-tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 3px; line-height: 18px; background: var(--bg-secondary); color: var(--text-tertiary); }
+
+    /* 强制下线弹窗（420px） */
+    .kick-info { background: var(--bg-section); border: 1px solid var(--border-section); border-radius: var(--radius-md); padding: 12px 14px; margin: 10px 0; }
+    .kick-info .ki-row { display: flex; font-size: var(--font-size-sm); padding: 3px 0; }
+    .kick-info .ki-label { color: var(--text-tertiary); width: 84px; flex-shrink: 0; }
+    .kick-warning { color: var(--danger); font-weight: 600; }
   </style>
 </head>
 <body>
-  <div class="module-page placeholder-page" data-module="super-admin/login-log">
-    <div class="placeholder-card">
-      <div class="placeholder-icon">🔑</div>
-      <div class="placeholder-title">登录日志</div>
-      <div class="placeholder-desc">登录行为日志与在线用户管理</div>
-      <div class="placeholder-badge">待开发</div>
+  <div class="module-page page-container" data-module="super-admin/login-log">
+    <div class="main-layout">
+      <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('tabLog', this)">登录日志</button>
+        <button class="tab-btn" onclick="switchTab('tabOnline', this)">在线用户（<span id="onlineCount">0</span>）</button>
+      </div>
+
+      <!-- Tab① 登录日志 -->
+      <div class="tab-panel active" id="tabLog">
+        <div class="filter-card">
+          <div class="filter-bar">
+            <div class="filter-item">
+              <label>用户名：</label>
+              <input type="text" id="lgUser" placeholder="模糊匹配">
+            </div>
+            <div class="filter-item">
+              <label>登录状态：</label>
+              <select id="lgStatus">
+                <option value="">全部</option>
+                <option value="SUCCESS">成功</option>
+                <option value="FAIL">失败</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>登录方式：</label>
+              <select id="lgMethod">
+                <option value="">全部</option>
+                <option value="PASSWORD">密码</option>
+                <option value="SMS">短信</option>
+                <option value="TOKEN">令牌</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>登录类型：</label>
+              <select id="lgType">
+                <option value="">全部</option>
+                <option value="LOGIN">登录</option>
+                <option value="LOGOUT">登出</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>日期范围：</label>
+              <input type="date" id="lgFrom"><span class="range-sep">~</span><input type="date" id="lgTo">
+            </div>
+            <button class="btn btn-primary" onclick="applyLogFilters()">查询</button>
+            <button class="btn btn-default" onclick="resetLogFilters()">重置</button>
+            <span class="page-note">含失败尝试 · 连续 5 次失败锁定 30 分钟（BR-SESS-01/03）</span>
+          </div>
+        </div>
+        <div class="list-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px">序号</th>
+                  <th>用户名</th>
+                  <th>登录类型</th>
+                  <th>登录方式</th>
+                  <th>IP 地址</th>
+                  <th>地理位置</th>
+                  <th>浏览器 / 系统</th>
+                  <th style="width:80px">状态</th>
+                  <th>失败原因</th>
+                  <th>登录时间</th>
+                </tr>
+              </thead>
+              <tbody id="logBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="logPager"></div>
+        </div>
+      </div>
+
+      <!-- Tab② 在线用户 -->
+      <div class="tab-panel" id="tabOnline">
+        <div class="filter-card">
+          <div class="filter-bar">
+            <div class="filter-item">
+              <label>用户名：</label>
+              <input type="text" id="olUser" placeholder="模糊匹配">
+            </div>
+            <div class="filter-item">
+              <label>所属端：</label>
+              <select id="olSide">
+                <option value="">全部</option>
+                <option value="super">超管</option>
+                <option value="gov">政府</option>
+                <option value="ent">企业</option>
+                <option value="proj">项目</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>登录时间：</label>
+              <input type="date" id="olFrom"><span class="range-sep">~</span><input type="date" id="olTo">
+            </div>
+            <div class="filter-item">
+              <label>关键词：</label>
+              <input type="text" id="olKeyword" placeholder="搜索用户名 / IP">
+            </div>
+            <button class="btn btn-primary" onclick="applyOnlineFilters()">查询</button>
+            <button class="btn btn-default" onclick="resetOnlineFilters()">重置</button>
+            <span class="page-note">同端单会话（后登录踢出先登录）· 会话超时读取参数设置（BR-SESS-04/06）</span>
+          </div>
+        </div>
+        <div class="list-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px">序号</th>
+                  <th>用户名</th>
+                  <th>所属端</th>
+                  <th>IP 地址</th>
+                  <th>登录时间</th>
+                  <th>最后活跃</th>
+                  <th>会话有效期</th>
+                  <th class="action-col" style="width:110px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="onlineBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="onlinePager"></div>
+        </div>
+      </div>
     </div>
   </div>
-  <script>
-    (function() {
-      'use strict';
-      const CONFIG = { moduleId: 'sa-login-log', moduleName: '登录日志' };
-      let state = { initialized: false };
-      function init() { if (state.initialized) return; console.log(`[${CONFIG.moduleId}] 模块初始化`); state.initialized = true; }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
-      window.destroyModule = function() { console.log(`[${CONFIG.moduleId}] 模块销毁`); state.initialized = false; };
-    })();
-  </script>
+
+  <!-- 强制下线确认弹窗（420px） -->
+  <div class="modal-overlay" id="kickModal">
+    <div class="modal-dialog" style="width:420px">
+      <div class="modal-header"><span class="modal-title">强制下线</span><span class="modal-close" onclick="closeModal('kickModal')">&times;</span></div>
+      <div class="modal-body">
+        <div style="font-size:var(--font-size-sm)">确定要将用户 <span class="kick-warning" id="kickName"></span> 强制下线吗？下线后立即销毁会话，该用户下次请求将跳转登录页。</div>
+        <div class="kick-info" id="kickInfo"></div>
+        <div class="form-group">
+          <label class="form-label">强退原因 <span id="kickReasonHint" style="color:var(--danger)">（管理员账号必填）</span></label>
+          <textarea class="form-input" id="kickReason" rows="3" maxlength="200" placeholder="请输入强退原因（写入操作日志）"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('kickModal')">取消</button>
+        <button class="btn btn-primary" style="background:var(--danger);border-color:var(--danger)" onclick="confirmKick()">确定强制下线</button>
+      </div>
+    </div>
+  </div>
+
+<script src="../../js/pagination.js"></script>
+<script>
+'use strict';
+/* ================= 登录日志（PRD：01-超管端/登录日志-PRD.md） =================
+   双 Tab（登录日志 / 在线用户），各自独立筛选与分页，切换不重置数据（PRD §3.1）
+   BR-SESS-01 含失败尝试 / 02 IP 解析地理位置（未知兜底）/ 03 连续 5 次失败锁定 30 分钟
+   04 会话超时读参数设置 / 05 强退立即销毁会话 / 06 同端单会话 / 07 保留 3 年 */
+
+/* 演示时间基准（页面打开时刻） */
+var NOW = new Date().getTime();
+
+var SIDE_NAME = { super: '超管', gov: '政府', ent: '企业', proj: '项目' };
+var METHOD_NAME = { PASSWORD: '密码', SMS: '短信', TOKEN: '令牌' };
+
+/* ---------- Tab① 演示数据：登录日志 ---------- */
+var loginLogs = [
+  { id: 1, username: '系统管理员', type: 'LOGIN', method: 'PASSWORD', ip: '10.20.31.5', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-10 08:32:11' },
+  { id: 2, username: '王监管', type: 'LOGIN', method: 'PASSWORD', ip: '10.20.33.18', loc: '深圳市南山区', browser: 'Edge 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-10 08:41:05' },
+  { id: 3, username: 'lisi', type: 'LOGIN', method: 'PASSWORD', ip: '112.94.36.77', loc: '广东省深圳市', browser: 'Chrome 125 / macOS', status: 'FAIL', fail: '密码错误（第 3 次尝试）', time: '2026-12-10 09:02:47' },
+  { id: 4, username: 'lisi', type: 'LOGIN', method: 'PASSWORD', ip: '112.94.36.77', loc: '广东省深圳市', browser: 'Chrome 125 / macOS', status: 'SUCCESS', fail: '', time: '2026-12-10 09:03:20' },
+  { id: 5, username: '李锂', type: 'LOGIN', method: 'SMS', ip: '120.85.112.9', loc: '广东省深圳市', browser: '微信内置 / Android', status: 'SUCCESS', fail: '', time: '2026-12-10 09:15:36' },
+  { id: 6, username: 'chenjc', type: 'LOGIN', method: 'PASSWORD', ip: '10.20.35.21', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'FAIL', fail: '账号锁定中（连续 5 次失败，剩余 22 分钟）', time: '2026-12-10 09:30:12' },
+  { id: 7, username: '王五', type: 'LOGIN', method: 'TOKEN', ip: '10.44.7.66', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-10 10:05:54' },
+  { id: 8, username: '李监管', type: 'LOGOUT', method: 'PASSWORD', ip: '10.20.33.6', loc: '深圳市南山区', browser: 'Edge 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-10 11:42:30' },
+  { id: 9, username: '赵六', type: 'LOGIN', method: 'PASSWORD', ip: '223.104.3.41', loc: '广东省深圳市', browser: 'Safari / iOS', status: 'SUCCESS', fail: '', time: '2026-12-10 13:20:08' },
+  { id: 10, username: 'unknown_user', type: 'LOGIN', method: 'PASSWORD', ip: '45.192.102.87', loc: '未知', browser: 'curl / —', status: 'FAIL', fail: '账号不存在', time: '2026-12-10 13:44:51' },
+  { id: 11, username: '系统管理员', type: 'LOGIN', method: 'PASSWORD', ip: '10.20.31.5', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-09 08:28:40' },
+  { id: 12, username: '李监管', type: 'LOGIN', method: 'PASSWORD', ip: '10.20.33.6', loc: '深圳市南山区', browser: 'Edge 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-09 08:35:22' },
+  { id: 13, username: 'wanghl', type: 'LOGIN', method: 'SMS', ip: '120.85.112.44', loc: '广东省深圳市', browser: '微信内置 / Android', status: 'SUCCESS', fail: '', time: '2026-12-09 09:12:15' },
+  { id: 14, username: 'lisi', type: 'LOGOUT', method: 'PASSWORD', ip: '112.94.36.77', loc: '广东省深圳市', browser: 'Chrome 125 / macOS', status: 'SUCCESS', fail: '', time: '2026-12-09 18:03:44' },
+  { id: 15, username: '李锂', type: 'LOGIN', method: 'SMS', ip: '120.85.112.9', loc: '广东省深圳市', browser: '微信内置 / Android', status: 'SUCCESS', fail: '', time: '2026-12-08 08:47:29' },
+  { id: 16, username: 'zhaooming', type: 'LOGIN', method: 'PASSWORD', ip: '183.62.15.230', loc: '广东省广州市', browser: 'Firefox 128 / Windows', status: 'FAIL', fail: '密码错误（第 5 次尝试，触发账号锁定 30 分钟）', time: '2026-12-08 14:22:33' },
+  { id: 17, username: '王五', type: 'LOGOUT', method: 'TOKEN', ip: '10.44.7.66', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-08 17:55:02' },
+  { id: 18, username: '陈检查', type: 'LOGIN', method: 'PASSWORD', ip: '10.20.35.21', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-07 08:50:16' },
+  { id: 19, username: '李四', type: 'LOGIN', method: 'PASSWORD', ip: '223.104.3.18', loc: '广东省深圳市', browser: 'Chrome 125 / Android', status: 'SUCCESS', fail: '', time: '2026-12-07 09:31:58' },
+  { id: 20, username: '系统管理员', type: 'LOGOUT', method: 'PASSWORD', ip: '10.20.31.5', loc: '深圳市南山区', browser: 'Chrome 126 / Windows', status: 'SUCCESS', fail: '', time: '2026-12-06 19:12:37' }
+];
+
+/* ---------- Tab② 演示数据：在线用户（lastActiveMin/expireMin 为相对 NOW 的分钟数） ---------- */
+var onlineUsers = [
+  { id: 101, username: '系统管理员', side: 'super', ip: '10.20.31.5', loginTime: '2026-12-10 08:32', activeMin: 2, expireMin: 480, role: 'admin' },
+  { id: 102, username: '王监管', side: 'gov', ip: '10.20.33.18', loginTime: '2026-12-10 08:41', activeMin: 6, expireMin: 312, role: 'user' },
+  { id: 103, username: '李锂', side: 'ent', ip: '120.85.112.9', loginTime: '2026-12-10 09:15', activeMin: 15, expireMin: 486, role: 'user' },
+  { id: 104, username: '王五', side: 'ent', ip: '10.44.7.66', loginTime: '2026-12-10 10:05', activeMin: 32, expireMin: 445, role: 'user' },
+  { id: 105, username: '赵六', side: 'proj', ip: '223.104.3.41', loginTime: '2026-12-10 13:20', activeMin: 1, expireMin: 291, role: 'admin' },
+  { id: 106, username: 'chenjc', side: 'gov', ip: '10.20.35.21', loginTime: '2026-12-10 13:47', activeMin: 0, expireMin: 480, role: 'user' },
+  { id: 107, username: '李四', side: 'ent', ip: '223.104.3.18', loginTime: '2026-12-10 14:02', activeMin: 8, expireMin: 469, role: 'user' }
+];
+
+/* ---------- 状态 ---------- */
+var logPager = new Pagination('logPager', { total: 0, pageSize: 10, onChange: function() { renderLogTable(); } });
+var onlinePager = new Pagination('onlinePager', { total: 0, pageSize: 10, onChange: function() { renderOnlineTable(); } });
+var kickTarget = null;
+
+/* ---------- 工具 ---------- */
+function $(id) { return document.getElementById(id); }
+function showModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+function showToast(msg) {
+  var el = $('_toast');
+  if (!el) { el = document.createElement('div'); el.id = '_toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;z-index:10001;opacity:1;transition:opacity .2s;pointer-events:none';
+  clearTimeout(el._t);
+  el._t = setTimeout(function() { el.style.opacity = '0'; }, 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function relTime(min) {
+  if (min < 1) return '刚刚';
+  if (min < 60) return min + ' 分钟前';
+  var h = Math.floor(min / 60);
+  return h + ' 小时前';
+}
+function statusTag(st) {
+  return st === 'SUCCESS' ? '<span class="tag tag-green">成功</span>' : '<span class="tag tag-red">失败</span>';
+}
+
+/* ---------- Tab 切换（各自状态保留） ---------- */
+function switchTab(panelId, btn) {
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+  btn.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+/* ---------- Tab① 登录日志 ---------- */
+function filteredLogs() {
+  var u = $('lgUser').value.trim();
+  var st = $('lgStatus').value;
+  var m = $('lgMethod').value;
+  var t = $('lgType').value;
+  var from = $('lgFrom').value;
+  var to = $('lgTo').value;
+  return loginLogs.filter(function(l) {
+    if (u && l.username.indexOf(u) === -1) return false;
+    if (st && l.status !== st) return false;
+    if (m && l.method !== m) return false;
+    if (t && l.type !== t) return false;
+    var d = l.time.slice(0, 10);
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+}
+function renderLogTable() {
+  var list = filteredLogs();
+  var state = logPager.getState();
+  var pageData = list.slice((state.page - 1) * state.size, (state.page - 1) * state.size + state.size);
+  var html = pageData.map(function(l, i) {
+    var typeTag = l.type === 'LOGIN' ? '<span class="login-tag">登录</span>' : '<span class="logout-tag">登出</span>';
+    return '<tr>' +
+      '<td>' + ((state.page - 1) * state.size + i + 1) + '</td>' +
+      '<td>' + esc(l.username) + '</td>' +
+      '<td>' + typeTag + '</td>' +
+      '<td>' + METHOD_NAME[l.method] + '</td>' +
+      '<td><span class="mono-cell">' + esc(l.ip) + '</span></td>' +
+      '<td>' + esc(l.loc) + '</td>' +
+      '<td>' + esc(l.browser) + '</td>' +
+      '<td>' + statusTag(l.status) + '</td>' +
+      '<td>' + (l.fail ? '<span class="fail-reason">' + esc(l.fail) + '</span>' : '—') + '</td>' +
+      '<td><span class="mono-cell">' + l.time + '</span></td>' +
+      '</tr>';
+  }).join('');
+  $('logBody').innerHTML = html || '<tr><td colspan="10" class="no-data">当前筛选条件下暂无日志</td></tr>';
+  logPager.setTotal(list.length);
+}
+function applyLogFilters() { logPager.setPage(1); renderLogTable(); }
+function resetLogFilters() {
+  $('lgUser').value = ''; $('lgStatus').value = ''; $('lgMethod').value = ''; $('lgType').value = '';
+  $('lgFrom').value = '2026-12-04'; $('lgTo').value = '2026-12-10';
+  applyLogFilters();
+}
+
+/* ---------- Tab② 在线用户 ---------- */
+function filteredOnline() {
+  var u = $('olUser').value.trim();
+  var s = $('olSide').value;
+  var kw = $('olKeyword').value.trim();
+  var from = $('olFrom').value;
+  var to = $('olTo').value;
+  return onlineUsers.filter(function(o) {
+    if (u && o.username.indexOf(u) === -1) return false;
+    if (s && o.side !== s) return false;
+    if (kw && o.username.indexOf(kw) === -1 && o.ip.indexOf(kw) === -1) return false;
+    var d = '2026-12-10';   /* 演示：登录时间日期部分 */
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+}
+function renderOnlineTable() {
+  $('onlineCount').textContent = onlineUsers.length;
+  var list = filteredOnline();
+  var state = onlinePager.getState();
+  var pageData = list.slice((state.page - 1) * state.size, (state.page - 1) * state.size + state.size);
+  var html = pageData.map(function(o, i) {
+    var expire = o.expireMin > 60 ? Math.floor(o.expireMin / 60) + ' 小时' : o.expireMin + ' 分钟';
+    var expireCell = o.expireMin <= 30 ? '<span class="session-warn">' + expire + '（临期）</span>' : expire;
+    return '<tr data-id="' + o.id + '">' +
+      '<td>' + ((state.page - 1) * state.size + i + 1) + '</td>' +
+      '<td>' + esc(o.username) + '</td>' +
+      '<td><span class="side-tag side-' + o.side + '">' + SIDE_NAME[o.side] + '</span></td>' +
+      '<td><span class="mono-cell">' + esc(o.ip) + '</span></td>' +
+      '<td><span class="mono-cell">' + o.loginTime + '</span></td>' +
+      '<td>' + relTime(o.activeMin) + '</td>' +
+      '<td>' + expireCell + '</td>' +
+      '<td class="action-col row-actions"><button class="btn-link danger" onclick="openKick(' + o.id + ')">强制下线</button></td>' +
+      '</tr>';
+  }).join('');
+  $('onlineBody').innerHTML = html || '<tr><td colspan="8" class="no-data">当前筛选条件下暂无在线用户</td></tr>';
+  onlinePager.setTotal(list.length);
+}
+function applyOnlineFilters() { onlinePager.setPage(1); renderOnlineTable(); }
+function resetOnlineFilters() {
+  $('olUser').value = ''; $('olSide').value = ''; $('olKeyword').value = '';
+  $('olFrom').value = ''; $('olTo').value = '';
+  applyOnlineFilters();
+}
+
+/* ---------- 强制下线（420px 弹窗，管理员账号原因必填） ---------- */
+function openKick(id) {
+  var o = onlineUsers.filter(function(x) { return x.id === id; })[0];
+  if (!o) return;
+  kickTarget = o;
+  $('kickName').textContent = o.username;
+  $('kickInfo').innerHTML =
+    '<div class="ki-row"><span class="ki-label">用户名</span><span>' + esc(o.username) + '</span></div>' +
+    '<div class="ki-row"><span class="ki-label">所属端</span><span>' + SIDE_NAME[o.side] + '端</span></div>' +
+    '<div class="ki-row"><span class="ki-label">IP 地址</span><span class="mono-cell">' + esc(o.ip) + '</span></div>' +
+    '<div class="ki-row"><span class="ki-label">登录时间</span><span class="mono-cell">' + o.loginTime + '</span></div>';
+  $('kickReasonHint').textContent = o.role === 'admin' ? '（管理员账号必填）' : '（普通用户选填）';
+  $('kickReason').value = '';
+  showModal('kickModal');
+}
+function confirmKick() {
+  if (!kickTarget) return;
+  var reason = $('kickReason').value.trim();
+  if (kickTarget.role === 'admin' && !reason) {
+    showToast('管理员账号强制下线必须填写强退原因'); return;
+  }
+  onlineUsers = onlineUsers.filter(function(x) { return x.id !== kickTarget.id; });
+  showToast('「' + kickTarget.username + '」已强制下线（会话已销毁' + (reason ? '，强退原因已写入操作日志' : '') + '）');
+  kickTarget = null;
+  closeModal('kickModal');
+  renderOnlineTable();
+}
+
+/* ---------- 弹窗通用：遮罩点击 / ESC 关闭 ---------- */
+document.querySelectorAll('.modal-overlay').forEach(function(o) {
+  o.addEventListener('click', function(e) { if (e.target === o) o.classList.remove('show'); });
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(function(o) { o.classList.remove('show'); });
+});
+
+/* ---------- 初始化 ---------- */
+$('lgFrom').value = '2026-12-04';
+$('lgTo').value = '2026-12-10';
+renderLogTable();
+renderOnlineTable();
+</script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
 </html>

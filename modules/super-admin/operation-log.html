@@ -7,33 +7,321 @@
   <link rel="stylesheet" href="../../css/variables.css">
   <link rel="stylesheet" href="../../css/framework.css">
   <style>
-    .placeholder-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-page); }
-    .placeholder-card { text-align: center; background: var(--bg-primary); border-radius: var(--radius-xl); padding: 48px 60px; box-shadow: var(--shadow-md); }
-    .placeholder-icon { font-size: 64px; margin-bottom: var(--spacing-md); }
-    .placeholder-title { font-size: var(--font-size-xxl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--spacing-sm); }
-    .placeholder-desc { font-size: var(--font-size-md); color: var(--text-tertiary); }
-    .placeholder-badge { display: inline-block; margin-top: var(--spacing-md); padding: var(--spacing-xs) var(--spacing-md); background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning-light); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: 500; }
+    /* 页面特有样式（framework.css 已提供：modal/tag/table-card/filter-card/btn/pagination 等，勿重写） */
+    .page-container { padding: 20px; }
+    .main-layout { display: flex; flex-direction: column; gap: 16px; height: calc(100vh - 40px); min-height: 0; }
+
+    .filter-card { background: var(--bg-primary); border-radius: var(--radius-lg); padding: 14px 20px; border: 1px solid var(--border-section); flex-shrink: 0; }
+    .filter-card .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: transparent; }
+    .filter-card .filter-item { display: flex; align-items: center; gap: 6px; }
+    .filter-card .filter-bar select, .filter-card .filter-bar input { width: 240px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--font-size-sm); box-sizing: border-box; }
+    .filter-card .filter-bar input[type="date"] { width: 150px; }
+    .range-sep { color: var(--text-tertiary); margin: 0 2px; }
+    .page-note { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-left: auto; }
+
+    .list-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .list-card .table-container { flex: 1; overflow: auto; }
+    .list-card table { width: 100%; border-collapse: collapse; }
+    .list-card th, .list-card td { padding: 11px 14px; text-align: left; font-size: var(--font-size-sm); border-bottom: 1px solid var(--border-section); white-space: nowrap; }
+    .list-card th { background: var(--bg-section); color: var(--text-secondary); font-weight: 600; }
+    .desc-cell { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    .dur-warn { color: var(--warning); font-weight: 600; }
+    .time-cell { font-family: Consolas, Monaco, monospace; font-size: var(--font-size-xs); color: var(--text-secondary); }
+    .row-actions { white-space: nowrap; }
+
+    /* 操作类型标签（CREATE绿/UPDATE蓝/DELETE红/IMPORT紫/EXPORT紫/AUDIT橙，PRD §3.3） */
+    .tag-purple { background: #f9f0ff; color: #722ed1; }
+    .type-CREATE { background: var(--success-light, #f6ffed); color: var(--success); }
+    .type-UPDATE { background: var(--primary-light); color: var(--primary); }
+    .type-DELETE { background: var(--danger-light, #fff1f0); color: var(--danger); }
+    .type-IMPORT, .type-EXPORT { background: #f9f0ff; color: #722ed1; }
+    .type-AUDIT { background: var(--warning-light); color: var(--warning); }
+    .op-tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 3px; line-height: 18px; }
+
+    /* 详情弹窗（680px，三分区） */
+    .detail-section { margin-bottom: 16px; }
+    .detail-section-title { font-size: var(--font-size-sm); font-weight: 600; color: var(--primary); border-left: 3px solid var(--primary); padding-left: 8px; margin-bottom: 10px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; }
+    .detail-grid.two { grid-template-columns: repeat(2, 1fr); }
+    .d-item .d-label { font-size: var(--font-size-xs); color: var(--text-tertiary); margin-bottom: 2px; }
+    .d-item .d-value { font-size: var(--font-size-sm); color: var(--text-primary); word-break: break-all; }
+    .params-pre { background: var(--bg-section); border: 1px solid var(--border-section); border-radius: var(--radius-md); padding: 12px 14px; font-family: Consolas, Monaco, monospace; font-size: 12px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; }
+    .masked { color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 3px; padding: 0 4px; }
+    .truncated-note { color: var(--warning); font-size: var(--font-size-xs); margin-top: 6px; }
+    .err-box { background: var(--danger-light, #fff1f0); border: 1px solid #ffccc7; border-radius: var(--radius-md); padding: 10px 12px; font-size: var(--font-size-sm); color: var(--danger); }
   </style>
 </head>
 <body>
-  <div class="module-page placeholder-page" data-module="super-admin/operation-log">
-    <div class="placeholder-card">
-      <div class="placeholder-icon">📝</div>
-      <div class="placeholder-title">操作日志</div>
-      <div class="placeholder-desc">系统操作行为审计日志</div>
-      <div class="placeholder-badge">待开发</div>
+  <div class="module-page page-container" data-module="super-admin/operation-log">
+    <div class="main-layout">
+      <!-- 筛选区 -->
+      <div class="filter-card">
+        <div class="filter-bar">
+          <div class="filter-item">
+            <label>操作模块：</label>
+            <select id="fModule"><option value="">全部</option></select>
+          </div>
+          <div class="filter-item">
+            <label>操作类型：</label>
+            <select id="fType">
+              <option value="">全部</option>
+              <option value="CREATE">新增（CREATE）</option>
+              <option value="UPDATE">编辑（UPDATE）</option>
+              <option value="DELETE">删除（DELETE）</option>
+              <option value="IMPORT">导入（IMPORT）</option>
+              <option value="EXPORT">导出（EXPORT）</option>
+              <option value="AUDIT">审核（AUDIT）</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>操作人：</label>
+            <input type="text" id="fOperator" placeholder="模糊匹配姓名">
+          </div>
+          <div class="filter-item">
+            <label>操作状态：</label>
+            <select id="fStatus">
+              <option value="">全部</option>
+              <option value="SUCCESS">成功</option>
+              <option value="FAIL">失败</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>日期范围：</label>
+            <input type="date" id="fDateFrom"><span class="range-sep">~</span><input type="date" id="fDateTo">
+          </div>
+          <button class="btn btn-primary" onclick="applyFilters()">查询</button>
+          <button class="btn btn-default" onclick="resetFilters()">重置</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-default" onclick="exportLogs()">导出</button>
+          <span class="page-note">日志保留 3 年 · 异步写入 · 不可修改删除（BR-LOG-01/03/04）</span>
+        </div>
+      </div>
+
+      <!-- 摘要列表 -->
+      <div class="list-card">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:60px">序号</th>
+                <th>日志摘要</th>
+                <th>操作模块</th>
+                <th>操作类型</th>
+                <th>操作人</th>
+                <th>操作端</th>
+                <th>IP 地址</th>
+                <th>操作时间</th>
+                <th style="width:80px">耗时</th>
+                <th style="width:80px">状态</th>
+                <th class="action-col" style="width:70px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="paginationBar"></div>
+      </div>
     </div>
   </div>
-  <script>
-    (function() {
-      'use strict';
-      const CONFIG = { moduleId: 'sa-operation-log', moduleName: '操作日志' };
-      let state = { initialized: false };
-      function init() { if (state.initialized) return; console.log(`[${CONFIG.moduleId}] 模块初始化`); state.initialized = true; }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
-      window.destroyModule = function() { console.log(`[${CONFIG.moduleId}] 模块销毁`); state.initialized = false; };
-    })();
-  </script>
+
+  <!-- 详情弹窗（680px） -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-dialog" style="width:680px">
+      <div class="modal-header"><span class="modal-title">操作日志详情</span><span class="modal-close" onclick="closeModal('detailModal')">&times;</span></div>
+      <div class="modal-body" id="detailBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('detailModal')">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script src="../../js/pagination.js"></script>
+<script>
+'use strict';
+/* ================= 操作日志（PRD：01-超管端/操作日志-PRD.md） =================
+   布局：筛选区 + 摘要列表（分页）+ 详情弹窗 680px（基本信息/请求信息/响应信息）
+   BR-LOG-01 不可改删（页面不提供编辑删除） / 02 敏感字段脱敏（密码/token 灰块显示）
+   03 异步写入 / 04 保留 3 年 / 05 导出上限 10000 条 / 06 参数超 10KB 截断 */
+
+/* ---------- 演示数据 ---------- */
+var SIDE_TAG = { super: ['tag-blue', '超管'], gov: ['tag-green', '政府'], ent: ['tag-orange', '企业'], proj: ['tag-purple', '项目'] };
+var TYPE_NAME = { CREATE: '新增', UPDATE: '编辑', DELETE: '删除', IMPORT: '导入', EXPORT: '导出', AUDIT: '审核' };
+
+var opLogs = [
+  { id: 1, module: '角色管理', type: 'CREATE', desc: '新增角色「街道检查员」并分配 12 项菜单权限', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/system/role', method: 'POST', params: { roleName: '街道检查员', menuIds: [3, 22, 23, 24, 42], remark: '政府端专项检查角色' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 186, time: '2026-12-10 15:42:11' },
+  { id: 2, module: '参数设置', type: 'UPDATE', desc: '批量保存 3 项系统参数（态势整改率目标等）', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/system/config/batch', method: 'PUT', params: { items: [{ key: 'sa_dashboard_fix_rate_target', value: '98' }, { key: 'sys.page.size', value: '20' }], cacheCleared: true }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 312, time: '2026-12-10 14:20:08' },
+  { id: 3, module: '企业列表', type: 'UPDATE', desc: '停用企业「深圳市南山化工经营部」（安全码同步失效）', operator: '王监管', side: 'gov', ip: '10.20.33.18', url: '/api/ent/list/status', method: 'PUT', params: { entId: 87, entName: '深圳市南山化工经营部', status: 'DISABLED', reason: '营业执照注销' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 245, time: '2026-12-10 11:05:47' },
+  { id: 4, module: '隐患库管理', type: 'IMPORT', desc: '导入隐患库条款 128 条（成功 126 / 失败 2）', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/hazard-lib/import', method: 'POST', params: { fileName: '隐患库导入模板_20261209.xlsx', total: 128, success: 126, failed: 2, errorFile: 'import_errors_20261210.xlsx' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 4213, time: '2026-12-10 09:31:22' },
+  { id: 5, module: '重点场所管理', type: 'AUDIT', desc: '审核通过重点场所「南山科技园充电站A区」责任主体变更', operator: '李监管', side: 'gov', ip: '10.20.33.6', url: '/api/key-place/audit', method: 'POST', params: { placeId: 156, auditResult: 'APPROVED', opinion: '责任主体信息与报备一致' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 198, time: '2026-12-09 17:26:33' },
+  { id: 6, module: '用户管理', type: 'CREATE', desc: '新增政府端用户「陈检查」（区住建局）', operator: '王监管', side: 'gov', ip: '10.20.33.18', url: '/api/gov/user', method: 'POST', params: { username: 'chenjc', name: '陈检查', dept: '区住建局', password: '***', initPasswordReset: true }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 154, time: '2026-12-09 16:40:19' },
+  { id: 7, module: '领域监管', type: 'UPDATE', desc: '调整「城镇燃气领域」监管责任配置（专业监管变更）', operator: '李监管', side: 'gov', ip: '10.20.33.6', url: '/api/domain-supervise/config', method: 'PUT', params: { domainId: 'GAS_001', professionalOrg: '区住建局', token: '***', effectiveAt: '2026-12-10 00:00:00' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 267, time: '2026-12-09 15:12:40' },
+  { id: 8, module: '检查库管理', type: 'DELETE', desc: '删除检查表「加油站日常安全检查表（旧版）」', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/checklist-lib/delete', method: 'DELETE', params: { checklistId: 34, name: '加油站日常安全检查表（旧版）', refCount: 0 }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 132, time: '2026-12-09 10:48:05' },
+  { id: 9, module: '企业列表', type: 'EXPORT', desc: '导出企业台账（筛选：启用企业，共 101 条）', operator: '王监管', side: 'gov', ip: '10.20.33.18', url: '/api/ent/list/export', method: 'POST', params: { format: 'xlsx', columns: 18, filter: { status: 'ENABLED' }, total: 101 }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 1876, time: '2026-12-08 16:55:31' },
+  { id: 10, module: '任务管理', type: 'UPDATE', desc: '催办督办任务 MB202612080013（下发提醒至 3 名责任人）', operator: '李监管', side: 'gov', ip: '10.20.33.6', url: '/api/task/urge', method: 'POST', params: { taskNo: 'MB202612080013', targets: ['赵六', '钱七', '孙八'], channel: 'SMS+站内' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 221, time: '2026-12-08 14:32:58' },
+  { id: 11, module: '字典管理', type: 'CREATE', desc: '新增字典分类「特种作业类别」', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/system/dict/type', method: 'POST', params: { code: 'safety_special_work_type', name: '特种作业类别', domain: 'SAFETY' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 143, time: '2026-12-08 10:15:12' },
+  { id: 12, module: '重点场所管理', type: 'UPDATE', desc: '编辑重点场所「前海合作区综合管廊」基础信息', operator: '陈检查', side: 'gov', ip: '10.20.35.21', url: '/api/key-place/update', method: 'PUT', params: { placeId: 203, fields: ['contactPhone', 'dutyPerson'], idCard: '***' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 176, time: '2026-12-07 15:08:44' },
+  { id: 13, module: '隐患库管理', type: 'DELETE', desc: '停用并引导删除隐患条款「HZ-0032 旧版条款」', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/hazard-lib/delete', method: 'DELETE', params: { hazardId: 'HZ-0032', refCount: 3, blocked: true }, respCode: 400, status: 'FAIL', errMsg: '该隐患已被 3 个检查表引用，不可删除；已引导转为停用', duration: 98, time: '2026-12-07 11:22:37' },
+  { id: 14, module: '项目管理', type: 'CREATE', desc: '新增项目「南山科创中心一期」并挂接房屋建设工程', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/project', method: 'POST', params: { projectName: '南山科创中心一期', domainName: '房屋建设工程', parties: 4 }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 233, time: '2026-12-06 14:41:26' },
+  { id: 15, module: '角色管理', type: 'UPDATE', desc: '编辑角色「企业安全员」权限（增加隐患整改菜单）', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/system/role', method: 'PUT', params: { roleId: 5, addMenuIds: [44], token: '***' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 189, time: '2026-12-06 09:58:03' },
+  { id: 16, module: '企业列表', type: 'IMPORT', desc: '批量导入企业台账（参数超大已截断）', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/ent/list/import', method: 'POST', params: { rows: 112, success: 109, failed: 3, note: '（参数已截断）row[0..111]: {enterpriseName:"…", creditCode:"…", …}' }, paramsTruncated: true, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 3452, time: '2026-12-05 15:30:47' },
+  { id: 17, module: '领域监管', type: 'AUDIT', desc: '审核「超高层建筑领域」管控对象新增申请（驳回）', operator: '李监管', side: 'gov', ip: '10.20.33.6', url: '/api/domain-supervise/audit', method: 'POST', params: { objectId: 312, auditResult: 'REJECTED', opinion: '底数资料不全，补充楼宇消防验收文件后重新提交' }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 205, time: '2026-12-05 10:19:52' },
+  { id: 18, module: '用户管理', type: 'UPDATE', desc: '重置企业端用户「李四」登录密码', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/ent/user/reset-password', method: 'POST', params: { userId: 12, username: 'lisi', newPassword: '***', notifySms: true }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 167, time: '2026-12-04 17:02:18' },
+  { id: 19, module: '任务管理', type: 'CREATE', desc: '创建专项调度任务「岁末年初消防安全专项检查」', operator: '王监管', side: 'gov', ip: '10.20.33.18', url: '/api/task', method: 'POST', params: { taskName: '岁末年初消防安全专项检查', domainId: 'FIRE_001', targetCount: 45 }, respCode: 200, status: 'SUCCESS', errMsg: '', duration: 254, time: '2026-12-04 11:37:29' },
+  { id: 20, module: '检查库管理', type: 'EXPORT', desc: '导出检查库全量检查表清单（导出超量被拦截）', operator: '系统管理员', side: 'super', ip: '10.20.31.5', url: '/api/checklist-lib/export', method: 'POST', params: { total: 12843, limit: 10000, scope: 'unfiltered' }, respCode: 400, status: 'FAIL', errMsg: '导出超量（12843 > 上限 10000），请缩小查询范围后导出', duration: 76, time: '2026-12-04 09:20:11' }
+];
+
+var detailId = null;
+var pg = new Pagination('paginationBar', { total: 0, pageSize: 10, onChange: function() { renderTable(); } });
+
+/* ---------- 工具 ---------- */
+function $(id) { return document.getElementById(id); }
+function closeModal(id) { $(id).classList.remove('show'); }
+function showModal(id) { $(id).classList.add('show'); }
+function showToast(msg) {
+  var el = $('_toast');
+  if (!el) { el = document.createElement('div'); el.id = '_toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;z-index:10001;opacity:1;transition:opacity .2s;pointer-events:none';
+  clearTimeout(el._t);
+  el._t = setTimeout(function() { el.style.opacity = '0'; }, 2200);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* ---------- 筛选 ---------- */
+function initModuleOptions() {
+  var mods = [];
+  opLogs.forEach(function(l) { if (mods.indexOf(l.module) === -1) mods.push(l.module); });
+  var sel = $('fModule');
+  mods.forEach(function(m) {
+    var o = document.createElement('option');
+    o.value = m; o.textContent = m;
+    sel.appendChild(o);
+  });
+}
+function filtered() {
+  var mod = $('fModule').value;
+  var type = $('fType').value;
+  var op = $('fOperator').value.trim();
+  var st = $('fStatus').value;
+  var from = $('fDateFrom').value;
+  var to = $('fDateTo').value;
+  return opLogs.filter(function(l) {
+    if (mod && l.module !== mod) return false;
+    if (type && l.type !== type) return false;
+    if (op && l.operator.indexOf(op) === -1) return false;
+    if (st && l.status !== st) return false;
+    var d = l.time.slice(0, 10);
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+}
+function applyFilters() { pg.setPage(1); renderTable(); }
+function resetFilters() {
+  $('fModule').value = ''; $('fType').value = ''; $('fOperator').value = ''; $('fStatus').value = '';
+  setDefaultRange();
+  applyFilters();
+}
+function setDefaultRange() {
+  $('fDateFrom').value = '2026-12-04';   /* 默认近 7 天（演示基准日 2026-12-10） */
+  $('fDateTo').value = '2026-12-10';
+}
+function exportLogs() {
+  var n = filtered().length;
+  if (n > 10000) { showToast('导出超量（' + n + ' > 上限 10000），请缩小查询范围后导出'); return; }   /* BR-LOG-05 */
+  showToast('导出任务已提交（' + n + ' 条），完成后可在任务中心下载');
+}
+
+/* ---------- 列表 ---------- */
+function renderTable() {
+  var list = filtered();
+  var state = pg.getState();
+  if (!state.size) state.size = 10;
+  var pageData = list.slice((state.page - 1) * state.size, (state.page - 1) * state.size + state.size);
+  var html = pageData.map(function(l, i) {
+    var typeCls = 'op-tag type-' + l.type;
+    var side = SIDE_TAG[l.side];
+    var dur = l.duration > 1000 ? '<span class="dur-warn">' + l.duration + 'ms</span>' : l.duration + 'ms';
+    return '<tr>' +
+      '<td>' + ((state.page - 1) * state.size + i + 1) + '</td>' +
+      '<td class="desc-cell" title="' + esc(l.desc) + '">' + esc(l.desc) + '</td>' +
+      '<td>' + esc(l.module) + '</td>' +
+      '<td><span class="' + typeCls + '">' + TYPE_NAME[l.type] + '</span></td>' +
+      '<td>' + esc(l.operator) + '</td>' +
+      '<td><span class="tag ' + side[0] + '">' + side[1] + '</span></td>' +
+      '<td><span class="time-cell">' + esc(l.ip) + '</span></td>' +
+      '<td><span class="time-cell">' + l.time + '</span></td>' +
+      '<td>' + dur + '</td>' +
+      '<td>' + (l.status === 'SUCCESS' ? '<span class="tag tag-green">成功</span>' : '<span class="tag tag-red">失败</span>') + '</td>' +
+      '<td class="action-col row-actions"><button class="btn-link" onclick="openDetail(' + l.id + ')">详情</button></td>' +
+      '</tr>';
+  }).join('');
+  $('logBody').innerHTML = html || '<tr><td colspan="11" class="no-data">当前筛选条件下暂无日志</td></tr>';
+  pg.setTotal(list.length);
+}
+
+/* ---------- 详情弹窗（680px 三分区） ---------- */
+function maskHtml(v) {
+  var s = esc(v);
+  return s.replace(/\*\*\*/g, '<span class="masked">***（已脱敏）</span>');
+}
+function openDetail(id) {
+  var l = opLogs.filter(function(x) { return x.id === id; })[0];
+  if (!l) return;
+  detailId = id;
+  var side = SIDE_TAG[l.side];
+  var html = '';
+  /* 基本信息 */
+  html += '<div class="detail-section"><div class="detail-section-title">基本信息</div><div class="detail-grid">';
+  html += dItem('操作人', esc(l.operator) + '（' + side[1] + '端）');
+  html += dItem('操作模块', esc(l.module));
+  html += dItem('操作类型', '<span class="op-tag type-' + l.type + '">' + TYPE_NAME[l.type] + '</span>');
+  html += dItem('操作时间', '<span class="time-cell">' + l.time + '</span>');
+  html += dItem('IP 地址', '<span class="time-cell">' + esc(l.ip) + '</span>');
+  html += dItem('状态', l.status === 'SUCCESS' ? '<span class="tag tag-green">成功</span>' : '<span class="tag tag-red">失败</span>');
+  html += '</div></div>';
+  /* 请求信息 */
+  html += '<div class="detail-section"><div class="detail-section-title">请求信息</div>';
+  html += '<div class="detail-grid two" style="margin-bottom:10px">';
+  html += dItem('请求 URL', '<span class="time-cell">' + esc(l.url) + '</span>');
+  html += dItem('请求方式', '<span class="code-chip">' + esc(l.method) + '</span>');
+  html += '</div>';
+  var paramsText = typeof l.params === 'string' ? l.params : JSON.stringify(l.params, null, 2);
+  html += '<div class="params-pre">' + maskHtml(paramsText) + '</div>';
+  if (l.paramsTruncated) html += '<div class="truncated-note">请求参数超过 10KB，已截断存储（BR-LOG-06）</div>';
+  html += '</div>';
+  /* 响应信息 */
+  html += '<div class="detail-section"><div class="detail-section-title">响应信息</div><div class="detail-grid">';
+  html += dItem('响应码', l.respCode);
+  html += dItem('耗时', l.duration > 1000 ? '<span class="dur-warn">' + l.duration + 'ms</span>' : l.duration + 'ms');
+  html += dItem('写入方式', '异步写入（不影响主业务响应）');
+  html += '</div>';
+  if (l.status === 'FAIL' && l.errMsg) {
+    html += '<div style="margin-top:10px"><div class="d-item"><div class="d-label">错误信息</div></div><div class="err-box">' + esc(l.errMsg) + '</div></div>';
+  }
+  html += '</div>';
+  $('detailBody').innerHTML = html;
+  showModal('detailModal');
+}
+function dItem(label, value) {
+  return '<div class="d-item"><div class="d-label">' + label + '</div><div class="d-value">' + value + '</div></div>';
+}
+
+/* ---------- 弹窗通用：遮罩点击 / ESC 关闭 ---------- */
+document.querySelectorAll('.modal-overlay').forEach(function(o) {
+  o.addEventListener('click', function(e) { if (e.target === o) o.classList.remove('show'); });
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(function(o) { o.classList.remove('show'); });
+});
+
+/* ---------- 初始化 ---------- */
+initModuleOptions();
+setDefaultRange();
+renderTable();
+</script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
 </html>

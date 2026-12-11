@@ -7,33 +7,518 @@
   <link rel="stylesheet" href="../../css/variables.css">
   <link rel="stylesheet" href="../../css/framework.css">
   <style>
-    .placeholder-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-page); }
-    .placeholder-card { text-align: center; background: var(--bg-primary); border-radius: var(--radius-xl); padding: 48px 60px; box-shadow: var(--shadow-md); }
-    .placeholder-icon { font-size: 64px; margin-bottom: var(--spacing-md); }
-    .placeholder-title { font-size: var(--font-size-xxl); font-weight: 600; color: var(--text-primary); margin-bottom: var(--spacing-sm); }
-    .placeholder-desc { font-size: var(--font-size-md); color: var(--text-tertiary); }
-    .placeholder-badge { display: inline-block; margin-top: var(--spacing-md); padding: var(--spacing-xs) var(--spacing-md); background: var(--warning-light); color: var(--warning); border: 1px solid var(--warning-light); border-radius: var(--radius-sm); font-size: var(--font-size-sm); font-weight: 500; }
+    /* 页面特有样式（framework.css 已提供：modal/tag/table-card/tree-node/filter-card 等，勿重写） */
+    .page-container { padding: 20px; }
+    .main-layout { display: flex; gap: 16px; height: calc(100vh - 40px); min-height: 0; }
+
+    /* 左侧分类树（280px，按业务域分组） */
+    .dict-tree { width: 280px; flex-shrink: 0; background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); display: flex; flex-direction: column; overflow: hidden; }
+    .dict-tree-head { padding: 12px 14px; border-bottom: 1px solid var(--border-section); display: flex; flex-direction: column; gap: 10px; background: var(--bg-section); }
+    .dict-tree-title { font-size: var(--font-size-md); font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+    .dict-tree-search input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-md); font-size: var(--font-size-sm); box-sizing: border-box; }
+    .dict-tree-body { flex: 1; overflow-y: auto; padding: 8px; }
+    .domain-group { margin-bottom: 6px; }
+    .domain-group-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: var(--font-size-xs); font-weight: 600; color: var(--text-secondary); letter-spacing: 1px; }
+    .domain-group-head .dm-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--primary-light); color: var(--primary); font-size: 11px; }
+    .type-node { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 20px; border-radius: var(--radius-md); cursor: pointer; font-size: var(--font-size-sm); color: var(--text-primary); }
+    .type-node:hover { background: var(--bg-secondary); }
+    .type-node.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+    .type-node .tn-count { margin-left: auto; font-size: var(--font-size-xs); color: var(--text-tertiary); background: var(--bg-secondary); border-radius: 8px; padding: 1px 8px; min-width: 20px; text-align: center; }
+    .type-node.active .tn-count { background: rgba(24,144,255,.15); color: var(--primary); }
+    .type-node .tn-status { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+    .type-node .tn-status.off { background: var(--border); }
+    .tree-empty { text-align: center; color: var(--text-tertiary); font-size: var(--font-size-sm); padding: 32px 0; }
+
+    /* 右侧字典项区 */
+    .right-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+    .type-header { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); padding: 14px 20px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .type-header .th-name { font-size: var(--font-size-lg); font-weight: 600; }
+    .type-header .th-code { font-family: Consolas, Monaco, monospace; font-size: var(--font-size-xs); color: var(--text-tertiary); background: var(--bg-secondary); padding: 2px 8px; border-radius: var(--radius-sm); }
+    .type-header .th-actions { margin-left: auto; display: flex; gap: 8px; }
+    .items-card { background: var(--bg-primary); border: 1px solid var(--border-section); border-radius: var(--radius-lg); flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .items-card .table-container { flex: 1; overflow: auto; }
+    .items-card table { width: 100%; border-collapse: collapse; }
+    .items-card th, .items-card td { padding: 12px 16px; text-align: left; font-size: var(--font-size-sm); border-bottom: 1px solid var(--border-section); }
+    .items-card th { background: var(--bg-section); color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+    .items-card td .val-mono { font-family: Consolas, Monaco, monospace; color: var(--text-secondary); }
+    .sort-edit { width: 56px; height: 26px; padding: 0 6px; border: 1px solid var(--primary); border-radius: var(--radius-sm); font-size: var(--font-size-sm); text-align: center; box-sizing: border-box; }
+    .sort-cell { cursor: pointer; }
+    .sort-cell:hover { color: var(--primary); }
+    .row-actions { white-space: nowrap; }
+    .remark-cell { color: var(--text-tertiary); font-size: var(--font-size-xs); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* 确认弹窗文案 */
+    .confirm-text { font-size: var(--font-size-sm); color: var(--text-secondary); line-height: 1.7; }
+    .confirm-text.warn { color: var(--warning); }
   </style>
 </head>
 <body>
-  <div class="module-page placeholder-page" data-module="super-admin/dict-manage">
-    <div class="placeholder-card">
-      <div class="placeholder-icon">📖</div>
-      <div class="placeholder-title">字典管理</div>
-      <div class="placeholder-desc">数据字典分类与字典项维护</div>
-      <div class="placeholder-badge">待开发</div>
+  <div class="module-page page-container" data-module="super-admin/dict-manage">
+    <div class="main-layout">
+      <!-- 左侧：字典分类树（按业务域分组） -->
+      <div class="dict-tree">
+        <div class="dict-tree-head">
+          <div class="dict-tree-title">
+            <span>字典分类</span>
+            <button class="btn btn-primary" style="padding:4px 10px;font-size:var(--font-size-xs)" onclick="openTypeModal(-1)">+ 新增分类</button>
+          </div>
+          <div class="dict-tree-search"><input type="text" id="treeSearch" placeholder="搜索分类名称" oninput="renderTree()"></div>
+        </div>
+        <div class="dict-tree-body" id="treeBody"></div>
+      </div>
+
+      <!-- 右侧：字典项列表 -->
+      <div class="right-content">
+        <div class="type-header" id="typeHeader"></div>
+        <div class="items-card">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:60px">序号</th>
+                  <th>标签</th>
+                  <th>值</th>
+                  <th>样式</th>
+                  <th style="width:80px">排序</th>
+                  <th style="width:80px">状态</th>
+                  <th>备注</th>
+                  <th class="action-col" style="width:170px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="itemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-  <script>
-    (function() {
-      'use strict';
-      const CONFIG = { moduleId: 'sa-dict-manage', moduleName: '字典管理' };
-      let state = { initialized: false };
-      function init() { if (state.initialized) return; console.log(`[${CONFIG.moduleId}] 模块初始化`); state.initialized = true; }
-      if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
-      window.destroyModule = function() { console.log(`[${CONFIG.moduleId}] 模块销毁`); state.initialized = false; };
-    })();
-  </script>
+
+  <!-- 新增/编辑分类弹窗（520px） -->
+  <div class="modal-overlay" id="typeModal">
+    <div class="modal-dialog" style="width:520px">
+      <div class="modal-header"><span class="modal-title" id="typeModalTitle">新增分类</span><span class="modal-close" onclick="closeModal('typeModal')">&times;</span></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 分类编码</label>
+          <input class="form-input" id="tfCode" placeholder="格式：domain_biz_name，如 safety_hazard_level">
+          <div style="font-size:var(--font-size-xs);color:var(--text-tertiary);margin-top:4px">创建后不可修改</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 分类名称</label>
+          <input class="form-input" id="tfName" maxlength="100" placeholder="请输入分类名称">
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 业务域</label>
+          <select class="form-input" id="tfDomain">
+            <option value="SYSTEM">系统管理</option>
+            <option value="SAFETY">安全管理</option>
+            <option value="PROJECT">项目管理</option>
+            <option value="ENTERPRISE">企业管理</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注</label>
+          <textarea class="form-input" id="tfRemark" maxlength="200" rows="3" placeholder="请输入备注（最长 200 字符）"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('typeModal')">取消</button>
+        <button class="btn btn-primary" onclick="saveType()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增/编辑字典项弹窗（520px） -->
+  <div class="modal-overlay" id="itemModal">
+    <div class="modal-dialog" style="width:520px">
+      <div class="modal-header"><span class="modal-title" id="itemModalTitle">新增字典项</span><span class="modal-close" onclick="closeModal('itemModal')">&times;</span></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 标签</label>
+          <input class="form-input" id="ifLabel" maxlength="100" placeholder="前端显示文本">
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span style="color:var(--danger)">*</span> 值</label>
+          <input class="form-input" id="ifValue" maxlength="100" placeholder="后端存储值，同分类内唯一">
+        </div>
+        <div class="form-group">
+          <label class="form-label">样式标识</label>
+          <select class="form-input" id="ifClass">
+            <option value="">无</option>
+            <option value="tag-green">tag-green（绿）</option>
+            <option value="tag-gray">tag-gray（灰）</option>
+            <option value="tag-red">tag-red（红）</option>
+            <option value="tag-yellow">tag-yellow（黄）</option>
+            <option value="tag-orange">tag-orange（橙）</option>
+            <option value="tag-blue">tag-blue（蓝）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">排序号</label>
+          <input class="form-input" id="ifSort" type="number" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注</label>
+          <textarea class="form-input" id="ifRemark" maxlength="200" rows="3" placeholder="请输入备注（最长 200 字符）"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('itemModal')">取消</button>
+        <button class="btn btn-primary" onclick="saveItem()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认弹窗 -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-dialog" style="width:420px">
+      <div class="modal-header"><span class="modal-title" id="confirmTitle">确认</span><span class="modal-close" onclick="closeModal('confirmModal')">&times;</span></div>
+      <div class="modal-body"><div class="confirm-text" id="confirmText"></div></div>
+      <div class="modal-footer">
+        <button class="btn btn-default" onclick="closeModal('confirmModal')">取消</button>
+        <button class="btn btn-primary" id="confirmOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+/* ================= 字典管理（PRD：01-超管端/字典管理-PRD.md） =================
+   布局：左分类树 280px（业务域 4 组分组）+ 右字典项列表
+   BR-DICT-01 编码唯一不可改 / 02 删除分类有项拦截 / 03 内置分类不可删
+   04 字典项被业务引用拦截 / 05 停用分类降级提示 / 06 同分类值唯一 / 07 业务域 4 组预设 */
+
+/* ---------- 演示数据 ---------- */
+var DOMAIN_META = {
+  SYSTEM:     { name: '系统管理', icon: '系' },
+  SAFETY:     { name: '安全管理', icon: '安' },
+  PROJECT:    { name: '项目管理', icon: '项' },
+  ENTERPRISE: { name: '企业管理', icon: '企' }
+};
+var DOMAIN_ORDER = ['SYSTEM', 'SAFETY', 'PROJECT', 'ENTERPRISE'];
+
+var dictTypes = [
+  { id: 1, code: 'sys_user_status', name: '用户状态', domain: 'SYSTEM', remark: '全平台账号状态', status: 'ENABLED', isSystem: true,
+    items: [
+      { id: 101, label: '启用', value: '1', cssClass: 'tag-green', sort: 1, remark: '', status: 'ENABLED', refCount: 82 },
+      { id: 102, label: '停用', value: '0', cssClass: 'tag-gray', sort: 2, remark: '', status: 'ENABLED', refCount: 13 }
+    ] },
+  { id: 2, code: 'sys_yes_no', name: '是否', domain: 'SYSTEM', remark: '通用布尔展示', status: 'ENABLED', isSystem: true,
+    items: [
+      { id: 201, label: '是', value: '1', cssClass: '', sort: 1, remark: '', status: 'ENABLED', refCount: 0 },
+      { id: 202, label: '否', value: '0', cssClass: '', sort: 2, remark: '', status: 'ENABLED', refCount: 0 }
+    ] },
+  { id: 3, code: 'safety_hazard_level', name: '隐患等级', domain: 'SAFETY', remark: '隐患库/隐患记录共用', status: 'ENABLED', isSystem: true,
+    items: [
+      { id: 301, label: '重大', value: 'MAJOR', cssClass: 'tag-red', sort: 1, remark: '', status: 'ENABLED', refCount: 4 },
+      { id: 302, label: '一般', value: 'GENERAL', cssClass: 'tag-orange', sort: 2, remark: '', status: 'ENABLED', refCount: 8 }
+    ] },
+  { id: 4, code: 'safety_check_result', name: '检查结果', domain: 'SAFETY', remark: '检查记录三态', status: 'ENABLED', isSystem: false,
+    items: [
+      { id: 401, label: '正常', value: 'NORMAL', cssClass: 'tag-green', sort: 1, remark: '', status: 'ENABLED', refCount: 140 },
+      { id: 402, label: '异常', value: 'ABNORMAL', cssClass: 'tag-red', sort: 2, remark: '异常生成隐患', status: 'ENABLED', refCount: 17 },
+      { id: 403, label: '不适用', value: 'NA', cssClass: 'tag-gray', sort: 3, remark: '', status: 'ENABLED', refCount: 3 }
+    ] },
+  { id: 5, code: 'safety_code_color', name: '安全码色', domain: 'SAFETY', remark: '三色安全码', status: 'ENABLED', isSystem: true,
+    items: [
+      { id: 501, label: '红码', value: 'red', cssClass: 'tag-red', sort: 1, remark: '', status: 'ENABLED', refCount: 6 },
+      { id: 502, label: '黄码', value: 'yellow', cssClass: 'tag-yellow', sort: 2, remark: '', status: 'ENABLED', refCount: 2 },
+      { id: 503, label: '绿码', value: 'green', cssClass: 'tag-green', sort: 3, remark: '', status: 'ENABLED', refCount: 21 }
+    ] },
+  { id: 6, code: 'safety_reform_status', name: '整改状态', domain: 'SAFETY', remark: '隐患整改流程态', status: 'ENABLED', isSystem: false,
+    items: [
+      { id: 601, label: '待整改', value: 'PENDING', cssClass: 'tag-blue', sort: 1, remark: '', status: 'ENABLED', refCount: 5 },
+      { id: 602, label: '整改中', value: 'REFORMING', cssClass: 'tag-orange', sort: 2, remark: '', status: 'ENABLED', refCount: 4 },
+      { id: 603, label: '待复核', value: 'REVIEW', cssClass: 'tag-blue', sort: 3, remark: '', status: 'ENABLED', refCount: 2 },
+      { id: 604, label: '已整改', value: 'DONE', cssClass: 'tag-green', sort: 4, remark: '', status: 'ENABLED', refCount: 7 },
+      { id: 605, label: '已超期', value: 'OVERDUE', cssClass: 'tag-red', sort: 5, remark: '超 1 周期黄/超 2 周期红', status: 'ENABLED', refCount: 1 }
+    ] },
+  { id: 7, code: 'project_status', name: '项目状态', domain: 'PROJECT', remark: '', status: 'ENABLED', isSystem: false,
+    items: [
+      { id: 701, label: '未开工', value: '1', cssClass: 'tag-gray', sort: 1, remark: '', status: 'ENABLED', refCount: 0 },
+      { id: 702, label: '在建', value: '2', cssClass: 'tag-blue', sort: 2, remark: '', status: 'ENABLED', refCount: 14 },
+      { id: 703, label: '停工', value: '3', cssClass: 'tag-orange', sort: 3, remark: '', status: 'ENABLED', refCount: 1 },
+      { id: 704, label: '竣工', value: '4', cssClass: 'tag-green', sort: 4, remark: '', status: 'ENABLED', refCount: 0 }
+    ] },
+  { id: 8, code: 'project_category', name: '项目类别', domain: 'PROJECT', remark: '与领域小类字典联动', status: 'ENABLED', isSystem: false,
+    items: [
+      { id: 801, label: '房屋建设工程', value: 'CONS', cssClass: '', sort: 1, remark: '', status: 'ENABLED', refCount: 9 },
+      { id: 802, label: '市政工程', value: 'MUNI', cssClass: '', sort: 2, remark: '', status: 'ENABLED', refCount: 4 },
+      { id: 803, label: '公路工程', value: 'ROAD', cssClass: '', sort: 3, remark: '', status: 'ENABLED', refCount: 1 },
+      { id: 804, label: '水利工程', value: 'HYDRO', cssClass: '', sort: 4, remark: '', status: 'ENABLED', refCount: 2 }
+    ] },
+  { id: 9, code: 'ent_status', name: '企业状态', domain: 'ENTERPRISE', remark: '停用企业安全码失效', status: 'ENABLED', isSystem: true,
+    items: [
+      { id: 901, label: '启用', value: '1', cssClass: 'tag-green', sort: 1, remark: '', status: 'ENABLED', refCount: 101 },
+      { id: 902, label: '停用', value: '0', cssClass: 'tag-gray', sort: 2, remark: '', status: 'ENABLED', refCount: 13 }
+    ] },
+  { id: 10, code: 'ent_unit_type', name: '单位类型', domain: 'ENTERPRISE', remark: '', status: 'DISABLED', isSystem: false,
+    items: [
+      { id: 1001, label: '生产经营单位', value: 'PROD', cssClass: 'tag-blue', sort: 1, remark: '', status: 'ENABLED', refCount: 0 },
+      { id: 1002, label: '项目单位', value: 'PROJ', cssClass: 'tag-gray', sort: 2, remark: '', status: 'ENABLED', refCount: 0 }
+    ] }
+];
+
+var currentTypeId = 3;   // 默认选中：隐患等级
+var typeModalMode = 'add';   // add | edit
+var typeEditId = null;
+var itemModalMode = 'add';
+var itemEditId = null;
+var confirmAction = null;    // 确认弹窗回调
+
+/* ---------- 工具 ---------- */
+function $(id) { return document.getElementById(id); }
+function showModal(id) { $(id).classList.add('show'); }
+function closeModal(id) { $(id).classList.remove('show'); }
+function showToast(msg) {
+  var el = $('_toast');
+  if (!el) { el = document.createElement('div'); el.id = '_toast'; document.body.appendChild(el); }
+  el.textContent = msg;
+  el.style.cssText = 'position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:8px 18px;border-radius:6px;font-size:13px;z-index:10001;opacity:1;transition:opacity .2s;pointer-events:none';
+  clearTimeout(el._t);
+  el._t = setTimeout(function() { el.style.opacity = '0'; }, 2200);
+}
+function statusTag(st) {
+  return st === 'ENABLED' ? '<span class="tag tag-green">启用</span>' : '<span class="tag tag-gray">停用</span>';
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+/* 确认弹窗：title/text/回调 */
+function askConfirm(title, text, warn, onOk) {
+  $('confirmTitle').textContent = title;
+  var t = $('confirmText');
+  t.textContent = text;
+  t.className = 'confirm-text' + (warn ? ' warn' : '');
+  confirmAction = onOk;
+  showModal('confirmModal');
+}
+$('confirmOk').onclick = function() { closeModal('confirmModal'); if (confirmAction) confirmAction(); confirmAction = null; };
+
+/* ---------- 左侧分类树 ---------- */
+function renderTree() {
+  var kw = $('treeSearch').value.trim();
+  var html = '';
+  DOMAIN_ORDER.forEach(function(dom) {
+    var types = dictTypes.filter(function(t) { return t.domain === dom && (!kw || t.name.indexOf(kw) > -1 || t.code.indexOf(kw) > -1); });
+    if (!types.length) return;
+    html += '<div class="domain-group">';
+    html += '<div class="domain-group-head"><span class="dm-icon">' + DOMAIN_META[dom].icon + '</span>' + DOMAIN_META[dom].name + '</div>';
+    types.forEach(function(t) {
+      html += '<div class="type-node' + (t.id === currentTypeId ? ' active' : '') + '" onclick="selectType(' + t.id + ')">';
+      html += '<span class="tn-status' + (t.status === 'ENABLED' ? '' : ' off') + '"></span>';
+      html += '<span class="tn-name">' + esc(t.name) + '</span>';
+      html += '<span class="tn-count">' + t.items.length + '</span>';
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+  $('treeBody').innerHTML = html || '<div class="tree-empty">未找到匹配分类</div>';
+}
+function selectType(id) { currentTypeId = id; renderTree(); renderRight(); }
+
+/* ---------- 右侧字典项区 ---------- */
+function currentType() {
+  return dictTypes.filter(function(t) { return t.id === currentTypeId; })[0] || null;
+}
+function renderRight() {
+  var t = currentType();
+  if (!t) { $('typeHeader').innerHTML = '<span class="th-name" style="color:var(--text-tertiary)">请选择左侧分类</span>'; $('itemsBody').innerHTML = '<tr><td colspan="8" class="no-data">暂无数据</td></tr>'; return; }
+  var head = '<span class="th-name">' + esc(t.name) + '</span>' + statusTag(t.status);
+  head += '<span class="th-code">' + esc(t.code) + '</span>';
+  if (t.remark) head += '<span style="font-size:var(--font-size-xs);color:var(--text-tertiary)">' + esc(t.remark) + '</span>';
+  head += '<div class="th-actions">';
+  head += '<button class="btn btn-default" style="padding:5px 12px" onclick="openTypeModal(' + t.id + ')">编辑分类</button>';
+  head += t.status === 'ENABLED'
+    ? '<button class="btn btn-default" style="padding:5px 12px" onclick="toggleTypeStatus(' + t.id + ')">停用</button>'
+    : '<button class="btn btn-default" style="padding:5px 12px" onclick="toggleTypeStatus(' + t.id + ')">启用</button>';
+  head += '<button class="btn btn-default" style="padding:5px 12px;color:var(--danger)" onclick="deleteType(' + t.id + ')">删除分类</button>';
+  head += '<button class="btn btn-primary" style="padding:5px 12px" onclick="openItemModal(-1)">+ 新增字典项</button>';
+  head += '</div>';
+  $('typeHeader').innerHTML = head;
+
+  var items = t.items.slice().sort(function(a, b) { return a.sort - b.sort; });
+  var html = items.map(function(it, i) {
+    var styleCell = it.cssClass
+      ? '<span class="tag ' + it.cssClass + '">' + esc(it.label) + '</span>'
+      : '<span style="color:var(--text-tertiary)">—</span>';
+    return '<tr>' +
+      '<td>' + (i + 1) + '</td>' +
+      '<td>' + esc(it.label) + '</td>' +
+      '<td><span class="val-mono">' + esc(it.value) + '</span></td>' +
+      '<td>' + styleCell + '</td>' +
+      '<td class="sort-cell" title="点击编辑排序" onclick="editSort(this,' + it.id + ')">' + it.sort + '</td>' +
+      '<td>' + statusTag(it.status) + '</td>' +
+      '<td class="remark-cell" title="' + esc(it.remark) + '">' + (it.remark ? esc(it.remark) : '—') + '</td>' +
+      '<td class="action-col row-actions">' +
+        '<button class="btn-link" onclick="openItemModal(' + it.id + ')">编辑</button>' +
+        '<button class="btn-link" onclick="toggleItemStatus(' + it.id + ')">' + (it.status === 'ENABLED' ? '停用' : '启用') + '</button>' +
+        '<button class="btn-link danger" onclick="deleteItem(' + it.id + ')">删除</button>' +
+      '</td></tr>';
+  }).join('');
+  $('itemsBody').innerHTML = html || '<tr><td colspan="8" class="no-data">该分类暂无字典项，点击「+ 新增字典项」创建</td></tr>';
+}
+
+/* 排序行内编辑（PRD 3.3：排序列支持行内编辑） */
+function editSort(cell, itemId) {
+  if (cell.querySelector('input')) return;
+  var t = currentType(); if (!t) return;
+  var it = t.items.filter(function(x) { return x.id === itemId; })[0];
+  if (!it) return;
+  var old = it.sort;
+  cell.innerHTML = '<input type="number" class="sort-edit" value="' + old + '" min="0">';
+  var input = cell.querySelector('input');
+  input.focus(); input.select();
+  function commit() {
+    var v = parseInt(input.value, 10);
+    if (isNaN(v) || v < 0) { v = old; showToast('排序号需为非负整数，已恢复原值'); }
+    it.sort = v;
+    renderRight();
+    if (v !== old) showToast('排序号已更新为 ' + v);
+  }
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') input.blur(); });
+}
+
+/* ---------- 分类弹窗 ---------- */
+function openTypeModal(id) {
+  typeModalMode = id > 0 ? 'edit' : 'add';
+  typeEditId = id > 0 ? id : null;
+  $('typeModalTitle').textContent = typeModalMode === 'edit' ? '编辑分类' : '新增分类';
+  var t = typeEditId ? currentType() : null;
+  $('tfCode').value = t ? t.code : '';
+  $('tfCode').disabled = typeModalMode === 'edit';   // BR-DICT-01 创建后不可修改
+  $('tfName').value = t ? t.name : '';
+  $('tfDomain').value = t ? t.domain : 'SYSTEM';
+  $('tfRemark').value = t ? t.remark : '';
+  showModal('typeModal');
+}
+function saveType() {
+  var code = $('tfCode').value.trim();
+  var name = $('tfName').value.trim();
+  var domain = $('tfDomain').value;
+  var remark = $('tfRemark').value.trim();
+  if (!code) { showToast('请输入分类编码'); return; }
+  if (!name) { showToast('请输入分类名称'); return; }
+  if (typeModalMode === 'add' && dictTypes.some(function(t) { return t.code === code; })) {
+    showToast('该分类编码已存在'); return;   // BR-DICT-01
+  }
+  if (typeModalMode === 'add') {
+    var maxId = dictTypes.reduce(function(m, t) { return Math.max(m, t.id); }, 0);
+    dictTypes.push({ id: maxId + 1, code: code, name: name, domain: domain, remark: remark, status: 'ENABLED', isSystem: false, items: [] });
+    currentTypeId = maxId + 1;
+    showToast('分类「' + name + '」已创建');
+  } else {
+    var t = dictTypes.filter(function(x) { return x.id === typeEditId; })[0];
+    t.name = name; t.domain = domain; t.remark = remark;
+    showToast('分类已更新');
+  }
+  closeModal('typeModal');
+  renderTree(); renderRight();
+}
+function toggleTypeStatus(id) {
+  var t = dictTypes.filter(function(x) { return x.id === id; })[0];
+  if (!t) return;
+  if (t.status === 'ENABLED') {
+    askConfirm('停用分类', '停用后引用该字典的表单将降级显示「未知」，确定停用「' + t.name + '」吗？', true, function() {
+      t.status = 'DISABLED';
+      showToast('分类「' + t.name + '」已停用');   // BR-DICT-05
+      renderTree(); renderRight();
+    });
+  } else {
+    t.status = 'ENABLED';
+    showToast('分类「' + t.name + '」已启用');
+    renderTree(); renderRight();
+  }
+}
+function deleteType(id) {
+  var t = dictTypes.filter(function(x) { return x.id === id; })[0];
+  if (!t) return;
+  if (t.isSystem) { showToast('系统内置分类不可删除'); return; }   // BR-DICT-03
+  if (t.items.length > 0) { showToast('该分类下存在 ' + t.items.length + ' 个字典项，无法删除'); return; }   // BR-DICT-02
+  askConfirm('删除分类', '确定删除分类「' + t.name + '」吗？删除后不可恢复。', false, function() {
+    dictTypes = dictTypes.filter(function(x) { return x.id !== id; });
+    currentTypeId = dictTypes.length ? dictTypes[0].id : null;
+    showToast('分类「' + t.name + '」已删除');
+    renderTree(); renderRight();
+  });
+}
+
+/* ---------- 字典项弹窗 ---------- */
+function openItemModal(id) {
+  var t = currentType(); if (!t) { showToast('请先选择左侧分类'); return; }
+  itemModalMode = id > 0 ? 'edit' : 'add';
+  itemEditId = id > 0 ? id : null;
+  $('itemModalTitle').textContent = (itemModalMode === 'edit' ? '编辑字典项' : '新增字典项') + ' - ' + t.name;
+  var it = itemEditId ? t.items.filter(function(x) { return x.id === itemEditId; })[0] : null;
+  $('ifLabel').value = it ? it.label : '';
+  $('ifValue').value = it ? it.value : '';
+  $('ifClass').value = it ? (it.cssClass || '') : '';
+  $('ifSort').value = it ? it.sort : 0;
+  $('ifRemark').value = it ? it.remark : '';
+  showModal('itemModal');
+}
+function saveItem() {
+  var t = currentType(); if (!t) return;
+  var label = $('ifLabel').value.trim();
+  var value = $('ifValue').value.trim();
+  var cssClass = $('ifClass').value;
+  var sort = parseInt($('ifSort').value, 10) || 0;
+  var remark = $('ifRemark').value.trim();
+  if (!label) { showToast('请输入标签'); return; }
+  if (!value) { showToast('请输入值'); return; }
+  if (itemModalMode === 'add' && t.items.some(function(x) { return x.value === value; })) {
+    showToast('同分类下该值已存在'); return;   // BR-DICT-06
+  }
+  if (itemModalMode === 'add') {
+    var maxId = dictTypes.reduce(function(m, tt) {
+      return Math.max(m, tt.items.reduce(function(m2, x) { return Math.max(m2, x.id); }, 0));
+    }, 1000);
+    t.items.push({ id: maxId + 1, label: label, value: value, cssClass: cssClass, sort: sort, remark: remark, status: 'ENABLED', refCount: 0 });
+    showToast('字典项「' + label + '」已创建');
+  } else {
+    var it = t.items.filter(function(x) { return x.id === itemEditId; })[0];
+    it.label = label; it.value = value; it.cssClass = cssClass; it.sort = sort; it.remark = remark;
+    showToast('字典项已更新');
+  }
+  closeModal('itemModal');
+  renderTree(); renderRight();
+}
+function toggleItemStatus(itemId) {
+  var t = currentType(); if (!t) return;
+  var it = t.items.filter(function(x) { return x.id === itemId; })[0];
+  if (!it) return;
+  it.status = it.status === 'ENABLED' ? 'DISABLED' : 'ENABLED';
+  showToast(it.status === 'ENABLED' ? '已启用' : '已停用（业务下拉将不再显示该项）');
+  renderRight();
+}
+function deleteItem(itemId) {
+  var t = currentType(); if (!t) return;
+  var it = t.items.filter(function(x) { return x.id === itemId; })[0];
+  if (!it) return;
+  if (it.refCount > 0) {
+    showToast('该字典项已被 ' + it.refCount + ' 条数据引用，无法删除');   // BR-DICT-04
+    return;
+  }
+  askConfirm('删除字典项', '确定删除字典项「' + it.label + '」吗？删除后不可恢复。', false, function() {
+    t.items = t.items.filter(function(x) { return x.id !== itemId; });
+    showToast('字典项「' + it.label + '」已删除');
+    renderTree(); renderRight();
+  });
+}
+
+/* ---------- 弹窗通用：遮罩点击 / ESC 关闭 ---------- */
+document.querySelectorAll('.modal-overlay').forEach(function(o) {
+  o.addEventListener('click', function(e) { if (e.target === o) o.classList.remove('show'); });
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(function(o) { o.classList.remove('show'); });
+});
+
+/* ---------- 初始化 ---------- */
+renderTree();
+renderRight();
+</script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
 </html>
