@@ -1034,7 +1034,40 @@
     .ec-export-btn:hover { filter: brightness(1.06); }
     .ec-export-btn:active { transform: translateY(1px); }
     .ec-export-btn svg { width: 13px; height: 13px; }
-  </style>
+      /* ========== 所属区划级联筛选（移植 ent-manage 三列版：区/街道/社区） ========== */
+    .flt-region-trigger {
+      width: 240px; height: 32px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: #fff; font-size: var(--font-size-sm); font-family: inherit;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; color: var(--text-primary); box-sizing: border-box; text-align: left;
+    }
+    .flt-region-trigger #fltRegionLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flt-region-popover {
+      position: absolute; z-index: 1100; left: 0; top: calc(100% + 4px);
+      background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-md);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px; width: 440px; max-width: min(440px, 80vw);
+      max-height: 380px; display: none; flex-direction: column;
+    }
+    .flt-region-popover.open { display: flex; }
+    .flt-region-clear-row { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .flt-region-col {
+      flex: 1; min-width: 0; border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+      overflow-y: auto; max-height: 240px; background: var(--bg-primary);
+    }
+    .flt-region-col .flt-col-head {
+      padding: 6px 10px; font-size: var(--font-size-xs); font-weight: 600;
+      color: var(--text-secondary); background: var(--bg-tertiary, var(--bg-section));
+      border-bottom: 1px solid var(--border-light); position: sticky; top: 0;
+    }
+    .flt-region-col .flt-col-item {
+      padding: 7px 12px; font-size: var(--font-size-sm); cursor: pointer; color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .flt-region-col .flt-col-item:hover { background: var(--bg-section-alt); }
+    .flt-region-col .flt-col-item.active { background: var(--primary-light); color: var(--primary); font-weight: 600; }
+    .flt-region-col .flt-col-empty { padding: 10px 12px; font-size: var(--font-size-xs); color: var(--text-tertiary); }
+</style>
 </head>
 <body>
   <div class="module-page page-container" data-module="super-admin/key-place">
@@ -1085,52 +1118,24 @@
 
         <!-- 双栏布局：左树 + 右主区 -->
         <div class="drill-body">
-          <!-- 左栏：区划筛选树 -->
-          <aside class="tree-panel" id="treePanel">
-            <div class="tree-panel-title">区划筛选</div>
-            <input type="text" class="tree-search" id="treeSearch" placeholder="搜索街道 / 社区" oninput="onTreeSearchInput()">
-            <div class="tree-list" id="treeList">
-              <!-- 动态渲染 -->
-            </div>
-          </aside>
-
           <!-- 右栏：统计 + 查询 + 列表 -->
           <div class="drill-main">
-            <!-- 统计卡片 -->
-            <div class="stats-row">
-              <div class="stat-card">
-                <div class="stat-card-body">
-                  <div class="stat-label">场所总数</div>
-                  <div class="stat-value" id="statTotal">0</div>
-                </div>
-                <div class="stat-indicator" style="background: var(--primary);"></div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card-body">
-                  <div class="stat-label">红码</div>
-                  <div class="stat-value" id="statRed">0</div>
-                </div>
-                <div class="stat-indicator" style="background: var(--danger);"></div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card-body">
-                  <div class="stat-label">黄码</div>
-                  <div class="stat-value" id="statYellow">0</div>
-                </div>
-                <div class="stat-indicator" style="background: var(--warning);"></div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-card-body">
-                  <div class="stat-label">绿码</div>
-                  <div class="stat-value" id="statGreen">0</div>
-                </div>
-                <div class="stat-indicator" style="background: var(--success);"></div>
-              </div>
-            </div>
-
             <!-- 筛选区 -->
             <div class="filter-card">
               <div class="filter-bar">
+                <div class="filter-item" style="position:relative;">
+                  <label>所属区划：</label>
+                  <button type="button" class="flt-region-trigger" id="fltRegionTrigger" onclick="toggleFltRegionPopover(event)"><span id="fltRegionLabel">全部区域</span><span style="color: var(--text-tertiary); font-size: 11px;">▼</span></button>
+                  <div class="flt-region-popover" id="fltRegionPopover" onclick="event.stopPropagation()">
+                    <input type="text" style="width: 100%; height: 30px; flex: none; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--font-size-sm); margin-bottom: 10px; box-sizing: border-box; outline: none;" id="fltRegionSearch" placeholder="搜索街道 / 社区..." oninput="onFltRegionSearch()">
+                    <div class="flt-region-clear-row"><button type="button" class="etk-link" id="fltRegionClear">清空筛选</button></div>
+                    <div style="display:flex;gap:8px;">
+                      <div class="flt-region-col" id="fltRegionColDistrict"></div>
+                      <div class="flt-region-col" id="fltRegionColStreet"></div>
+                      <div class="flt-region-col" id="fltRegionColCommunity"></div>
+                    </div>
+                  </div>
+                </div>
                 <div class="filter-item">
                   <label>场所名称：</label>
                   <input type="text" id="filterKeyword" placeholder="搜索场所名称">
@@ -1651,10 +1656,81 @@
     // ========== 下钻到场所列表 ==========
     let currentDomainId = '';
     let currentDomainName = '';
-    // 区划树状态
-    let selectedRegion = { type: 'district', code: '440305', name: '南山区' };
-    let expandedNodes = new Set(['440305']);
-    let treeSearchKeyword = '';
+    // 所属区划查询条件（2026-12-13 形态基线：树下线，区划进查询条件）
+    let fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+    /* ========== 所属区划级联（移植 ent-manage 三列版；区划进查询条件，替代原左侧区划树） ========== */
+    function renderFltRegionPanel() {
+      if (typeof buildDistrictTree !== 'function') return;
+      var districtTree = buildDistrictTree();
+      if (!districtTree[0]) return;
+      var districtCol = document.getElementById('fltRegionColDistrict');
+      var streetCol = document.getElementById('fltRegionColStreet');
+      var communityCol = document.getElementById('fltRegionColCommunity');
+      var search = document.getElementById('fltRegionSearch');
+      var keyword = search ? search.value.trim() : '';
+
+      districtCol.innerHTML = '<div class="flt-col-head">区</div><div class="flt-col-item active">' + (districtTree[0].name || '南山区') + '</div>';
+
+      var streets = districtTree[0].children || [];
+      if (keyword) streets = streets.filter(function(s) { return s.name.indexOf(keyword) >= 0 || (s.children || []).some(function(c) { return c.name.indexOf(keyword) >= 0; }); });
+      if (!fltRegionState.streetCode || !streets.some(function(s) { return String(s.id) === String(fltRegionState.streetCode); })) {
+        if (streets.length) { fltRegionState.street = streets[0].name; fltRegionState.streetCode = streets[0].id; fltRegionState.community = ''; fltRegionState.communityId = ''; }
+      }
+      streetCol.innerHTML = '<div class="flt-col-head">街道</div>' + streets.map(function(s) {
+        var active = String(s.id) === String(fltRegionState.streetCode);
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickStreet(\'' + s.id + '\',\'' + s.name.replace(/'/g, "\\'") + '\')">' + s.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配街道</div>';
+
+      var selectedStreet = (districtTree[0].children || []).find(function(s) { return String(s.id) === String(fltRegionState.streetCode); });
+      var communities = selectedStreet ? (selectedStreet.children || []) : [];
+      if (keyword) communities = communities.filter(function(c) { return c.name.indexOf(keyword) >= 0; });
+      communityCol.innerHTML = '<div class="flt-col-head">社区</div>' + (fltRegionState.streetCode ? (communities.map(function(c) {
+        var active = String(c.id) === String(fltRegionState.communityId);
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickCommunity(\'' + c.id + '\',\'' + c.name.replace(/'/g, "\\'") + '\')">' + c.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配社区</div>') : '<div class="flt-col-empty">请先选街道</div>');
+    }
+
+    function setFltRegionLabel() {
+      var label = document.getElementById('fltRegionLabel');
+      if (!label) return;
+      if (!fltRegionState.street) { label.textContent = '全部区域'; return; }
+      var parts = ['南山区', fltRegionState.street];
+      if (fltRegionState.community) parts.push(fltRegionState.community);
+      label.textContent = parts.join(' / ');
+    }
+
+    window.toggleFltRegionPopover = function(ev) {
+      ev.stopPropagation();
+      var pop = document.getElementById('fltRegionPopover');
+      if (pop.classList.contains('open')) { pop.classList.remove('open'); }
+      else { pop.classList.add('open'); renderFltRegionPanel(); }
+    };
+    window.onFltRegionSearch = function() { renderFltRegionPanel(); };
+    window.onFltRegionPickStreet = function(id, name) {
+      fltRegionState.street = name; fltRegionState.streetCode = id;
+      fltRegionState.community = ''; fltRegionState.communityId = '';
+      setFltRegionLabel(); renderFltRegionPanel(); filterPlaceList();
+    };
+    window.onFltRegionPickCommunity = function(id, name) {
+      fltRegionState.community = name; fltRegionState.communityId = id;
+      setFltRegionLabel(); renderFltRegionPanel(); filterPlaceList();
+    };
+    /* 弹层外点击关闭 + 清空筛选 */
+    document.addEventListener('click', function(ev) {
+      var pop = document.getElementById('fltRegionPopover');
+      var trigger = document.getElementById('fltRegionTrigger');
+      if (pop && pop.classList.contains('open') && !pop.contains(ev.target) && trigger && !trigger.contains(ev.target)) {
+        pop.classList.remove('open');
+      }
+    });
+    var fltClearBtn = document.getElementById('fltRegionClear');
+    if (fltClearBtn) fltClearBtn.addEventListener('click', function() {
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+      setFltRegionLabel();
+      document.getElementById('fltRegionPopover').classList.remove('open');
+      filterPlaceList();
+    });
+
 
     function drillInto(domainId, domainName) {
       currentDomainId = domainId;
@@ -1667,14 +1743,9 @@
         window.parent.postMessage({ type: 'setBreadcrumb', items: ['超管端', '重点场所管理', domainName] }, '*');
       } catch (e) {}
       // 重置区划筛选
-      selectedRegion = { type: 'district', code: '440305', name: '南山区' };
-      expandedNodes = new Set(['440305']);
-      treeSearchKeyword = '';
-      const searchInput = document.getElementById('treeSearch');
-      if (searchInput) searchInput.value = '';
-      renderTree();
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+      setFltRegionLabel();
       renderPlaceList();
-      updateStats();
     }
 
     function goBackToCards() {
@@ -1687,147 +1758,17 @@
       } catch (e) {}
     }
 
-    // ========== 区划树：统计 / 渲染 / 交互 ==========
-    function countPlacesAtNode(type, code, name) {
-      const places = placeData[currentDomainId] || [];
-      if (type === 'district') return places.length;
-      if (type === 'street') return places.filter(p => p.street === name).length;
-      if (type === 'community') return places.filter(p => p.community === name).length;
-      return 0;
-    }
-
-    function nodeMatchesSearch(name) {
-      if (!treeSearchKeyword) return false;
-      return name.toLowerCase().includes(treeSearchKeyword.toLowerCase());
-    }
-
-    function streetMatchedBySearch(street) {
-      if (!treeSearchKeyword) return true;
-      if (nodeMatchesSearch(street.name)) return true;
-      return street.communities.some(c => nodeMatchesSearch(c.name));
-    }
-
-    function communityMatchedBySearch(c) {
-      if (!treeSearchKeyword) return true;
-      return nodeMatchesSearch(c.name);
-    }
-
-    function renderTree() {
-      const list = document.getElementById('treeList');
-      if (!list) return;
-      const root = KEY_PLACE_REGION_TREE;
-      const rootCount = countPlacesAtNode('district', root.code, root.name);
-      const isRootSelected = selectedRegion.type === 'district' && selectedRegion.code === root.code;
-      const isRootExpanded = expandedNodes.has(root.code);
-
-      // 街道层
-      const streetItems = root.streets.filter(streetMatchedBySearch).map(street => {
-        const streetCount = countPlacesAtNode('street', street.code, street.name);
-        const isStreetSelected = selectedRegion.type === 'street' && selectedRegion.code === street.code;
-        const isStreetExpanded = expandedNodes.has(street.code) || (treeSearchKeyword && street.communities.some(c => nodeMatchesSearch(c.name)));
-        const matched = nodeMatchesSearch(street.name);
-
-        const communityItems = street.communities.filter(communityMatchedBySearch).map(commObj => {
-          const community = commObj.name;
-          const ccount = countPlacesAtNode('community', '', community);
-          const isCommunitySelected = selectedRegion.type === 'community' && selectedRegion.code === street.code + '_' + community;
-          const cMatched = nodeMatchesSearch(community);
-          return `
-            <div class="tree-node">
-              <div class="tree-node-row ${isCommunitySelected ? 'selected' : ''} ${cMatched && !isCommunitySelected ? 'matched' : ''}"
-                   onclick="selectRegion('community','${street.code}_${community.replace(/'/g,"\\'")}','${community.replace(/'/g,"\\'")}')">
-                <span class="tree-toggle placeholder"></span>
-                <span class="tree-label" title="${community}">${community}</span>
-                <span class="tree-badge">${ccount}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <div class="tree-node ${isStreetExpanded ? 'expanded' : ''}">
-            <div class="tree-node-row ${isStreetSelected ? 'selected' : ''} ${matched && !isStreetSelected ? 'matched' : ''}">
-              <span class="tree-toggle" onclick="event.stopPropagation();toggleNode('${street.code}')">▶</span>
-              <span class="tree-label" onclick="selectRegion('street','${street.code}','${street.name}')" title="${street.name}">${street.name}</span>
-              <span class="tree-badge">${streetCount}</span>
-            </div>
-            <div class="tree-children">${communityItems}</div>
-          </div>
-        `;
-      }).join('');
-
-      list.innerHTML = `
-        <div class="tree-node ${isRootExpanded ? 'expanded' : ''}">
-          <div class="tree-node-row ${isRootSelected ? 'selected' : ''}">
-            <span class="tree-toggle" onclick="event.stopPropagation();toggleNode('${root.code}')">▶</span>
-            <span class="tree-label" onclick="selectRegion('district','${root.code}','${root.name}')">${root.name}</span>
-            <span class="tree-badge">${rootCount}</span>
-          </div>
-          <div class="tree-children">${streetItems}</div>
-        </div>
-      `;
-    }
-
-    function toggleNode(code) {
-      if (expandedNodes.has(code)) {
-        expandedNodes.delete(code);
-      } else {
-        expandedNodes.add(code);
-      }
-      renderTree();
-    }
-
-    function selectRegion(type, code, name) {
-      selectedRegion = { type: type, code: code, name: name };
-      // 选择街道时，自动展开
-      if (type === 'street') expandedNodes.add(code);
-      // 选择社区时，自动展开其上级街道
-      if (type === 'community') {
-        const streetCode = code.split('_')[0];
-        expandedNodes.add(streetCode);
-        expandedNodes.add('440305');
-      }
-      pg.setPage(1);
-      renderTree();
-      renderPlaceList();
-      updateStats();
-    }
-
-    function onTreeSearchInput() {
-      treeSearchKeyword = document.getElementById('treeSearch').value.trim();
-      if (treeSearchKeyword) {
-        // 命中时自动展开所有街道（祖先）
-        KEY_PLACE_REGION_TREE.streets.forEach(s => {
-          if (nodeMatchesSearch(s.name) || s.communities.some(c => nodeMatchesSearch(c.name))) {
-            expandedNodes.add(s.code);
-          }
-        });
-        expandedNodes.add('440305');
-      }
-      renderTree();
-    }
-
-    // ========== 统计卡（随树筛选） ==========
-    function updateStats() {
-      const places = getFilteredPlaces();
-      document.getElementById('statTotal').textContent = places.length;
-      document.getElementById('statRed').textContent = places.filter(p => p.code_state === 'red').length;
-      document.getElementById('statYellow').textContent = places.filter(p => p.code_state === 'yellow').length;
-      document.getElementById('statGreen').textContent = places.filter(p => p.code_state === 'green').length;
-    }
-
     // ========== 场所列表渲染 ==========
     function getFilteredPlaces() {
       let places = placeData[currentDomainId] || [];
 
-      // 区划树过滤
-      if (selectedRegion.type === 'street') {
-        places = places.filter(p => p.street_code === selectedRegion.code);
-      } else if (selectedRegion.type === 'community') {
-        const [streetCode, communityName] = selectedRegion.code.split('_');
-        places = places.filter(p => p.street_code === streetCode && p.community === communityName);
+      // 所属区划查询条件（区划级联：街道=street_code；社区=street_code+社区名）
+      if (fltRegionState.streetCode) {
+        places = places.filter(p => String(p.street_code) === String(fltRegionState.streetCode));
       }
-      // type === 'district' 时不过滤（全南山区）
+      if (fltRegionState.community) {
+        places = places.filter(p => p.community === fltRegionState.community);
+      }
 
       const keyword = document.getElementById('filterKeyword').value.trim().toLowerCase();
       const status = document.getElementById('filterStatus').value;
@@ -1878,8 +1819,7 @@
       if (!pageData.length) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无数据</td></tr>';
         if (window.__placeSelApi) window.__placeSelApi.refresh();
-        updateStats();
-        return;
+          return;
       }
 
       tbody.innerHTML = pageData.map((p, i) => {
@@ -1911,11 +1851,12 @@
       }).join('');
 
       if (window.__placeSelApi) window.__placeSelApi.refresh();
-      updateStats();
     }
 
     function filterPlaceList() { pg.setPage(1); renderPlaceList(); }
     function resetPlaceFilter() {
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+      setFltRegionLabel();
       document.getElementById('filterKeyword').value = '';
       document.getElementById('filterStatus').value = '';
       pg.setPage(1);
@@ -2478,8 +2419,7 @@
       saveKeyPlaceData(placeData);
       closePlaceModal();
       renderPlaceList();
-      renderTree();
-      renderDomainCards();
+            renderDomainCards();
     }
 
     // ========== 关联企业行 ==========
@@ -3679,8 +3619,7 @@
         placeData[currentDomainId] = places.filter(x => x.id !== id);
         saveKeyPlaceData(placeData);
         renderPlaceList();
-        renderTree();
-        renderDomainCards();
+                renderDomainCards();
         showToast('删除成功', 'success');
       }
     }
@@ -3971,13 +3910,14 @@
     ];
   }
 
+
+
   function scopeSummary() {
     var parts = [];
     if (typeof currentDomainId !== 'undefined' && currentDomainId) parts.push('领域：' + domainName(currentDomainId));
     else parts.push('全部重点场所领域');
-    var region = (typeof selectedRegion !== 'undefined') ? selectedRegion : null;
-    if (region && region.type === 'street') parts.push('街道=' + region.name);
-    if (region && region.type === 'community') parts.push('社区=' + region.name);
+    if (fltRegionState.street) parts.push('街道=' + fltRegionState.street);
+    if (fltRegionState.community) parts.push('社区=' + fltRegionState.community);
     var keywordEl = document.getElementById('filterKeyword');
     if (keywordEl && keywordEl.value.trim()) parts.push('场所含「' + keywordEl.value.trim() + '」');
     var statusEl = document.getElementById('filterStatus');
