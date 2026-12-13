@@ -91,6 +91,12 @@
     }
   }
 
+  /* 任务清单按模块过滤（2026-12-13 定案：项目页只见项目任务、企业页只见企业任务）。
+     同端 storageKey 共享存储——存储层保持全量（跨页下载不丢数据），UI 层（列表/角标/清空）按 moduleKey 过滤 */
+  function visibleTasks() {
+    return loadTasks().filter(function (task) { return task.moduleKey === config.moduleKey; });
+  }
+
   /* 兼容保留：旧状态字段判定（进度现按时间推导，见 taskRunning/progressOf） */
   function taskActive(task) {
     return task.status === 'queued' || task.status === 'packaging' || task.status === 'running';
@@ -124,7 +130,7 @@
       '#ecExportMask{z-index:1350}',
       '#ecDeleteMask{z-index:1400}',
       '.ec-dialog{background:#fff;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);width:640px;max-width:calc(100vw - 48px);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}',
-      '.ec-dialog-tasks{width:880px;height:860px;max-height:92vh}',
+      '.ec-dialog-tasks{width:960px;height:800px;max-height:92vh}',
       '.ec-dialog-tasks .ec-body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}',
       '.ec-task-scroll{flex:1;min-height:0;overflow:auto}',
       '.ec-tasks-pager{flex:none;padding-top:12px}',
@@ -158,16 +164,21 @@
       '.ec-switch-text{font-size:13px;color:#646a73}',
       '.ec-photo-tip{margin-left:auto;font-size:12px;color:#8f959e}',
       '.ec-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px}',
-      '.ec-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}',
+      /* min-width:0 counter 页面裸选择器 table{min-width:1100px} 串扰（弹窗表格被强撑宽→横向滚动） */
+      '.ec-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;min-width:0}',
       '.ec-table th{background:#f5f7fa;text-align:left;padding:10px 12px;font-weight:600;color:#1f2329;white-space:nowrap}',
       '.ec-table td{padding:7px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle;color:#1f2329}',
-      /* 列宽与内容对齐：时间列需完整显示 YYYY-MM-DD HH:mm（~124px）；进度=百分比+mini条唯一承载列；状态列只放标签 */
-      '.ec-table th:nth-child(1),.ec-table td:nth-child(1){width:88px}',
-      '.ec-table th:nth-child(3),.ec-table td:nth-child(3){width:56px}',
-      '.ec-table th:nth-child(4),.ec-table td:nth-child(4){width:116px}',
-      '.ec-table th:nth-child(5),.ec-table td:nth-child(5){width:140px}',
-      '.ec-table th:nth-child(6),.ec-table td:nth-child(6){width:96px}',
-      '.ec-table th:nth-child(7),.ec-table td:nth-child(7){width:104px}',
+      /* 列宽与内容对齐（弹窗 960px 定宽）：文件记录列自适应（≥318px，完整文件名+范围摘要不截断）；
+         时间列需完整显示 YYYY-MM-DD HH:mm（~139px）；进度=百分比+mini条唯一承载列；状态列只放标签。
+         作用域限定 .ec-dialog-tasks 且逐列 counter max-width:none——挂 body 下的弹窗表格会被页面自有
+         「thead th:nth-child(N)」width+max-width 列宽规则串扰（2026-12-13 修复：各页列宽错乱+横向滚动） */
+      '.ec-dialog-tasks .ec-table th:nth-child(1),.ec-dialog-tasks .ec-table td:nth-child(1){width:104px;max-width:none}',
+      '.ec-dialog-tasks .ec-table th:nth-child(2),.ec-dialog-tasks .ec-table td:nth-child(2){width:auto;max-width:none}',
+      '.ec-dialog-tasks .ec-table th:nth-child(3),.ec-dialog-tasks .ec-table td:nth-child(3){width:52px;max-width:none}',
+      '.ec-dialog-tasks .ec-table th:nth-child(4),.ec-dialog-tasks .ec-table td:nth-child(4){width:118px;max-width:none}',
+      '.ec-dialog-tasks .ec-table th:nth-child(5),.ec-dialog-tasks .ec-table td:nth-child(5){width:140px;max-width:none}',
+      '.ec-dialog-tasks .ec-table th:nth-child(6),.ec-dialog-tasks .ec-table td:nth-child(6){width:88px;max-width:none}',
+      '.ec-dialog-tasks .ec-table th:nth-child(7),.ec-dialog-tasks .ec-table td:nth-child(7){width:96px;max-width:none}',
       '.ec-table td:nth-child(n+3){white-space:nowrap}',
       '.ec-task-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.ec-task-scope{color:#8f959e;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -181,7 +192,7 @@
       '.ec-tag-done{background:#e8ffea;color:#00b42a}',
       '.ec-tag-fail{background:#ffece8;color:#f53f3f}',
       '.ec-progress{color:#8f959e;font-size:12px;margin-left:4px}',
-      '.ec-empty{display:flex;align-items:center;justify-content:center;min-height:580px;text-align:center;color:#8f959e;padding:0 16px;box-sizing:border-box}',
+      '.ec-empty{display:flex;align-items:center;justify-content:center;min-height:240px;text-align:center;color:#8f959e;padding:0 16px;box-sizing:border-box}',
       '.ec-confirm-text{font-size:13px;color:#1f2329;line-height:1.8;word-break:break-word}',
       '.ec-badge{display:none;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#f53f3f;color:#fff;font-size:11px;line-height:16px;text-align:center;box-sizing:border-box;margin-left:4px;vertical-align:1px}',
       '.ec-badge.show{display:inline-block}',
@@ -342,14 +353,15 @@
 
   function tickTasks() {
     var tasks = loadTasks();
-    var running = tasks.some(taskRunning);
+    var mine = visibleTasks();
+    var running = mine.some(taskRunning);
     var justFinished = lastRunningCount > 0 && !running;
     /* 有进行中任务时持续重绘进度；刚全部完成的那一帧也要重绘（避免停在 9x%） */
     if (running || justFinished) {
       renderBadge();
       if (isShown('ecTasksMask')) renderTaskList();
     }
-    lastRunningCount = running ? tasks.filter(taskRunning).length : 0;
+    lastRunningCount = running ? mine.filter(taskRunning).length : 0;
     stopTimerIfIdle(tasks);
   }
 
@@ -363,8 +375,8 @@
   /* ======================= 徽标 ======================= */
 
   function renderBadge() {
-    /* 2.0 样例语义：badge = 进行中（导出中）任务数 */
-    var count = loadTasks().filter(taskRunning).length;
+    /* 2.0 样例语义：badge = 进行中（导出中）任务数（仅当前模块，跨模块任务不计入） */
+    var count = visibleTasks().filter(taskRunning).length;
     var badges = document.querySelectorAll('.ec-badge');
     for (var i = 0; i < badges.length; i++) {
       badges[i].textContent = count > 99 ? '99+' : String(count);
@@ -542,7 +554,7 @@
   }
 
   function renderTaskList() {
-    var tasks = loadTasks();
+    var tasks = visibleTasks();
     var box = document.getElementById('ecTaskListBody');
     if (!box) return;
     var pager = ensureTaskPager();
@@ -612,22 +624,22 @@
     showMask('ecDeleteMask');
   }
 
-  /* 清空记录（2.0 形态）：二次确认后移除全部任务 */
+  /* 清空记录（2.0 形态）：二次确认后移除当前模块全部任务（其他模块任务不受影响） */
   function askClearAll() {
-    var tasks = loadTasks();
+    var tasks = visibleTasks();
     if (!tasks.length) return;
     var running = tasks.some(taskRunning);
     pendingDeleteId = '__ALL__';
     document.getElementById('ecDeleteText').textContent = running
-      ? '确定清空全部导出记录吗？正在生成的任务将被取消打包（' + tasks.length + ' 条）。'
-      : '确定清空全部导出记录吗？共 ' + tasks.length + ' 条，已下载的文件不受影响。';
+      ? '确定清空本页面的全部导出记录吗？正在生成的任务将被取消打包（' + tasks.length + ' 条）。'
+      : '确定清空本页面的全部导出记录吗？共 ' + tasks.length + ' 条，已下载的文件不受影响。';
     showMask('ecDeleteMask');
   }
 
   function confirmDelete() {
     if (!pendingDeleteId) return;
     var tasks = pendingDeleteId === '__ALL__'
-      ? []
+      ? loadTasks().filter(function (item) { return item.moduleKey !== config.moduleKey; })
       : loadTasks().filter(function (item) { return item.id !== pendingDeleteId; });
     saveTasks(tasks);
     pendingDeleteId = null;
