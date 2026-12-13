@@ -79,6 +79,36 @@ thead th:nth-child(11),tbody td:nth-child(11){width:260px;min-width:260px;max-wi
 thead th:nth-child(11){z-index:4;background:var(--bg-table-header)}
 tbody td:nth-child(11){background:var(--bg-primary)}
 tbody tr:hover td:nth-child(11){background:var(--bg-section)}
+/* —— 2.0 导出范式：三列冻结（勾选/序号/项目名称，页面自实现 sticky；操作列右冻结为页面既有） —— */
+thead th.col-check{left:0;z-index:4}
+thead th.col-index{left:40px;z-index:4}
+thead th.col-name{left:80px;z-index:4}
+tbody td.col-check,tbody td.col-index,tbody td.col-name{position:sticky;z-index:1;background:var(--bg-primary)}
+tbody td.col-check{left:0}
+tbody td.col-index{left:40px}
+tbody td.col-name{left:80px}
+tbody tr:nth-child(even) td.col-check,tbody tr:nth-child(even) td.col-index,tbody tr:nth-child(even) td.col-name{background:var(--bg-primary)}
+tbody tr:hover td.col-check,tbody tr:hover td.col-index,tbody tr:hover td.col-name{background:var(--bg-section)}
+tbody tr.etk-row-picked td{background:#eaf3ff!important}
+tbody tr.etk-row-picked:hover td{background:#e3eeff!important}
+/* —— 2.0 导出范式：下载清单 + 导出 双按钮 —— */
+.ec-entry-btn, .ec-export-btn {
+  height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+  position: relative; transition: background .15s, border-color .15s, filter .15s;
+}
+.ec-entry-btn { border: 1px solid #9cc3fb; color: #1677ff; background: #fff; }
+.ec-entry-btn:hover { background: #f2f8ff; border-color: #6aa8ff; }
+.ec-entry-btn svg { width: 13px; height: 13px; }
+.ec-entry-btn .ec-badge { margin-left: 0; }
+.ec-export-btn {
+  border: none; color: #fff;
+  background: linear-gradient(100deg, #2b7bff, #1558ee);
+  box-shadow: 0 2px 6px rgba(22,102,245,.22);
+}
+.ec-export-btn:hover { filter: brightness(1.06); }
+.ec-export-btn:active { transform: translateY(1px); }
+.ec-export-btn svg { width: 13px; height: 13px; }
 
 /* 页面私有标签变体（framework.css 未提供） */
 .tag-success{background:var(--success-light);color:var(--success)}
@@ -145,30 +175,9 @@ tbody tr:hover td:nth-child(11){background:var(--bg-section)}
   </div>
   <div id="pdPage" style="display:none"></div>
   <div class="drill-body">
-    <!-- 左侧树形区域 -->
-    <div class="tree-panel">
-      <div class="tree-search">
-        <span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
-        <input type="text" id="treeSearchInput" placeholder="搜索街道、社区、领域" onkeyup="filterTree()">
-      </div>
-      <div class="tree-tabs">
-        <button class="tree-tab active" id="tabStreet" onclick="switchTreeTab('street')">区划</button>
-        <button class="tree-tab" id="tabDomain" onclick="switchTreeTab('domain')">领域</button>
-      </div>
-      <div class="tree-content" id="treeContent">
-        <!-- 树形内容由JS渲染 -->
-      </div>
-    </div>
-    <!-- 右侧内容区 -->
+    <!-- 2.0：左树移除、统计卡移除（对齐企业基本信息形态），区划/领域经查询条件 -->
+<!-- 右侧内容区 -->
     <div class="drill-main">
-    <!-- 统计卡片 -->
-    <div class="stats-row" id="statsRow" style="grid-template-columns:repeat(5,1fr)">
-      <div class="stat-card"><div class="stat-card-body"><div class="stat-label">辖区项目总数</div><div class="stat-value" id="statTotal">0</div></div><div class="stat-indicator" style="background:var(--primary)"></div></div>
-      <div class="stat-card"><div class="stat-card-body"><div class="stat-label">在建项目</div><div class="stat-value" id="statBuilding">0</div></div><div class="stat-indicator" style="background:var(--success)"></div></div>
-      <div class="stat-card"><div class="stat-card-body"><div class="stat-label">停工项目</div><div class="stat-value" id="statStopped">0</div></div><div class="stat-indicator" style="background:var(--warning)"></div></div>
-      <div class="stat-card"><div class="stat-card-body"><div class="stat-label">竣工项目</div><div class="stat-value" id="statCompleted">0</div></div><div class="stat-indicator" style="background:var(--text-tertiary)"></div></div>
-      <div class="stat-card"><div class="stat-card-body"><div class="stat-label">运营项目</div><div class="stat-value" id="statOperation">0</div></div><div class="stat-indicator" style="background:#722ed1"></div></div>
-    </div>
     <!-- 筛选栏 -->
     <div class="filter-card">
       <div class="filter-bar">
@@ -199,15 +208,24 @@ tbody tr:hover td:nth-child(11){background:var(--bg-section)}
         <div class="list-title">项目列表</div>
         <div class="list-actions">
           <button class="btn btn-primary" type="button" onclick="openAddModal()">+ 新增项目</button>
+          <button class="ec-entry-btn" id="btnEcEntry" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+            下载清单
+          </button>
+          <button class="ec-export-btn" id="btnProjectExport" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出
+          </button>
+          <span id="projColsHost"></span>
         </div>
       </div>
       <div class="table-wrap" id="projectTableWrap">
         <table>
           <thead><tr>
-            <th class="col-check"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this.checked)"></th>
+            <th class="col-check"><input type="checkbox" id="etk-chk-all"></th>
             <th class="col-index">序号</th>
-            <th>项目名称</th><th>项目编号</th><th>领域小类</th><th>项目小类</th>
-            <th>项目状态</th><th>所属区域</th><th>安全码</th><th>创建时间</th><th class="action-col">操作</th>
+            <th class="col-name" data-col="projectName">项目名称</th><th data-col="projectNo">项目编号</th><th data-col="domainName">领域小类</th><th data-col="projectType">项目小类</th>
+            <th data-col="status">项目状态</th><th data-col="region">所属区域</th><th data-col="code">安全码</th><th data-col="createTime">创建时间</th><th class="action-col">操作</th>
           </tr></thead>
           <tbody id="projectTableBody"><tr><td colspan="11" class="no-data">加载中...</td></tr></tbody>
         </table>
@@ -523,13 +541,7 @@ function initDomainSelect(){
 }
 
 // ==================== 统计 ====================
-function updateStats(){
-  document.getElementById('statTotal').textContent = filteredProjects.length;
-  document.getElementById('statBuilding').textContent = filteredProjects.filter(function(p){return p.projectCategory === '1' && p.projectStatus === '2';}).length;
-  document.getElementById('statStopped').textContent = filteredProjects.filter(function(p){return p.projectCategory === '1' && p.projectStatus === '3';}).length;
-  document.getElementById('statCompleted').textContent = filteredProjects.filter(function(p){return p.projectCategory === '1' && p.projectStatus === '4';}).length;
-  document.getElementById('statOperation').textContent = filteredProjects.filter(function(p){return p.projectCategory === '2';}).length;
-}
+function updateStats(){ /* 2.0 对齐企业基本信息：统计卡已移除，保留空实现供既有调用点安全 */ }
 
 // ==================== 分页组件 ====================
 var pg = new Pagination('paginationBar', {
@@ -541,6 +553,25 @@ var pg = new Pagination('paginationBar', {
   }
 });
 var pgState = { page: 1, size: 10, total: 0 };
+
+/* ========== 2.0 导出范式：列设置 ========== */
+var PROJECT_COLS = [
+  { key: 'projectNo', title: '项目编号' },
+  { key: 'domainName', title: '领域小类' },
+  { key: 'projectType', title: '项目小类' },
+  { key: 'status', title: '项目状态' },
+  { key: 'region', title: '所属区域' },
+  { key: 'code', title: '安全码' },
+  { key: 'createTime', title: '创建时间' }
+];
+var projColsVisible = {}; /* key -> false 隐藏，缺省全显 */
+function projColOn(key){ return projColsVisible[key] !== false; }
+function syncHeadCols(){
+  PROJECT_COLS.forEach(function(col){
+    var th = document.querySelector('thead th[data-col="' + col.key + '"]');
+    if(th) th.style.display = projColOn(col.key) ? '' : 'none';
+  });
+}
 
 function renderTable(){
   var typeVal = document.getElementById('filterType').value;
@@ -556,13 +587,16 @@ function renderTable(){
     if(kw && !(p.projectName.toLowerCase().includes(kw) || p.projectNo.toLowerCase().includes(kw))) return false;
     return true;
   });
+  window.__projFiltered = rows; /* 2.0 导出数据源：列表当前查询条件结果 */
   pgState.total = rows.length;
   var start = (pgState.page - 1) * pgState.size;
   var pageRows = rows.slice(start, start + pgState.size);
   var tbody = document.getElementById('projectTableBody');
+  syncHeadCols();
   if(pageRows.length === 0){
     tbody.innerHTML = '<tr><td colspan="11" class="no-data">暂无数据</td></tr>';
     pg.setTotal(0);
+    if(window.__projSelApi) window.__projSelApi.refresh();
     syncTableScroll();
     return;
   }
@@ -575,26 +609,31 @@ function renderTable(){
       statusCls = statusTagMap[p.projectStatus] || 'tag-default';
       statusName = statusMap[p.projectStatus] || '—';
     }
-    // 码色：从 mock 数据 codeColor 字段读取
     var codeColor = p.codeColor || 'green';
-    var codeLabel = codeColor === 'red' ? '红码' : codeColor === 'yellow' ? '黄码' : '绿码';
-    var codeColorHex = codeColor === 'red' ? '#ff4d4f' : codeColor === 'yellow' ? '#faad14' : '#52c41a';
+    var codeLabel = codeColor === 'red' ? '红码' : codeColor === 'yellow' ? '黄码' : codeColor === 'gray' ? '灰码' : '绿码';
     var seq = start + idx + 1;
+    var areaText = (p.regionName||'') + ' / ' + (p.streetName||'') + (p.gridName ? ' / ' + p.gridName : '');
     return '<tr>' +
-      '<td class="col-check"><input type="checkbox" class="row-checkbox" data-id="' + p.id + '" onchange="syncSelectAllState()"></td>' +
+      '<td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="' + p.id + '"></td>' +
       '<td class="col-index">' + seq + '</td>' +
-      '<td title="' + p.projectName + '">' + p.projectName + '</td>' +
-      '<td title="' + p.projectNo + '">' + p.projectNo + '</td>' +
-      '<td>' + (p.domainName||'') + '</td>' +
-      '<td>' + (p.projectType||'') + '</td>' +
-      '<td><span class="tag ' + statusCls + '">' + statusName + '</span></td>' +
-      '<td title="' + (p.regionName||'') + ' / ' + (p.streetName||'') + ' / ' + (p.communityName||'') + ' / ' + (p.gridName||'') + '">' + (p.regionName||'') + ' / ' + (p.streetName||'') + (p.gridName ? ' / ' + p.gridName : '') + '</td>' +
-      '<td><span class="code-cell ' + codeColor + '" title="安全码：' + p.safetyCode + '（' + codeLabel + '）" onclick="showToast(\'安全码：' + p.safetyCode + '（' + codeLabel + '）\')">' + QR_ICON_SVG + '</span></td>' +
-      '<td>' + (p.createTime||'') + '</td>' +
-      '<td class="action-col"><div class="table-action-group"><button class="btn-link" onclick="openEditModal(\'' + p.id + '\')">编辑</button><button class="btn-link" onclick="deleteProject(\'' + p.id + '\')">删除</button><button class="btn-link" onclick="viewDetail(\'' + p.id + '\')">查看</button><button class="btn-link" onclick="resetPwd(\'' + p.id + '\')">重置密码</button></div></td>' +
+      '<td class="col-name" title="' + p.projectName + '">' + p.projectName + '</td>' +
+      (projColOn('projectNo') ? '<td title="' + p.projectNo + '">' + p.projectNo + '</td>' : '') +
+      (projColOn('domainName') ? '<td>' + (p.domainName||'') + '</td>' : '') +
+      (projColOn('projectType') ? '<td>' + (p.projectType||'') + '</td>' : '') +
+      (projColOn('status') ? '<td><span class="tag ' + statusCls + '">' + statusName + '</span></td>' : '') +
+      (projColOn('region') ? '<td title="' + areaText + '">' + areaText + '</td>' : '') +
+      (projColOn('code') ? '<td style="text-align:center"><span class="code-cell ' + codeColor + '" title="安全码：' + p.safetyCode + '（' + codeLabel + '）">' + QR_ICON_SVG + '</span></td>' : '') +
+      (projColOn('createTime') ? '<td>' + (p.createTime||'') + '</td>' : '') +
+      '<td class="action-col"><div class="table-action-group">' +
+      '<button class="btn-link" data-id="' + p.id + '" onclick="openEditModal(this.dataset.id)">编辑</button>' +
+      '<button class="btn-link" data-id="' + p.id + '" onclick="deleteProject(this.dataset.id)">删除</button>' +
+      '<button class="btn-link" data-id="' + p.id + '" onclick="viewDetail(this.dataset.id)">查看</button>' +
+      '<button class="btn-link" data-id="' + p.id + '" onclick="resetPwd(this.dataset.id)">重置密码</button>' +
+      '</div></td>' +
       '</tr>';
   }).join('');
   pg.setTotal(pgState.total);
+  if(window.__projSelApi) window.__projSelApi.refresh();
   syncTableScroll();
 }
 
@@ -616,16 +655,7 @@ function syncTableScroll(){
 }
 window.addEventListener('resize', syncTableScroll);
 
-// ==================== 全选/反选 — SKILL.md §4.3.2 ====================
-function toggleSelectAll(checked) {
-  document.querySelectorAll('.row-checkbox').forEach(function(cb) { cb.checked = checked; });
-}
-function syncSelectAllState() {
-  var all = document.querySelectorAll('.row-checkbox');
-  var checked = document.querySelectorAll('.row-checkbox:checked');
-  var selectAllEl = document.getElementById('selectAll');
-  if (selectAllEl) selectAllEl.checked = all.length > 0 && all.length === checked.length;
-}
+// ==================== 全选/反选：2.0 范式由 ExportTableKit.selection 接管（跨页勾选） ====================
 
 // ==================== 分页逻辑已由 pagination.js 组件接管 ====================
 
@@ -1254,11 +1284,7 @@ function filterTreeData(nodes, keyword){
 }
 
 // 初始化树形
-function initTree(){
-  fillTreeCounts(streetTreeData, 'street');
-  fillTreeCounts(domainTreeData, 'domain');
-  refreshTree();
-}
+function initTree(){ /* 2.0 对齐企业基本信息：左树已移除，保留空实现供既有调用点安全 */ }
 
 function initDistrictSelect(){
   // 表单区划级联（fDistrict）
@@ -1456,6 +1482,185 @@ renderTable();
 </script>
 <script>
 (function() { 'use strict'; var CONFIG = { moduleId: 'sa-project-manage', moduleName: '项目信息管理' }; var state = { initialized: false }; function init() { if (state.initialized) return; console.log('[' + CONFIG.moduleId + '] 模块初始化'); state.initialized = true; } if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); } window.destroyModule = function() { console.log('[' + CONFIG.moduleId + '] 模块销毁'); state.initialized = false; }; })();
+</script>
+<script src="../../js/vendor/exceljs.min.js"></script>
+<script src="../../js/vendor/qrcode.min.js"></script>
+<script src="../../js/vendor/jszip.min.js"></script>
+<script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
+<script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+<script src="../../js/shared/export-center.js?v=20261212h"></script>
+<script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.GovExportData;
+  var INDUSTRY_BY_DOMAIN = {
+    '房屋建设工程': '南山区住房和建设局',
+    '市政工程': '南山区城市管理和综合执法局',
+    '公路工程': '南山区交通运输局',
+    '水利工程': '南山区水务局'
+  };
+
+  function codeLabel(project) {
+    var color = project.codeColor || 'green';
+    if (color === 'yellow') return '黄码';
+    if (color === 'red') return '红码';
+    if (color === 'gray') return '灰码';
+    return '绿码';
+  }
+
+  function statusNameOf(project) {
+    if (project.projectCategory === '2') return window.operationStatusMap[project.projectStatus] || '—';
+    return window.statusMap[project.projectStatus] || '—';
+  }
+
+  /* ========== 导出（2.0 范式：补充筛选已废止，导出范围=列表当前查询条件；勾选优先导已选） ========== */
+  function exportSelection() {
+    var selApi = window.__projSelApi;
+    var keys = selApi ? selApi.getSelectedKeys() : [];
+    var rows = window.__projFiltered || [];
+    if (keys && keys.length) {
+      return rows.filter(function (project) { return keys.indexOf(project.id) >= 0; });
+    }
+    return rows;
+  }
+
+  var HEADERS = ['项目名称', '项目编码', '领域大类', '领域小类', '场所数量', '危险源数量', '检查表数量', '码色状态',
+    '执法监督组', '具体地址', '所属街道', '所属社区',
+    '建设单位名称', '建设单位统一社会信用代码', '建设单位主要负责人', '建设单位联系电话',
+    '监理单位名称', '监理单位统一社会信用代码', '监理单位主要负责人', '监理单位联系电话',
+    '施工单位名称', '施工单位统一社会信用代码', '施工单位主要负责人', '施工单位联系电话',
+    '分包单位名称', '分包单位统一社会信用代码', '分包单位主要负责人', '分包单位联系电话',
+    '行业监管单位', '专业监管单位', '属地监管单位'];
+
+  function party(project, type) {
+    var parties = project.parties || [];
+    for (var i = 0; i < parties.length; i++) {
+      if (parties[i].partyType === type) return parties[i];
+    }
+    return {};
+  }
+
+  function partyValues(project, type) {
+    var item = party(project, type);
+    return [item.partyName || '—', item.creditCode || '—', item.contactName || '—', item.contactPhone || '—'];
+  }
+
+  function rowValues(project) {
+    var values = [
+      project.projectName, project.projectNo, D.bigDomain(project.domainName), project.domainName,
+      D.count(project.projectNo, 'place'), D.count(project.projectNo, 'hazard'), D.count(project.projectNo, 'checklist'),
+      codeLabel(project), project.supervisionGroupName || '—', project.address || '—',
+      project.streetName || '—', project.communityName || '—'
+    ];
+    values = values.concat(partyValues(project, 1));
+    values = values.concat(partyValues(project, 3));
+    values = values.concat(partyValues(project, 2));
+    values = values.concat(partyValues(project, 4));
+    values = values.concat([
+      INDUSTRY_BY_DOMAIN[project.domainName] || '—',
+      '南山区应急管理局',
+      project.streetName ? project.streetName + '办' : '—'
+    ]);
+    return values;
+  }
+
+  function scopeSummary() {
+    var parts = [];
+    var typeVal = document.getElementById('filterType').value;
+    var statusVal = document.getElementById('filterStatus').value;
+    var domainVal = document.getElementById('filterDomain').value;
+    var regionVal = document.getElementById('filterRegion').value;
+    var keyword = document.getElementById('filterKeyword').value.trim();
+    if (typeVal === '1') parts.push('在建项目');
+    if (typeVal === '2') parts.push('运营项目');
+    if (statusVal) parts.push('状态=' + (window.statusMap[statusVal] || window.operationStatusMap[statusVal] || statusVal));
+    if (domainVal) parts.push('领域=' + domainVal);
+    if (regionVal) parts.push('区划=' + regionVal);
+    if (keyword) parts.push('关键词「' + keyword + '」');
+    return parts.length ? parts.join('；') : '全部项目';
+  }
+
+  /* ========== 项目码二维码（2.0：每项目一张卡片图，打包 zip） ========== */
+  function getProjectQrcodeObjects() {
+    var rows = exportSelection();
+    return rows.map(function (p) {
+      return {
+        name: p.projectName,
+        objectType: 'project',
+        url: 'https://demo.safety-platform.cn/scan?type=project&id=' + encodeURIComponent(p.projectNo || p.id)
+      };
+    });
+  }
+
+  if (!window.ExportCenter) return;
+  window.ExportCenter.init({
+    moduleKey: 'super-project-manage',
+    moduleName: '项目清单',
+    exportTitle: '导出项目清单',
+    filePrefix: '项目清单',
+    entryButtonId: 'btnEcEntry',
+    storageKey: 'sa_super_export_tasks',
+    showPhotoSwitch: false,
+    exportOptions: [
+      { value: 'list', ico: 'list', name: '导出项目清单', desc: '按当前列表范围导出项目数据表格（Excel）' },
+      { value: 'qrcode', ico: 'qrcode', name: '导出项目二维码', desc: '每个项目一张二维码卡片图，打包为压缩包（zip）下载' }
+    ],
+    getQrcodeObjects: getProjectQrcodeObjects,
+    scopeSummary: scopeSummary,
+    emptyText: '暂无可导出项目',
+    getData: function () {
+      var rows = exportSelection();
+      return {
+        headers: HEADERS.slice(),
+        values: rows.map(rowValues),
+        photoSvgs: rows.map(function () { return HEADERS.map(function () { return null; }); })
+      };
+    }
+  });
+
+  /* ========== 2.0 导出范式接线：跨页勾选 / 列设置 / 导出入口 / 即时查询 ========== */
+  function openProjExport() {
+    if (!window.ExportCenter) return;
+    if (window.__projSelApi) ExportCenter.setSelectedCount(window.__projSelApi.count());
+    ExportCenter.openExportDialog();
+  }
+
+  function initExportKit() {
+    if (!window.ExportTableKit) return;
+    window.__projSelApi = ExportTableKit.selection({
+      tableWrap: '#projectTableWrap',
+      barHost: '#projectTableWrap',
+      onExportSelected: openProjExport,
+      onChange: function (n) {
+        if (window.ExportCenter) ExportCenter.setSelectedCount(n);
+      }
+    });
+    ExportTableKit.columnSettings({
+      host: '#projColsHost',
+      columns: (window.PROJECT_COLS || []),
+      onChange: function (visible) {
+        window.projColsVisible = visible;
+        if (typeof window.renderTable === 'function') window.renderTable();
+      }
+    });
+    var btnExport = document.getElementById('btnProjectExport');
+    if (btnExport) btnExport.addEventListener('click', openProjExport);
+    /* 即时查询：下拉 change 即查，文本 Enter 即查 */
+    ['filterType', 'filterStatus', 'filterDomain', 'filterRegion'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', function () { window.renderTable(); });
+    });
+    var kw = document.getElementById('filterKeyword');
+    if (kw) kw.addEventListener('keydown', function (event) { if (event.key === 'Enter') window.renderTable(); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initExportKit);
+  } else {
+    initExportKit();
+  }
+})();
 </script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
