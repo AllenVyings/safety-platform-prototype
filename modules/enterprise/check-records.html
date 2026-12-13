@@ -39,7 +39,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 .filter-card .filter-bar select,.filter-card .filter-bar input[type="text"],.filter-card .filter-bar input[type="date"]{width:240px;flex:0 0 240px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-md);font-size:var(--font-size-sm);box-sizing:border-box;background:var(--bg-primary)}
 .filter-to{color:var(--text-secondary);font-size:var(--font-size-sm);padding:0 2px}
 .list-panel{position:relative;flex:1;min-width:0;min-height:0;background:var(--bg-primary);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);padding:16px 20px;display:flex;flex-direction:column;overflow:hidden}
-.list-export{position:absolute;top:30px;right:20px;z-index:2}
+.list-export{position:absolute;top:30px;right:20px;z-index:15} /* 高于表头 z-index:14：列设置弹层在容器 stacking context 内，容器被压则弹层点击被拦 */
 .list-title{font-size:var(--font-size-md);font-weight:600;color:var(--text-primary);padding-left:12px;border-left:4px solid var(--primary);line-height:1.6;margin:0 0 8px}
 .list-sub{font-size:var(--font-size-sm);color:var(--text-secondary);margin-bottom:12px}
 .list-panel .table-wrap{flex:0 0 auto;min-height:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -93,6 +93,28 @@ html,body{height:100%;margin:0;overflow:hidden}
 .detail-table .cell-clip{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .result-tag{display:inline-block;padding:0 8px;height:22px;line-height:20px;border-radius:var(--radius-sm);font-size:var(--font-size-xs);background:var(--bg-primary)}
 .result-ok{color:var(--success);border:1px solid #b7eb8f;background:#f6ffed}
+
+/* ========== 2.0 导出范式（2026-12-13 批5接入）：双按钮 / 三列冻结 / 列设置 ========== */
+.list-export{display:flex;gap:8px;align-items:center}
+.ec-entry-btn,.ec-export-btn{height:28px;padding:0 12px;border-radius:5px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;position:relative;transition:background .15s,border-color .15s,filter .15s}
+.ec-entry-btn{border:1px solid #9cc3fb;color:#1677ff;background:#fff}
+.ec-entry-btn:hover{background:#f2f8ff;border-color:#6aa8ff}
+.ec-entry-btn svg{width:13px;height:13px}
+.ec-entry-btn .ec-badge{margin-left:0}
+.ec-export-btn{border:none;color:#fff;background:linear-gradient(100deg,#2b7bff,#1558ee);box-shadow:0 2px 6px rgba(22,102,245,.22)}
+.ec-export-btn:hover{filter:brightness(1.06)}
+.ec-export-btn:active{transform:translateY(1px)}
+.ec-export-btn svg{width:13px;height:13px}
+/* 三列冻结：勾选(48)/序号(64)/检查表名称(240)——页面自实现 sticky（主键取列表首业务列） */
+.list-panel .table-wrap thead th.col-check,.list-panel .table-wrap thead th.col-index,.list-panel .table-wrap thead th.col-name{z-index:14}
+.list-panel .table-wrap th.col-check,.list-panel .table-wrap td.col-check{left:0;width:48px;min-width:48px;max-width:48px;text-align:center}
+.list-panel .table-wrap th.col-index,.list-panel .table-wrap td.col-index{left:48px}
+.list-panel .table-wrap th.col-name,.list-panel .table-wrap td.col-name{left:112px;width:240px;min-width:240px;max-width:240px}
+.list-panel .table-wrap td.col-check,.list-panel .table-wrap td.col-index,.list-panel .table-wrap td.col-name{position:sticky;z-index:1;background:var(--bg-primary)}
+.list-panel .table-wrap tbody tr:hover td.col-check,.list-panel .table-wrap tbody tr:hover td.col-index,.list-panel .table-wrap tbody tr:hover td.col-name{background:var(--bg-section-alt)}
+.list-panel .table-wrap tbody tr.etk-row-picked td.col-check,.list-panel .table-wrap tbody tr.etk-row-picked td.col-index,.list-panel .table-wrap tbody tr.etk-row-picked td.col-name{background:#eaf3ff !important}
+.list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-check,.list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-index,.list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-name{background:#e3eeff !important}
+.table-wrap input[type="checkbox"]{width:15px;height:15px;cursor:pointer;margin:0}
 </style>
 </head>
 <body>
@@ -156,7 +178,17 @@ html,body{height:100%;margin:0;overflow:hidden}
         </div>
       </div>
       <div class="list-panel table-card">
-        <button class="btn btn-default list-export" id="btnExport" type="button">批量导出</button>
+        <div class="list-export">
+          <button class="ec-entry-btn" id="btnEcEntry" type="button" title="查看后台打包任务与历史下载记录">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+            下载清单
+          </button>
+          <button class="ec-export-btn" id="btnExport" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            导出
+          </button>
+          <span id="entColsHost"></span>
+        </div>
         <div class="list-title">检查记录</div>
         <div class="list-sub" id="currentNode"></div>
         <div class="table-wrap" id="recordTable"></div>
@@ -192,6 +224,10 @@ html,body{height:100%;margin:0;overflow:hidden}
 <script src="../../js/key-place-data.js?v=20261029-2"></script>
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
 <script src="../../js/pagination.js"></script>
+<script src="../../js/vendor/exceljs.min.js"></script>
+<script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+<script src="../../js/shared/export-center.js?v=20261213c"></script>
+<script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
 <script>
 (function() {
   var ICON = {
@@ -442,28 +478,39 @@ html,body{height:100%;margin:0;overflow:hidden}
     syncPager(rows.length);
     var start = (state.page - 1) * state.pageSize;
     var pageRows = rows.slice(start, start + state.pageSize);
-    var html = '<table><thead><tr><th class="col-index">序号</th><th class="col-name">检查表名称</th><th class="col-name">管控对象</th><th>管控对象类型</th><th>检查类型</th><th>检查人</th><th>检查时间</th><th>是否有隐患</th><th>已完成/隐患总数</th><th class="operation-col">操作</th></tr></thead><tbody>';
+    /* 表头随 colOn 条件输出（与行单元格同步显隐，列设置即时生效） */
+    var html = '<table><thead><tr><th class="col-check"><input type="checkbox" id="etk-chk-all"></th><th class="col-index">序号</th><th class="col-name">检查表名称</th>' +
+      (colOn('object') ? '<th>管控对象</th>' : '') +
+      (colOn('objectType') ? '<th>管控对象类型</th>' : '') +
+      (colOn('checkType') ? '<th>检查类型</th>' : '') +
+      (colOn('checker') ? '<th>检查人</th>' : '') +
+      (colOn('checkTime') ? '<th>检查时间</th>' : '') +
+      (colOn('hazardFlag') ? '<th>是否有隐患</th>' : '') +
+      (colOn('hazardStat') ? '<th>已完成/隐患总数</th>' : '') +
+      '<th class="operation-col">操作</th></tr></thead><tbody>';
     if (!pageRows.length) {
-      html += '<tr><td class="empty-row" colspan="10">暂无检查记录</td></tr>';
+      html += '<tr><td class="empty-row" colspan="11">暂无检查记录</td></tr>';
     } else {
       pageRows.forEach(function(record, index) {
         var hasHazard = record.hazardTotal > 0;
         html += '<tr>';
+        html += '<td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="' + esc(record.id) + '"></td>';
         html += '<td class="col-index">' + (start + index + 1) + '</td>';
         html += '<td class="col-name"><span class="cell-clip">' + esc(record.formName) + '</span></td>';
-        html += '<td class="col-name"><span class="cell-clip">' + esc(record.objectName) + '</span></td>';
-        html += '<td>' + objectTypeTag(record.objectType) + '</td>';
-        html += '<td>' + typeTag(record.checkType) + '</td>';
-        html += '<td title="' + esc(record.checker) + '">' + esc(record.checker) + '</td>';
-        html += '<td>' + esc(record.time) + '</td>';
-        html += '<td>' + (hasHazard ? '<span class="tag tag-red">有隐患</span>' : '<span class="tag tag-green">无隐患</span>') + '</td>';
-        html += '<td>' + record.hazardFixed + '/' + record.hazardTotal + '</td>';
+        html += (colOn('object') ? '<td><span class="cell-clip">' + esc(record.objectName) + '</span></td>' : '');
+        html += (colOn('objectType') ? '<td>' + objectTypeTag(record.objectType) + '</td>' : '');
+        html += (colOn('checkType') ? '<td>' + typeTag(record.checkType) + '</td>' : '');
+        html += (colOn('checker') ? '<td title="' + esc(record.checker) + '">' + esc(record.checker) + '</td>' : '');
+        html += (colOn('checkTime') ? '<td>' + esc(record.time) + '</td>' : '');
+        html += (colOn('hazardFlag') ? '<td>' + (hasHazard ? '<span class="tag tag-red">有隐患</span>' : '<span class="tag tag-green">无隐患</span>') + '</td>' : '');
+        html += (colOn('hazardStat') ? '<td>' + record.hazardFixed + '/' + record.hazardTotal + '</td>' : '');
         html += '<td class="operation-col"><div class="table-action-group"><button class="btn-link" type="button" data-view="' + esc(record.id) + '">查看</button></div></td>';
         html += '</tr>';
       });
     }
     html += '</tbody></table>';
     document.getElementById('recordTable').innerHTML = html;
+    if (window.__entChkSelApi) window.__entChkSelApi.refresh();
     syncTableScroll();
   }
 
@@ -497,13 +544,188 @@ html,body{height:100%;margin:0;overflow:hidden}
     showToast.timer = setTimeout(function() { el.remove(); }, 2000);
   }
 
-  function exportRecords() {
-    var total = matched().length;
-    if (!total) {
-      showToast('暂无可导出的检查记录');
-      return;
+  /* ========== 2.0 导出范式（批5接入）：列设置 / 勾选导出 / 全异步任务 ========== */
+  var ENT_CHK_COLS = [
+    { key: 'object', title: '管控对象' },
+    { key: 'objectType', title: '管控对象类型' },
+    { key: 'checkType', title: '检查类型' },
+    { key: 'checker', title: '检查人' },
+    { key: 'checkTime', title: '检查时间' },
+    { key: 'hazardFlag', title: '是否有隐患' },
+    { key: 'hazardStat', title: '已完成/隐患总数' }
+  ];
+  var entColsVisible = null; /* null = 全显 */
+  function colOn(key) { return !entColsVisible || entColsVisible[key] !== false; }
+
+  function exportSelection() {
+    var selApi = window.__entChkSelApi;
+    var keys = selApi ? selApi.getSelectedKeys() : [];
+    var rows = matched();
+    if (keys && keys.length) {
+      return rows.filter(function (record) { return keys.indexOf(record.id) >= 0; });
     }
-    showToast('已导出当前筛选结果 ' + total + ' 条');
+    return rows;
+  }
+
+  /* 22 列（对齐 2.0 §2.1 企业侧检查记录；每条隐患一行，无隐患检查单独一行隐患列填「—」） */
+  function exportHeaders(withPhotos) {
+    var headers = ['管控对象名称', '检查表名称', '检查内容', '检查时间'];
+    if (withPhotos) headers.push('检查照片');
+    headers = headers.concat(['检查人', '签字照片', '检查分类', '隐患类型', '隐患描述', '隐患等级']);
+    if (withPhotos) headers.push('隐患照片');
+    headers = headers.concat(['整改方式', '隐患整改人', '整改时间']);
+    if (withPhotos) headers.push('整改照片');
+    headers = headers.concat(['整改反馈', '整改依据', '复核人', '复核结果', '复核意见', '复核时间']);
+    return headers;
+  }
+
+  var DESC_POOL = ['现场灭火器压力表指针低于绿区', '配电箱柜门未上锁且标识缺失', '作业区警示线磨损模糊未更新', '应急照明灯具测试失效', '周转垛堆放超高层高超标', '消防通道被临时物料局部占用'];
+  var REVIEWER_POOL = ['周敏', '吴强', '郑晓岚'];
+
+  function hazardRowsOf(record) {
+    var D = window.GovExportData;
+    var rows = [];
+    var total = record.hazardTotal || 0;
+    for (var i = 0; i < total; i++) {
+      var seed = record.id + ':' + i;
+      var sample = SAMPLE_CHECKS[D.hash(seed) % SAMPLE_CHECKS.length];
+      var method = D.pick(seed + 'm', ['立即整改', '限期整改（7天）', '限期整改（15天）']);
+      var rectTime = D.addDays(record.time.slice(0, 10), 2 + D.hash(seed + 'd') % 4);
+      var reviewResult = D.pick(seed + 'r', ['同意', '同意', '不同意']);
+      rows.push({
+        content: sample.content,
+        hazardType: sample.hazardType,
+        desc: D.pick(seed + 'desc', DESC_POOL),
+        level: D.pick(seed + 'lv', ['一般隐患', '一般隐患', '重大事故隐患']),
+        method: method,
+        rectifier: D.pick(seed + 'p', ['李四', '王五', '张伟']),
+        rectTime: rectTime + ' 10:00:00',
+        feedback: D.pick(seed + 'f', ['已完成现场整改并复检通过', '已更换合格配件并登记台账', '已清理现场并设置警示标识']),
+        basis: '—',
+        reviewer: D.pick(seed + 'rp', REVIEWER_POOL),
+        reviewResult: reviewResult,
+        reviewOpinion: reviewResult === '同意' ? '核实属实，同意整改结果' : '整改不彻底，需二次复核',
+        reviewTime: D.addDays(rectTime, 1) + ' 14:30:00'
+      });
+    }
+    return rows;
+  }
+
+  function exportRowValues(record, hazard, withPhotos) {
+    var D = window.GovExportData;
+    var values = [record.objectName, record.formName];
+    if (hazard) values.push(hazard.content);
+    else values.push('—');
+    values.push(record.time);
+    if (withPhotos) values.push('');
+    values.push(record.checker);
+    if (withPhotos) values.push('');
+    values.push(record.checkType);
+    if (hazard) {
+      values = values.concat([hazard.hazardType, hazard.desc, hazard.level]);
+      if (withPhotos) values.push('');
+      values = values.concat([hazard.method, hazard.rectifier, hazard.rectTime]);
+      if (withPhotos) values.push('');
+      values = values.concat([hazard.feedback, hazard.basis, hazard.reviewer, hazard.reviewResult, hazard.reviewOpinion, hazard.reviewTime]);
+    } else {
+      values = values.concat(['—', '—', '—']);
+      if (withPhotos) values.push('');
+      values = values.concat(['—', '—', '—']);
+      if (withPhotos) values.push('');
+      values = values.concat(['—', '—', '—', '—', '—', '—']);
+    }
+    return values;
+  }
+
+  function exportScopeSummary() {
+    var applied = state.applied;
+    var node = findNode(state.selectedId);
+    var parts = [PREFIX[node.type] + '：' + node.name];
+    if (applied.form) parts.push('检查表含「' + applied.form + '」');
+    if (applied.objectName) parts.push('管控对象含「' + applied.objectName + '」');
+    if (applied.objectType) parts.push('对象类型=' + document.getElementById('filterObjectType').selectedOptions[0].textContent);
+    if (applied.checkType) parts.push('检查类型=' + applied.checkType);
+    if (applied.checker) parts.push('检查人含「' + applied.checker + '」');
+    if (applied.hazard === 'yes') parts.push('有隐患');
+    if (applied.hazard === 'no') parts.push('无隐患');
+    if (applied.start || applied.end) parts.push('检查时间 ' + (applied.start || '…') + ' 至 ' + (applied.end || '…'));
+    return parts.join('；');
+  }
+
+  function initExport() {
+    if (!window.ExportCenter) return;
+    window.ExportCenter.init({
+      moduleKey: 'ent-check-records',
+      moduleName: '检查记录',
+      exportTitle: '导出检查记录',
+      filePrefix: '检查记录',
+      entryButtonId: 'btnEcEntry',
+      storageKey: 'sa_ent_export_tasks',
+      batchExportInTasks: false, /* 双按钮页：导出统一走列表上方按钮（2026-12-12 定案） */
+      emptyText: '暂无可导出检查记录',
+      scopeSummary: exportScopeSummary,
+      getData: function (_filters, withPhotos) {
+        var D = window.GovExportData;
+        var records = exportSelection();
+        var headers = exportHeaders(withPhotos);
+        var values = [];
+        var photoSvgs = [];
+        records.forEach(function (record) {
+          var hazards = hazardRowsOf(record);
+          var list = hazards.length ? hazards : [null];
+          list.forEach(function (hazard) {
+            values.push(exportRowValues(record, hazard, withPhotos));
+            var arr = headers.map(function () { return null; });
+            if (withPhotos) {
+              var idx;
+              idx = headers.indexOf('检查照片'); if (idx >= 0) arr[idx] = D.photoSvg('check', record.id);
+              idx = headers.indexOf('签字照片'); if (idx >= 0) arr[idx] = D.photoSvg('check', record.id + 'sign');
+              idx = headers.indexOf('隐患照片'); if (idx >= 0 && hazard) arr[idx] = D.photoSvg('hazard', record.id);
+              idx = headers.indexOf('整改照片'); if (idx >= 0 && hazard) arr[idx] = D.photoSvg('reform', record.id);
+            }
+            photoSvgs.push(arr);
+          });
+        });
+        return { headers: headers, values: values, photoSvgs: photoSvgs };
+      }
+    });
+  }
+
+  function openEntCheckExport() {
+    if (!window.ExportCenter) return;
+    if (window.__entChkSelApi) ExportCenter.setSelectedCount(window.__entChkSelApi.count());
+    ExportCenter.openExportDialog();
+  }
+
+  function initExportKit() {
+    if (!window.ExportTableKit) return;
+    window.__entChkSelApi = ExportTableKit.selection({
+      tableWrap: '#recordTable',
+      barHost: '#recordTable',
+      onExportSelected: openEntCheckExport,
+      onChange: function (n) {
+        if (window.ExportCenter) ExportCenter.setSelectedCount(n);
+      }
+    });
+    ExportTableKit.columnSettings({
+      host: '#entColsHost',
+      columns: ENT_CHK_COLS,
+      onChange: function (visible) {
+        entColsVisible = visible;
+        renderList();
+      }
+    });
+    var btnExport = document.getElementById('btnExport');
+    if (btnExport) btnExport.addEventListener('click', openEntCheckExport);
+    /* 即时查询：下拉 change 即查 / 文本 Enter 即查 */
+    ['filterObjectType', 'filterCheckType', 'filterHazard'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', applyQuery);
+    });
+    ['filterForm', 'filterObject', 'filterChecker'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('keydown', function (event) { if (event.key === 'Enter') applyQuery(); });
+    });
   }
 
   function applyQuery() {
@@ -643,7 +865,7 @@ html,body{height:100%;margin:0;overflow:hidden}
     });
     document.getElementById('btnQuery').addEventListener('click', applyQuery);
     document.getElementById('btnReset').addEventListener('click', resetQuery);
-    document.getElementById('btnExport').addEventListener('click', exportRecords);
+
     document.getElementById('recordTable').addEventListener('click', function(event) {
       var button = event.target.closest('[data-view]');
       if (button) openDetail(button.getAttribute('data-view'));
@@ -721,6 +943,8 @@ html,body{height:100%;margin:0;overflow:hidden}
     bind();
     renderTree();
     renderList();
+    initExport();
+    initExportKit();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

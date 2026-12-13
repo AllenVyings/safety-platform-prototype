@@ -75,6 +75,28 @@ html,body{height:100%;margin:0;overflow:hidden}
 .list-panel .table-wrap th.operation-col,
 .list-panel .table-wrap td.operation-col{min-width:120px;padding:0 28px}
 .list-panel .table-wrap td.empty-row{height:auto;max-width:none;text-align:center;color:var(--text-tertiary);padding:40px 12px}
+
+/* ========== 2.0 导出范式（2026-12-13 批5接入）：双按钮 / 三列冻结 / 列设置 ========== */
+.list-head-actions{display:flex;gap:8px;align-items:center;position:relative;z-index:15} /* 高于表头 z-index:14：列设置弹层在按钮容器 stacking context 内 */
+.ec-entry-btn,.ec-export-btn{height:28px;padding:0 12px;border-radius:5px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;position:relative;transition:background .15s,border-color .15s,filter .15s}
+.ec-entry-btn{border:1px solid #9cc3fb;color:#1677ff;background:#fff}
+.ec-entry-btn:hover{background:#f2f8ff;border-color:#6aa8ff}
+.ec-entry-btn svg{width:13px;height:13px}
+.ec-entry-btn .ec-badge{margin-left:0}
+.ec-export-btn{border:none;color:#fff;background:linear-gradient(100deg,#2b7bff,#1558ee);box-shadow:0 2px 6px rgba(22,102,245,.22)}
+.ec-export-btn:hover{filter:brightness(1.06)}
+.ec-export-btn:active{transform:translateY(1px)}
+.ec-export-btn svg{width:13px;height:13px}
+/* 三列冻结：勾选(48)/序号(64)/隐患描述(240，列表首业务列) */
+.list-panel .table-wrap thead th.col-check,.list-panel .table-wrap thead th.col-index,.list-panel .table-wrap thead th.col-desc{z-index:14}
+.list-panel .table-wrap th.col-check,.list-panel .table-wrap td.col-check{left:0;width:48px;min-width:48px;max-width:48px;text-align:center}
+.list-panel .table-wrap th.col-index,.list-panel .table-wrap td.col-index{left:48px}
+.list-panel .table-wrap th.col-desc,.list-panel .table-wrap td.col-desc{left:112px}
+.list-panel .table-wrap td.col-check,.list-panel .table-wrap td.col-index,.list-panel .table-wrap td.col-desc{position:sticky;z-index:1;background:var(--bg-primary)}
+.list-panel .table-wrap tbody tr:hover td.col-check,.list-panel .table-wrap tbody tr:hover td.col-index,.list-panel .table-wrap tbody tr:hover td.col-desc{background:var(--bg-section-alt)}
+.list-panel .table-wrap tbody tr.etk-row-picked td.col-check,.list-panel .table-wrap tbody tr.etk-row-picked td.col-index,.list-panel .table-wrap tbody tr.etk-row-picked td.col-desc{background:#eaf3ff !important}
+.list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-check,.list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-index,.list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-desc{background:#e3eeff !important}
+.table-wrap input[type="checkbox"]{width:15px;height:15px;cursor:pointer;margin:0}
 .list-panel .pagination{flex-shrink:0;margin-top:auto;padding:16px 0 0;background:transparent;border-top:none}
 .tag-pending{background:#fff1f0;color:#ff4d4f}
 .tag-doing{background:#fff7e6;color:#fa8c16}
@@ -213,62 +235,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 .list-head-actions{display:flex;gap:8px;flex-shrink:0}
 .list-head .btn{flex-shrink:0;display:inline-flex;align-items:center;gap:6px}
 .list-head .btn svg{width:14px;height:14px}
-.task-badge{display:none;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--danger);color:#fff;font-size:11px;line-height:16px;text-align:center;box-sizing:border-box}
-.task-badge.show{display:inline-block}
-/* 导出设置弹窗（§6.3.7.3.11） */
-.modal-overlay#modal-hazard-export{z-index:1150}
-.modal-dialog.export-dialog{width:600px;max-width:calc(100vw - 48px);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;background:#fff;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
-.export-dialog .modal-body{padding:20px 24px;overflow:auto;flex:1;min-height:0}
-.export-dialog .modal-foot{flex-shrink:0;padding:12px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:12px;background:#fff}
-.ex-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
-.ex-grid select{width:100%;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-md);font-size:var(--font-size-sm);box-sizing:border-box;background:var(--bg-primary);outline:none}
-.ex-grid select:focus{border-color:var(--primary)}
-.ex-switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;height:32px}
-.ex-switch input{display:none}
-.ex-slider{width:36px;height:20px;border-radius:10px;background:#d9d9d9;position:relative;transition:background .2s;flex-shrink:0}
-.ex-slider::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
-.ex-switch input:checked + .ex-slider{background:var(--primary)}
-.ex-switch input:checked + .ex-slider::after{left:18px}
-.ex-switch-text{font-size:var(--font-size-sm);color:var(--text-secondary)}
-/* 数据范围信息条：只读上下文，与可编辑控件区分 */
-.ex-scope{background:var(--bg-section-alt);border:1px solid var(--border-light);border-radius:var(--radius-md);padding:12px 16px;margin-bottom:18px}
-.ex-scope-label{font-size:var(--font-size-xs);color:var(--text-tertiary);margin-bottom:4px}
-.ex-scope-value{font-size:var(--font-size-sm);color:var(--text-primary);line-height:1.6;word-break:break-word}
-.ex-scope-count{font-size:var(--font-size-sm);color:var(--text-secondary);margin-top:6px}
-.ex-scope-count b{color:var(--primary);font-size:18px;font-weight:700;padding:0 2px}
-.ex-section-title{font-size:var(--font-size-sm);font-weight:600;color:var(--text-primary);padding-left:10px;border-left:3px solid var(--primary);line-height:1.4;margin:0 0 12px}
-.ex-grid .tf-field{margin-bottom:12px}
-/* 照片开关独立整行，避免与下拉网格高度失衡 */
-.ex-photo-row{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border-light);margin-top:6px;padding-top:14px}
-.ex-photo-row .tf-label{margin-bottom:0}
-.ex-photo-tip{margin-left:auto;font-size:var(--font-size-xs);color:var(--text-tertiary)}
-/* 导出记录任务中心：批量导出内嵌顶部，列表固定列宽、文件名省略 */
-.modal-overlay#modal-export-tasks{z-index:1100}
-.modal-overlay#modal-task-delete{z-index:1200}
-#modal-export-tasks .modal-dialog{width:760px;height:860px;max-height:92vh}
-#modal-export-tasks .modal-body{display:flex;flex-direction:column;overflow:hidden}
-.ex-task-scroll{flex:1;min-height:0;overflow:auto}
-.ex-tasks-pager{flex:none;padding-top:12px}
-.ex-task-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px}
-.ex-task-table{width:100%;border-collapse:collapse;font-size:var(--font-size-sm);table-layout:fixed}
-.ex-task-table th{background:var(--bg-table-header);text-align:left;padding:10px 12px;font-weight:600;color:var(--text-primary);white-space:nowrap}
-.ex-task-table td{padding:7px 12px;border-bottom:1px solid var(--border-light);vertical-align:middle;color:var(--text-primary)}
-.ex-task-table th:nth-child(2),.ex-task-table td:nth-child(2){width:64px}
-.ex-task-table th:nth-child(3),.ex-task-table td:nth-child(3){width:132px}
-.ex-task-table th:nth-child(4),.ex-task-table td:nth-child(4){width:104px}
-.ex-task-table th:nth-child(5),.ex-task-table td:nth-child(5){width:112px}
-.ex-task-table td:nth-child(n+2){white-space:nowrap}
-.ex-task-table .tag{white-space:nowrap}
-.ex-task-table .task-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ex-task-table .task-scope{color:var(--text-secondary);font-size:var(--font-size-xs);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ex-task-table .task-progress{color:var(--text-tertiary);font-size:var(--font-size-xs)}
-.task-actions{display:flex;gap:12px;white-space:nowrap}
-.ex-task-empty{display:flex;align-items:center;justify-content:center;min-height:530px;text-align:center;color:var(--text-tertiary);padding:0 16px}
-/* 删除任务确认弹窗 */
-.modal-dialog.confirm-dialog{width:400px;max-width:calc(100vw - 48px);display:flex;flex-direction:column;overflow:hidden;background:#fff;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
-.confirm-dialog .modal-body{padding:20px 24px}
-.confirm-dialog .modal-foot{flex-shrink:0;padding:12px 24px;border-top:1px solid #f0f0f0;display:flex;justify-content:flex-end;gap:12px}
-.confirm-text{font-size:var(--font-size-sm);color:var(--text-primary);line-height:1.7;word-break:break-word}
+
 #_toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:2000;padding:10px 20px;background:rgba(0,0,0,.78);color:#fff;font-size:14px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none}
 @media (max-width:960px){
   .detail-layout{grid-template-columns:1fr}
@@ -362,7 +329,15 @@ html,body{height:100%;margin:0;overflow:hidden}
             <div class="list-sub" id="currentNode"></div>
           </div>
           <div class="list-head-actions">
-            <button class="btn btn-default" type="button" id="btnTaskList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>导出记录<span class="task-badge" id="taskBadge"></span></button>
+            <button class="ec-entry-btn" id="btnEcEntry" type="button" title="查看后台打包任务与历史下载记录">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              下载清单
+            </button>
+            <button class="ec-export-btn" id="btnHazardExport" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出
+            </button>
+            <span id="entHazColsHost"></span>
           </div>
         </div>
         <div class="table-wrap" id="recordTable"></div>
@@ -429,89 +404,6 @@ html,body{height:100%;margin:0;overflow:hidden}
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-hazard-export">
-  <div class="modal-dialog export-dialog">
-    <div class="modal-head">
-      <span class="modal-head-title">导出隐患记录</span>
-      <button class="modal-head-close" id="btnCloseExport" type="button">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="ex-scope">
-        <div class="ex-scope-label">数据范围</div>
-        <div class="ex-scope-value" id="exScope"></div>
-        <div class="ex-scope-count">当前条件共 <b id="exCountNum">0</b> 条<span id="exEmptyTip"></span></div>
-      </div>
-      <div class="ex-section-title">补充筛选</div>
-      <div class="ex-grid">
-        <div class="tf-field">
-          <label class="tf-label" for="exLevel">隐患等级</label>
-          <select id="exLevel"><option value="">全部</option><option>一般隐患</option><option>重大事故隐患</option></select>
-        </div>
-        <div class="tf-field">
-          <label class="tf-label" for="exMethod">整改方式</label>
-          <select id="exMethod"><option value="">全部</option><option>立即整改</option><option>限期整改</option></select>
-        </div>
-        <div class="tf-field">
-          <label class="tf-label" for="exPerson">整改人</label>
-          <select id="exPerson"></select>
-        </div>
-        <div class="tf-field">
-          <label class="tf-label" for="exReviewer">复核人</label>
-          <select id="exReviewer"></select>
-        </div>
-        <div class="tf-field">
-          <label class="tf-label" for="exSource">检查分类</label>
-          <select id="exSource"><option value="">全部</option><option>企业自查</option><option>政府巡查</option></select>
-        </div>
-      </div>
-      <div class="ex-photo-row">
-        <span class="tf-label">是否导出照片</span>
-        <label class="ex-switch"><input type="checkbox" id="exPhotos"><span class="ex-slider"></span><span class="ex-switch-text" id="exPhotosText">否</span></label>
-        <span class="ex-photo-tip">开启后内嵌隐患照片/整改照片列</span>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn btn-default" type="button" id="btnCancelExport">取消</button>
-      <button class="btn btn-primary" type="button" id="btnDoExport">提交导出任务</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-export-tasks">
-  <div class="modal-dialog export-dialog">
-    <div class="modal-head">
-      <span class="modal-head-title">导出记录</span>
-      <button class="modal-head-close" id="btnCloseTasks" type="button">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="ex-task-toolbar">
-        <button class="btn btn-primary" type="button" id="btnExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>批量导出</button>
-      </div>
-      <div class="ex-task-scroll"><div id="taskListBody"></div></div>
-      <div class="pagination ex-tasks-pager" id="exTasksPager"></div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn btn-primary" type="button" id="btnFootCloseTasks">关闭</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-task-delete">
-  <div class="modal-dialog confirm-dialog">
-    <div class="modal-head">
-      <span class="modal-head-title">删除导出任务</span>
-      <button class="modal-head-close" id="btnCloseDelete" type="button">&times;</button>
-    </div>
-    <div class="modal-body">
-      <div class="confirm-text" id="deleteTaskText"></div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn btn-default" type="button" id="btnCancelDelete">取消</button>
-      <button class="btn btn-danger" type="button" id="btnConfirmDelete">删除</button>
-    </div>
-  </div>
-</div>
-
 <script src="../../js/enterprise-profile.js"></script>
 <script src="../../js/enterprise-org.js"></script>
 <script src="../../js/domain-data.js?v=20261212b"></script>
@@ -520,6 +412,8 @@ html,body{height:100%;margin:0;overflow:hidden}
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
 <script src="../../js/pagination.js"></script>
 <script src="../../js/vendor/exceljs.min.js"></script>
+<script src="../../js/shared/export-center.js?v=20261213c"></script>
+<script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
 <script>
 (function() {
   var ICON = {
@@ -848,25 +742,34 @@ html,body{height:100%;margin:0;overflow:hidden}
     syncPager(rows.length);
     var start = (state.page - 1) * state.pageSize;
     var pageRows = rows.slice(start, start + state.pageSize);
-    var html = '<table><thead><tr><th class="col-index">序号</th><th class="col-desc">隐患描述</th><th>隐患类型</th><th>隐患等级</th><th>整改方式</th><th>整改责任人</th><th>整改状态</th><th class="operation-col">操作</th></tr></thead><tbody>';
+    /* 表头随 colOn 条件输出（与行单元格同步显隐，列设置即时生效）；三列冻结=勾选/序号/隐患描述 */
+    var html = '<table><thead><tr><th class="col-check"><input type="checkbox" id="etk-chk-all"></th><th class="col-index">序号</th><th class="col-desc">隐患描述</th>' +
+      (colOn('hazardType') ? '<th>隐患类型</th>' : '') +
+      (colOn('level') ? '<th>隐患等级</th>' : '') +
+      (colOn('method') ? '<th>整改方式</th>' : '') +
+      (colOn('person') ? '<th>整改责任人</th>' : '') +
+      (colOn('status') ? '<th>整改状态</th>' : '') +
+      '<th class="operation-col">操作</th></tr></thead><tbody>';
     if (!pageRows.length) {
-      html += '<tr><td class="empty-row" colspan="8">暂无隐患记录</td></tr>';
+      html += '<tr><td class="empty-row" colspan="9">暂无隐患记录</td></tr>';
     } else {
       pageRows.forEach(function(row, index) {
         html += '<tr>';
+        html += '<td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="' + esc(row.id) + '"></td>';
         html += '<td class="col-index">' + (start + index + 1) + '</td>';
         html += '<td class="col-desc"><span class="cell-clip">' + esc(row.desc) + '</span></td>';
-        html += '<td>' + esc(row.hazardType) + '</td>';
-        html += '<td>' + levelTag(row.level) + '</td>';
-        html += '<td>' + esc(row.method) + '</td>';
-        html += '<td>' + esc(row.person) + '</td>';
-        html += '<td>' + statusTag(row.status) + '</td>';
+        html += (colOn('hazardType') ? '<td>' + esc(row.hazardType) + '</td>' : '');
+        html += (colOn('level') ? '<td>' + levelTag(row.level) + '</td>' : '');
+        html += (colOn('method') ? '<td>' + esc(row.method) + '</td>' : '');
+        html += (colOn('person') ? '<td>' + esc(row.person) + '</td>' : '');
+        html += (colOn('status') ? '<td>' + statusTag(row.status) + '</td>' : '');
         html += '<td class="operation-col"><div class="table-action-group">' + actionHtml(row) + '</div></td>';
         html += '</tr>';
       });
     }
     html += '</tbody></table>';
     document.getElementById('recordTable').innerHTML = html;
+    if (window.__entHazSelApi) window.__entHazSelApi.refresh();
     syncTableScroll();
   }
 
@@ -1318,8 +1221,16 @@ html,body{height:100%;margin:0;overflow:hidden}
     showToast('已流转给' + target);
   }
 
-  /* ========== 批量导出（§6.3.7.3.11，模板依据《安全码2.0系统导出模板设计文档》企业侧隐患记录） ========== */
-  var EXPORT_HEADERS = ['企业名称', '领域大类', '领域小类', '所属街道', '所属社区', '所属网格', '管控对象', '检查表名称', '检查内容', '检查时间', '检查人', '检查分类', '隐患类型', '隐患描述', '隐患等级', '隐患照片', '整改方式', '整改人', '整改时间', '整改照片', '整改反馈', '整改依据', '复核人', '复核结果', '复核意见', '复核时间'];
+  /* ========== 2.0 导出范式（批5接入，退役自制旧导出系统）：27 列全异步任务 ========== */
+  var ENT_HAZ_COLS = [
+    { key: 'hazardType', title: '隐患类型' },
+    { key: 'level', title: '隐患等级' },
+    { key: 'method', title: '整改方式' },
+    { key: 'person', title: '整改责任人' },
+    { key: 'status', title: '整改状态' }
+  ];
+  var entHazColsVisible = null; /* null = 全显 */
+  function colOn(key) { return !entHazColsVisible || entHazColsVisible[key] !== false; }
 
   function exportSourceLabel(source) {
     return source === '日常自查' ? '企业自查' : '政府巡查';
@@ -1341,20 +1252,24 @@ html,body{height:100%;margin:0;overflow:hidden}
     return { street: parts[1] || '—', community: parts[2] || '—', grid: parts[3] || '—' };
   }
 
-  function exportFilterRows() {
-    var level = document.getElementById('exLevel').value;
-    var method = document.getElementById('exMethod').value;
-    var person = document.getElementById('exPerson').value;
-    var reviewer = document.getElementById('exReviewer').value;
-    var source = document.getElementById('exSource').value;
-    return matched().filter(function(row) {
-      if (level && exportLevel(row.level) !== level) return false;
-      if (method && row.method !== method) return false;
-      if (person && row.person !== person) return false;
-      if (reviewer && reviewerOf(row) !== reviewer) return false;
-      if (source && exportSourceLabel(row.source) !== source) return false;
-      return true;
-    });
+  function exportSelection() {
+    var selApi = window.__entHazSelApi;
+    var keys = selApi ? selApi.getSelectedKeys() : [];
+    var rows = matched();
+    if (keys && keys.length) {
+      return rows.filter(function (row) { return keys.indexOf(row.id) >= 0; });
+    }
+    return rows;
+  }
+
+  /* 27 列 = 26 业务列 + 末尾附加「隐患状态」列（不进列设置面板）；照片开关否时剔除 2 照片列 */
+  function exportHeaders(withPhotos) {
+    var headers = ['企业名称', '领域大类', '领域小类', '所属街道', '所属社区', '所属网格', '管控对象', '检查表名称', '检查内容', '检查时间', '检查人', '检查分类', '隐患类型', '隐患描述', '隐患等级', '隐患照片', '整改方式', '隐患整改人', '整改时间', '整改照片', '整改反馈', '整改依据', '复核人', '复核结果', '复核意见', '复核时间'];
+    if (!withPhotos) {
+      headers = headers.filter(function(h) { return h !== '隐患照片' && h !== '整改照片'; });
+    }
+    headers.push('隐患状态');
+    return headers;
   }
 
   function exportRowValues(row, withPhotos) {
@@ -1383,6 +1298,7 @@ html,body{height:100%;margin:0;overflow:hidden}
       showReview ? (row.reviewResult || (rejected ? '退回重新整改' : '已按要求整改，隐患消除')) : '—',
       showReview ? (row.reviewTime || row.foundAt + ' 16:25') : '—'
     );
+    vals.push(row.status); /* 附加列：隐患状态 */
     return vals;
   }
 
@@ -1397,301 +1313,71 @@ html,body{height:100%;margin:0;overflow:hidden}
     return parts.join('；');
   }
 
-  function updateExportCount() {
-    var n = exportFilterRows().length;
-    document.getElementById('exCountNum').textContent = String(n);
-    document.getElementById('exEmptyTip').textContent = n ? '' : '，暂无可导出记录';
-    document.getElementById('btnDoExport').disabled = n === 0;
-  }
-
-  function openExport() {
-    document.getElementById('exScope').textContent = scopeSummary();
-    var users = ENT_USERS.map(function(u) { return u.name; });
-    ['exPerson', 'exReviewer'].forEach(function(id) {
-      document.getElementById(id).innerHTML = '<option value="">全部</option>' + users.map(function(n) {
-        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
-      }).join('');
-    });
-    document.getElementById('exLevel').value = '';
-    document.getElementById('exMethod').value = '';
-    document.getElementById('exSource').value = '';
-    document.getElementById('exPhotos').checked = false;
-    document.getElementById('exPhotosText').textContent = '否';
-    updateExportCount();
-    document.getElementById('modal-hazard-export').classList.add('show');
-  }
-
-  function closeExport() {
-    document.getElementById('modal-hazard-export').classList.remove('show');
-  }
-
-  /* ========== 导出任务（异步打包：提交→排队→打包→完成→下载，§6.3.7.3.12） ========== */
-  var EXPORT_TASKS_KEY = 'sa_hazard_export_tasks';
-  var taskTimer = null;
-
-  function loadTasks() {
-    try { return JSON.parse(localStorage.getItem(EXPORT_TASKS_KEY)) || []; } catch (err) { return []; }
-  }
-
-  function saveTasks(tasks) {
-    try { localStorage.setItem(EXPORT_TASKS_KEY, JSON.stringify(tasks)); } catch (err) {}
-  }
-
-  function taskActive(t) {
-    return t.status === 'queued' || t.status === 'packaging';
-  }
-
-  function tickTasks() {
-    var tasks = loadTasks();
-    var now = Date.now();
-    var changed = false;
-    tasks.forEach(function(t) {
-      if (t.status === 'queued' && now - t.createdAt >= 1000) {
-        t.status = 'packaging'; t.progress = 0; changed = true;
-      } else if (t.status === 'packaging') {
-        t.progress = Math.min(100, Math.round((now - t.createdAt - 1000) / 40));
-        if (t.progress >= 100) { t.status = 'completed'; t.completedAt = now; }
-        changed = true;
+  function initExport() {
+    if (!window.ExportCenter) return;
+    window.ExportCenter.init({
+      moduleKey: 'ent-hazard-reform',
+      moduleName: '隐患记录',
+      exportTitle: '导出隐患记录',
+      filePrefix: '隐患记录',
+      entryButtonId: 'btnEcEntry',
+      storageKey: 'sa_ent_export_tasks',
+      batchExportInTasks: false, /* 双按钮页：导出统一走列表上方按钮（2026-12-12 定案） */
+      emptyText: '暂无可导出隐患记录',
+      scopeSummary: scopeSummary,
+      getData: function (_filters, withPhotos) {
+        var rows = exportSelection();
+        var headers = exportHeaders(withPhotos);
+        var values = [];
+        var photoSvgs = [];
+        rows.forEach(function (row) {
+          values.push(exportRowValues(row, withPhotos));
+          var arr = headers.map(function () { return null; });
+          if (withPhotos) {
+            var idx;
+            idx = headers.indexOf('隐患照片'); if (idx >= 0) arr[idx] = svgOf('hazard');
+            idx = headers.indexOf('整改照片'); if (idx >= 0 && row.reformTime) arr[idx] = svgOf('reform');
+          }
+          photoSvgs.push(arr);
+        });
+        return { headers: headers, values: values, photoSvgs: photoSvgs };
       }
     });
-    if (changed) {
-      saveTasks(tasks);
-      renderTaskBadge();
-      if (document.getElementById('modal-export-tasks').classList.contains('show')) renderTaskList();
-    }
-    if (!tasks.some(taskActive) && taskTimer) { clearInterval(taskTimer); taskTimer = null; }
   }
 
-  function ensureTaskTimer() {
-    if (!taskTimer) taskTimer = setInterval(tickTasks, 500);
+  function openEntHazExport() {
+    if (!window.ExportCenter) return;
+    if (window.__entHazSelApi) ExportCenter.setSelectedCount(window.__entHazSelApi.count());
+    ExportCenter.openExportDialog();
   }
 
-  function renderTaskBadge() {
-    var n = loadTasks().filter(function(t) { return t.status === 'completed' && !t.downloaded; }).length;
-    var badge = document.getElementById('taskBadge');
-    badge.textContent = n > 99 ? '99+' : String(n);
-    badge.classList.toggle('show', n > 0);
-  }
-
-  function taskStatusTag(t) {
-    if (t.status === 'queued') return '<span class="tag tag-review">排队中</span>';
-    if (t.status === 'packaging') return '<span class="tag tag-doing">打包中</span> <span class="task-progress">' + (t.progress || 0) + '%</span>';
-    if (t.status === 'completed') return '<span class="tag tag-done">已完成</span>';
-    return '<span class="tag tag-pending">失败</span>';
-  }
-
-  var TASKS_PAGE_SIZE = 10;
-  var taskPager = null;
-  var taskPage = 1;
-
-  function ensureTaskPager() {
-    if (!taskPager) {
-      taskPager = new Pagination('exTasksPager', {
-        total: 0,
-        size: TASKS_PAGE_SIZE,
-        onChange: function (page) { taskPage = page; renderTaskList(); }
-      });
-    }
-    return taskPager;
-  }
-
-  function renderTaskList() {
-    var tasks = loadTasks();
-    var box = document.getElementById('taskListBody');
-    var pager = ensureTaskPager();
-    var total = tasks.length;
-    var maxPage = Math.ceil(total / pager.size) || 1;
-    if (taskPage > maxPage) taskPage = maxPage;
-    if (taskPage < 1) taskPage = 1;
-    var pageTasks = tasks.slice((taskPage - 1) * pager.size, taskPage * pager.size);
-    if (pager.total !== total) {
-      pager.page = taskPage;
-      pager.setTotal(total);
-    }
-    var html = '<table class="ex-task-table"><thead><tr><th>文件名</th><th>条数</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead><tbody>';
-    if (!pageTasks.length) {
-      html += '<tr><td colspan="5"><div class="ex-task-empty">暂无导出任务</div></td></tr></tbody></table>';
-      box.innerHTML = html;
-      return;
-    }
-    pageTasks.forEach(function(t) {
-      var action = '';
-      if (t.status === 'completed') action += '<button class="btn-link" type="button" data-task-download="' + esc(t.id) + '">下载</button>';
-      else if (t.status === 'failed') action += '<button class="btn-link" type="button" data-task-retry="' + esc(t.id) + '">重试</button>';
-      action += '<button class="btn-link danger" type="button" data-task-delete="' + esc(t.id) + '">删除</button>';
-      html += '<tr><td><div class="task-name" title="' + esc(t.fileName) + '">' + esc(t.fileName) + '</div><div class="task-scope" title="' + esc(t.scope) + '">' + esc(t.scope) + '</div></td>' +
-        '<td>' + t.count + '</td><td>' + esc(t.createdAtText) + '</td><td>' + taskStatusTag(t) + '</td><td><div class="task-actions">' + action + '</div></td></tr>';
-    });
-    html += '</tbody></table>';
-    box.innerHTML = html;
-  }
-
-  function openTaskList() {
-    taskPage = 1;
-    renderTaskList();
-    document.getElementById('modal-export-tasks').classList.add('show');
-  }
-
-  function closeTaskList() {
-    document.getElementById('modal-export-tasks').classList.remove('show');
-  }
-
-  function retryTask(id) {
-    var tasks = loadTasks();
-    var t = tasks.filter(function(item) { return item.id === id; })[0];
-    if (!t || t.status !== 'failed') return;
-    t.status = 'queued'; t.progress = 0; t.createdAt = Date.now();
-    saveTasks(tasks);
-    ensureTaskTimer();
-    renderTaskList();
-  }
-
-  var pendingDeleteId = null;
-
-  function askDeleteTask(id) {
-    var t = loadTasks().filter(function(item) { return item.id === id; })[0];
-    if (!t) return;
-    pendingDeleteId = id;
-    var tip = (t.status === 'queued' || t.status === 'packaging')
-      ? '该任务正在处理中，删除将取消打包。'
-      : '删除后该任务记录将移除，已下载的文件不受影响。';
-    document.getElementById('deleteTaskText').textContent = '确定删除导出任务「' + t.fileName + '」？' + tip;
-    document.getElementById('modal-task-delete').classList.add('show');
-  }
-
-  function closeDeleteConfirm() {
-    document.getElementById('modal-task-delete').classList.remove('show');
-    pendingDeleteId = null;
-  }
-
-  function confirmDeleteTask() {
-    if (!pendingDeleteId) return;
-    var tasks = loadTasks().filter(function(item) { return item.id !== pendingDeleteId; });
-    saveTasks(tasks);
-    closeDeleteConfirm();
-    renderTaskBadge();
-    renderTaskList();
-    showToast('已删除导出任务');
-  }
-
-  /* 示意 SVG 转 PNG，供 xlsx 内嵌（ExcelJS 仅支持 jpeg/png/gif） */
-  function rasterizeSvg(svg) {
-    return new Promise(function(resolve) {
-      var img = new Image();
-      img.onload = function() {
-        try {
-          var c = document.createElement('canvas');
-          c.width = 96; c.height = 96;
-          c.getContext('2d').drawImage(img, 0, 0, 96, 96);
-          resolve(c.toDataURL('image/png'));
-        } catch (err) { resolve(null); }
-      };
-      img.onerror = function() { resolve(null); };
-      img.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
-    });
-  }
-
-  /* 由任务快照构建 xlsx（表头冻结加粗、照片内嵌），返回 buffer Promise */
-  function buildXlsx(headers, values, withPhotos) {
-    var workbook = new ExcelJS.Workbook();
-    var ws = workbook.addWorksheet('隐患记录');
-    ws.views = [{ state: 'frozen', ySplit: 1 }];
-    var headerRow = ws.addRow(headers);
-    headerRow.font = { bold: true };
-    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4FF' } };
-    headerRow.alignment = { vertical: 'middle' };
-    ws.columns.forEach(function(col, i) {
-      col.width = headers[i] === '隐患描述' ? 42 : (headers[i].indexOf('照片') >= 0 ? 14 : 16);
-    });
-    var photoColHazard = headers.indexOf('隐患照片');
-    var photoColReform = headers.indexOf('整改照片');
-    var reformTimeCol = headers.indexOf('整改时间');
-    var tasks = [];
-    values.forEach(function(vals, i) {
-      var dataRow = ws.addRow(vals);
-      dataRow.alignment = { vertical: 'middle', wrapText: true };
-      if (!withPhotos) return;
-      dataRow.height = 72;
-      tasks.push(rasterizeSvg(svgOf('hazard')).then(function(png) {
-        if (png) ws.addImage(workbook.addImage({ base64: png, extension: 'png' }), { tl: { col: photoColHazard, row: i + 1 }, ext: { width: 72, height: 72 } });
-      }));
-      /* 已发生整改（整改时间非「—」）才内嵌整改图 */
-      if (reformTimeCol >= 0 && vals[reformTimeCol] !== '—') {
-        tasks.push(rasterizeSvg(svgOf('reform')).then(function(png) {
-          if (png) ws.addImage(workbook.addImage({ base64: png, extension: 'png' }), { tl: { col: photoColReform, row: i + 1 }, ext: { width: 72, height: 72 } });
-        }));
+  function initExportKit() {
+    if (!window.ExportTableKit) return;
+    window.__entHazSelApi = ExportTableKit.selection({
+      tableWrap: '#recordTable',
+      barHost: '#recordTable',
+      onExportSelected: openEntHazExport,
+      onChange: function (n) {
+        if (window.ExportCenter) ExportCenter.setSelectedCount(n);
       }
     });
-    return Promise.all(tasks).then(function() { return workbook.xlsx.writeBuffer(); });
-  }
-
-  function triggerDownload(buffer, fileName) {
-    var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  function timeText(d) {
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-  }
-
-  /* 导出统一生成打包任务（不同步下载），完成后到导出记录下载 */
-  function doExport() {
-    var rows = exportFilterRows();
-    if (!rows.length) { showToast('当前范围暂无隐患记录'); return; }
-    var withPhotos = document.getElementById('exPhotos').checked;
-    var headers = EXPORT_HEADERS.filter(function(h) {
-      return withPhotos || (h !== '隐患照片' && h !== '整改照片');
+    ExportTableKit.columnSettings({
+      host: '#entHazColsHost',
+      columns: ENT_HAZ_COLS,
+      onChange: function (visible) {
+        entHazColsVisible = visible;
+        renderList();
+      }
     });
-    var values = rows.map(function(row) { return exportRowValues(row, withPhotos); });
-    var d = new Date();
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
-    var stamp = '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes());
-    var task = {
-      id: 'EX' + d.getTime(),
-      fileName: '隐患记录_' + root.name + '_' + stamp + '.xlsx',
-      scope: scopeSummary(),
-      count: rows.length,
-      withPhotos: withPhotos,
-      headers: headers,
-      values: values,
-      status: 'queued',
-      progress: 0,
-      createdAt: d.getTime(),
-      createdAtText: timeText(d),
-      downloaded: false
-    };
-    var tasks = loadTasks();
-    tasks.unshift(task);
-    saveTasks(tasks);
-    ensureTaskTimer();
-    renderTaskBadge();
-    closeExport();
-    if (document.getElementById('modal-export-tasks').classList.contains('show')) renderTaskList();
-    showToast('已提交打包任务，完成后可在「导出记录」下载');
-  }
-
-  function downloadTask(id) {
-    var tasks = loadTasks();
-    var t = tasks.filter(function(item) { return item.id === id; })[0];
-    if (!t || t.status !== 'completed') return;
-    buildXlsx(t.headers, t.values, t.withPhotos).then(function(buffer) {
-      triggerDownload(buffer, t.fileName);
-      t.downloaded = true;
-      saveTasks(tasks);
-      renderTaskBadge();
-      renderTaskList();
-      showToast('已开始下载');
-    }).catch(function() {
-      showToast('下载失败，请重试');
+    var btnHazardExport = document.getElementById('btnHazardExport');
+    if (btnHazardExport) btnHazardExport.addEventListener('click', openEntHazExport);
+    /* 即时查询：下拉/日期 change 即查，文本 Enter 即查 */
+    ['filterStatus', 'filterOverdue', 'filterStart', 'filterEnd'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', applyQuery);
     });
+    var descEl = document.getElementById('filterDesc');
+    if (descEl) descEl.addEventListener('keydown', function (event) { if (event.key === 'Enter') applyQuery(); });
   }
 
   function bind() {
@@ -1796,46 +1482,10 @@ html,body{height:100%;margin:0;overflow:hidden}
       if (event.target.id === 'tfDeptSearch') renderTfTree();
     });
     document.addEventListener('click', function() { closeTfPanel(); });
-    document.getElementById('btnExport').addEventListener('click', openExport);
-    document.getElementById('btnCloseExport').addEventListener('click', closeExport);
-    document.getElementById('btnCancelExport').addEventListener('click', closeExport);
-    document.getElementById('btnDoExport').addEventListener('click', doExport);
-    document.getElementById('modal-hazard-export').addEventListener('click', function(event) {
-      if (event.target.id === 'modal-hazard-export') closeExport();
-    });
-    ['exLevel', 'exMethod', 'exPerson', 'exReviewer', 'exSource'].forEach(function(id) {
-      document.getElementById(id).addEventListener('change', updateExportCount);
-    });
-    document.getElementById('exPhotos').addEventListener('change', function(event) {
-      document.getElementById('exPhotosText').textContent = event.target.checked ? '是' : '否';
-    });
-    document.getElementById('btnTaskList').addEventListener('click', openTaskList);
-    document.getElementById('btnCloseTasks').addEventListener('click', closeTaskList);
-    document.getElementById('btnFootCloseTasks').addEventListener('click', closeTaskList);
-    document.getElementById('modal-export-tasks').addEventListener('click', function(event) {
-      if (event.target.id === 'modal-export-tasks') closeTaskList();
-    });
-    document.getElementById('taskListBody').addEventListener('click', function(event) {
-      var dl = event.target.closest('[data-task-download]');
-      if (dl) { downloadTask(dl.getAttribute('data-task-download')); return; }
-      var retry = event.target.closest('[data-task-retry]');
-      if (retry) { retryTask(retry.getAttribute('data-task-retry')); return; }
-      var del = event.target.closest('[data-task-delete]');
-      if (del) askDeleteTask(del.getAttribute('data-task-delete'));
-    });
-    document.getElementById('btnCloseDelete').addEventListener('click', closeDeleteConfirm);
-    document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteConfirm);
-    document.getElementById('btnConfirmDelete').addEventListener('click', confirmDeleteTask);
-    document.getElementById('modal-task-delete').addEventListener('click', function(event) {
-      if (event.target.id === 'modal-task-delete') closeDeleteConfirm();
-    });
     document.addEventListener('keydown', function(event) {
       if (event.key !== 'Escape') return;
-      closeDeleteConfirm();
       closeDetail();
       closeTransfer();
-      closeExport();
-      closeTaskList();
     });
     window.addEventListener('resize', syncTableScroll);
   }
@@ -1908,9 +1558,10 @@ html,body{height:100%;margin:0;overflow:hidden}
     bind();
     renderTree();
     renderList();
-    renderTaskBadge();
-    if (loadTasks().some(taskActive)) ensureTaskTimer();
   }
+
+  initExport();
+  initExportKit();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

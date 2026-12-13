@@ -159,6 +159,17 @@ tr:hover td{background:var(--bg-section-alt)}
 .modal-section-title{display:flex;align-items:center;gap:8px;font-size:var(--font-size-md);font-weight:600;color:var(--text-primary);padding:0 0 12px 12px;margin-bottom:12px;border-bottom:1px solid var(--border-section);position:relative}
 .modal-section-title::before{content:'';position:absolute;left:0;top:2px;width:3px;height:14px;background:var(--primary);border-radius:2px}
 .modal-section-title .section-hint{font-weight:400;font-size:var(--font-size-xs);color:var(--text-tertiary);margin-left:var(--spacing-sm)}
+/* ========== 2.0 导出范式（2026-12-13 批5接入）：面板顶部双按钮 ========== */
+.tree-export-actions{display:flex;gap:8px;align-items:center;padding:0 0 10px;position:relative;z-index:5}
+.ec-entry-btn,.ec-export-btn{height:28px;padding:0 12px;border-radius:5px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;position:relative;transition:background .15s,border-color .15s,filter .15s}
+.ec-entry-btn{border:1px solid #9cc3fb;color:#1677ff;background:#fff}
+.ec-entry-btn:hover{background:#f2f8ff;border-color:#6aa8ff}
+.ec-entry-btn svg{width:13px;height:13px}
+.ec-entry-btn .ec-badge{margin-left:0}
+.ec-export-btn{border:none;color:#fff;background:linear-gradient(100deg,#2b7bff,#1558ee);box-shadow:0 2px 6px rgba(22,102,245,.22)}
+.ec-export-btn:hover{filter:brightness(1.06)}
+.ec-export-btn:active{transform:translateY(1px)}
+.ec-export-btn svg{width:13px;height:13px}
 </style>
 </head>
 <body>
@@ -192,6 +203,16 @@ tr:hover td{background:var(--bg-section-alt)}
 </div>
 </div>
 </div>
+<div class="tree-export-actions">
+        <button class="ec-entry-btn" id="btnEcEntry" type="button" title="查看后台打包任务与历史下载记录">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+          下载清单
+        </button>
+        <button class="ec-export-btn" id="btnObjExport" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          导出
+        </button>
+      </div>
 <div class="search-box" style="padding: var(--spacing-sm) 0;border-bottom:1px solid var(--border-light);position:relative"><span class="search-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span><input type="text" id="treeSearchInput" placeholder="搜索管控对象..." style="background:var(--bg-section-alt);padding-right: 28px" oninput="filterTree(this.value)"><span id="treeSearchClear" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text-tertiary);font-size: var(--font-size-md);line-height:1" onclick="clearTreeSearch()">×</span></div>
 <div class="tree-container scrollbar-auto">
 <div class="tree-item active" data-id="1" onclick="selectNode('project',1,this)"><span class="arrow expanded" onclick="event.stopPropagation();toggleExpand(this)">▶</span><span class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><rect x="7" y="11" width="3" height="3" rx="0.5"/><path d="M12 12.5h5"/><rect x="7" y="16" width="3" height="3" rx="0.5"/><path d="M12 17.5h5"/></svg></span><span class="label" title="项目码-南山科技园二期建设项目">项目码-南山科技园二期建设项目</span><span class="actions"><button class="btn btn-sm btn-primary" onclick="event.stopPropagation();showAddForm('region',this)">+区域</button><button class="btn btn-sm btn-primary" onclick="event.stopPropagation();showAddForm('place',this)" style="margin-left: var(--spacing-xs)">+场所</button><button class="btn btn-sm btn-primary" onclick="event.stopPropagation();showAddForm('hazard',this)" style="margin-left: var(--spacing-xs)">+危险源</button></span></div>
@@ -3173,6 +3194,159 @@ document.querySelectorAll('.scrollbar-auto').forEach(function (el) {
 (function() { 'use strict'; var CONFIG = { moduleId: 'enterprise/safety-control-object', moduleName: '安全管控对象管理' }; var state = { initialized: false }; function init() { if (state.initialized) return; console.log('[' + CONFIG.moduleId + '] 模块初始化'); state.initialized = true; if(Object.keys(objectData).length===0) initMockData(); var pItem=document.querySelector('.tree-item.active'); selectNode('project',1,pItem); } if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); } window.destroyModule = function() { console.log('[' + CONFIG.moduleId + '] 模块销毁'); state.initialized = false; }; })();
 </script>
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+<script src="../../js/pagination.js"></script>
+<script src="../../js/vendor/exceljs.min.js"></script>
+<script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+<script src="../../js/vendor/qrcode.min.js"></script>
+<script src="../../js/vendor/jszip.min.js"></script>
+<script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
+<script src="../../js/shared/export-center.js?v=20261213c"></script>
+<script>
+/* ========== 2.0 导出范式（批5接入）：项目管控对象清单 + 二维码 zip（树+详情形态——
+   导出范围=本企业所有项目下的管控对象（PRD §3.6）；对象清单从树 DOM 解析（.tree-item/.tree-children 嵌套即挂靠关系）） ========== */
+(function () {
+  'use strict';
+  var D = window.GovExportData;
+
+  var TYPE_PREFIX = { '项目码': 'project', '场所码': 'place', '危险源码': 'hazard', '重点场所码': 'keyplace', '区域': 'region' };
+  var TYPE_TEXT = { enterprise: '企业', project: '项目', region: '区域', place: '场所', hazard: '危险源', keyplace: '重点场所' };
+
+  function parseLabel(raw) {
+    var text = String(raw || '').trim();
+    for (var prefix in TYPE_PREFIX) {
+      if (text.indexOf(prefix + '-') === 0) {
+        return { type: TYPE_PREFIX[prefix], name: text.slice(prefix.length + 1) };
+      }
+    }
+    return null; /* 领域小类分组节点等非码对象 */
+  }
+
+  /* 从树 DOM 解析对象清单（.tree-item 与其后兄弟 .tree-children 即父子挂靠；区域列=场所/危险源直接父区域） */
+  function collectObjects() {
+    var rootEl = document.querySelector('.tree-container');
+    if (!rootEl) return { objects: [], projectName: '' };
+    var all = [];
+    var seen = {};
+    var projectName = '';
+    function nodeName(nodeEl) {
+      var label = nodeEl.querySelector('.label');
+      return parseLabel(label ? (label.getAttribute('title') || label.textContent) : '');
+    }
+    function collectAll(container, parentInfo, isDomainGroup) {
+      var kids = container.children;
+      var lastNode = null;
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el.classList.contains('tree-item')) {
+          var info = nodeName(el);
+          if (info) {
+            lastNode = info;
+            if (info.type === 'project' && !projectName) projectName = info.name;
+            var regionCol = '—';
+            var parentName;
+            if (info.type === 'region') {
+              regionCol = '—'; /* 区域对象自身不归属区域 */
+              parentName = undefined; /* 区域无独立码型，不入二维码 */
+            } else if (info.type === 'place' || info.type === 'hazard') {
+              regionCol = (parentInfo && parentInfo.type === 'region') ? parentInfo.name : '—'; /* 项目直属填「—」 */
+              parentName = (parentInfo && !isDomainGroup) ? parentInfo.name : undefined;
+            } else {
+              parentName = undefined;
+            }
+            var key = info.type + ':' + info.name;
+            if (!seen[key]) {
+              seen[key] = true;
+              all.push({ type: info.type, name: info.name, region: regionCol, parentName: parentName });
+            }
+          } else {
+            lastNode = null; /* 领域小类分组节点不作为挂靠主体 */
+          }
+        } else if (el.classList.contains('tree-children')) {
+          var groupIsDomain = !lastNode;
+          collectAll(el, groupIsDomain ? (parentInfo || null) : lastNode, groupIsDomain);
+        }
+      }
+    }
+    collectAll(rootEl, null, false);
+    return { objects: all, projectName: projectName || '当前项目' };
+  }
+
+  /* 8 列（对齐 2.0 §2.4 项目管控对象清单） */
+  var HEADERS = ['管控对象名称', '管控对象类型', '区域', '启用状态', '整改责任人', '整改责任人联系电话', '检查表数量', '码色状态'];
+  var PERSON_POOL = ['王五', '李四', '赵磊', '孙倩'];
+
+  function rowValues(obj) {
+    var seed = obj.type + ':' + obj.name;
+    var phone = '137' + String(10000000 + D.hash(seed + 'ph') % 90000000);
+    var status = obj.type === 'project' ? '启用' : D.pick(seed + 's', ['启用', '启用', '启用', '停用']);
+    return [
+      obj.name,
+      TYPE_TEXT[obj.type] || obj.type,
+      obj.region,
+      status,
+      D.pick(seed + 'p', PERSON_POOL),
+      phone,
+      D.int(seed + 'ct', 1, 4),
+      obj.type === 'hazard' ? D.pick(seed + 'c', ['黄码', '绿码']) : (status === '停用' ? '灰码' : '绿码')
+    ];
+  }
+
+  function scopeSummary() {
+    var data = collectObjects();
+    return '本企业所有项目下的管控对象（项目码/区域/场所/危险源/重点场所，共 ' + data.objects.length + ' 个，不限当前选中节点）';
+  }
+
+  /* 二维码对象：场所/危险源两行（parentName=直接挂靠项目/区域）；区域无码型不导出；项目/重点场所单行 */
+  function getQrcodeObjects() {
+    var data = collectObjects();
+    return data.objects.filter(function (obj) { return obj.type !== 'region'; }).map(function (obj) {
+      return {
+        name: obj.name,
+        objectType: obj.type,
+        parentName: obj.parentName,
+        url: 'https://demo.safety-platform.cn/scan?type=' + obj.type + '&id=' + encodeURIComponent(obj.type + '-' + obj.name)
+      };
+    });
+  }
+
+  function initExport() {
+    if (!window.ExportCenter) return;
+    window.ExportCenter.init({
+      moduleKey: 'ent-objects-project',
+      moduleName: '项目管控对象清单',
+      exportTitle: '导出项目管控对象',
+      filePrefix: '项目管控对象清单',
+      entryButtonId: 'btnEcEntry',
+      storageKey: 'sa_ent_export_tasks',
+      batchExportInTasks: false,
+      showPhotoSwitch: false,
+      exportOptions: [
+        { value: 'list', ico: 'list', name: '导出项目管控对象清单', desc: '导出本企业所有项目下的管控对象数据表格（Excel）' },
+        { value: 'qrcode', ico: 'qrcode', name: '导出管控对象二维码', desc: '每个对象一张二维码卡片图（场所/危险源含挂靠主体两行），打包 zip 下载' }
+      ],
+      getQrcodeObjects: getQrcodeObjects,
+      scopeSummary: scopeSummary,
+      emptyText: '暂无可导出管控对象',
+      getData: function () {
+        var data = collectObjects();
+        return {
+          headers: HEADERS.slice(),
+          values: data.objects.map(rowValues),
+          photoSvgs: data.objects.map(function () { return HEADERS.map(function () { return null; }); })
+        };
+      }
+    });
+    var btn = document.getElementById('btnObjExport');
+    if (btn) btn.addEventListener('click', function () {
+      if (!window.ExportCenter) return;
+      ExportCenter.openExportDialog();
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExport);
+  else initExport();
+})();
+</script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </div>
 </div>

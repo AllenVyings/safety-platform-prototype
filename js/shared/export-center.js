@@ -485,6 +485,15 @@
     }
     var count = data.values.length;
     var now = Date.now();
+    /* 二维码任务条数=实际图片数（区域等无码型对象不产图，清单条数≠产物数——PRD 定案「任务条数与产物一致」） */
+    var isQrcodeEarly = optionChoice === 'qrcode' && !!config.getQrcodeObjects;
+    if (isQrcodeEarly) {
+      count = (config.getQrcodeObjects() || []).length;
+      if (!count) {
+        toast('暂无可导出的二维码对象');
+        return;
+      }
+    }
     var fileName = exportFileName(now);
     var scope = config.scopeSummary ? config.scopeSummary(result.filters) : '';
 
@@ -496,12 +505,11 @@
 
     /* 2.0 参考文件语义：确认导出统一生成打包任务（排队→打包中→导出完成），完成后在「下载清单」点击下载 */
     /* 二维码产物：文件名 {模块名}二维码YYYYMMDD.zip（每管控对象一张卡片图，QrcodeCardKit 打包） */
-    var isQrcode = optionChoice === 'qrcode' && !!config.getQrcodeObjects;
     var task = {
       id: makeId(),
       moduleKey: config.moduleKey,
       moduleName: config.moduleName,
-      fileName: isQrcode
+      fileName: isQrcodeEarly
         ? (config.filePrefix || config.moduleName) + '二维码' + dateStamp(now) + '.zip'
         : fileName,
       scope: scope,
@@ -510,7 +518,7 @@
       headers: data.headers,
       values: data.values,
       photoSvgs: data.photoSvgs || [],
-      qrcode: isQrcode,
+      qrcode: isQrcodeEarly,
       status: 'running',
       duration: 6500,
       createdAt: now,
