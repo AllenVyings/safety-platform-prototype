@@ -1091,7 +1091,7 @@
     .flt-region-popover {
       position: absolute; z-index: 1100; left: 0; top: calc(100% + 4px);
       background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-md);
-      box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px; width: 440px; max-width: min(440px, 80vw);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px; width: 560px; max-width: min(560px, 80vw);
       max-height: 380px; display: none; flex-direction: column;
     }
     .flt-region-popover.open { display: flex; }
@@ -1181,6 +1181,7 @@
                       <div class="flt-region-col" id="fltRegionColDistrict"></div>
                       <div class="flt-region-col" id="fltRegionColStreet"></div>
                       <div class="flt-region-col" id="fltRegionColCommunity"></div>
+                      <div class="flt-region-col" id="fltRegionColGrid"></div>
                     </div>
                   </div>
                 </div>
@@ -1699,7 +1700,7 @@
     let currentDomainId = '';
     let currentDomainName = '';
     // 所属区划查询条件（2026-12-13 形态基线：树下线，区划进查询条件）
-    let fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+    let fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
     /* ========== 所属区划级联（移植 ent-manage 三列版；区划进查询条件，替代原左侧区划树） ========== */
     function renderFltRegionPanel() {
       if (typeof buildDistrictTree !== 'function') return;
@@ -1708,6 +1709,7 @@
       var districtCol = document.getElementById('fltRegionColDistrict');
       var streetCol = document.getElementById('fltRegionColStreet');
       var communityCol = document.getElementById('fltRegionColCommunity');
+      var gridCol = document.getElementById('fltRegionColGrid');
       var search = document.getElementById('fltRegionSearch');
       var keyword = search ? search.value.trim() : '';
 
@@ -1730,6 +1732,14 @@
         var active = String(c.id) === String(fltRegionState.communityId);
         return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickCommunity(\'' + c.id + '\',\'' + c.name.replace(/'/g, "\\'") + '\')">' + c.name + '</div>';
       }).join('') || '<div class="flt-col-empty">无匹配社区</div>') : '<div class="flt-col-empty">请先选街道</div>');
+
+      var commNode = selectedStreet ? (selectedStreet.children || []).find(function(c) { return String(c.id) === String(fltRegionState.communityId); }) : null;
+      var grids = commNode ? (commNode.children || []) : [];
+      if (keyword) grids = grids.filter(function(g) { return g.name.indexOf(keyword) >= 0; });
+      gridCol.innerHTML = '<div class="flt-col-head">网格</div>' + (fltRegionState.communityId ? (grids.map(function(g) {
+        var active = g.name === fltRegionState.grid;
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickGrid(\'' + g.name.replace(/'/g, "\\'") + '\')">' + g.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配网格</div>') : '<div class="flt-col-empty">请先选社区</div>');
     }
 
     function setFltRegionLabel() {
@@ -1738,6 +1748,7 @@
       if (!fltRegionState.street) { label.textContent = '全部区域'; return; }
       var parts = ['南山区', fltRegionState.street];
       if (fltRegionState.community) parts.push(fltRegionState.community);
+      if (fltRegionState.grid) parts.push(fltRegionState.grid);
       label.textContent = parts.join(' / ');
     }
 
@@ -1757,6 +1768,12 @@
       fltRegionState.community = name; fltRegionState.communityId = id;
       setFltRegionLabel(); renderFltRegionPanel(); filterPlaceList();
     };
+    window.onFltRegionPickGrid = function(name) {
+      fltRegionState.grid = name;
+      setFltRegionLabel();
+      document.getElementById('fltRegionPopover').classList.remove('open');
+      filterPlaceList();
+    };
     /* 弹层外点击关闭 + 清空筛选 */
     document.addEventListener('click', function(ev) {
       var pop = document.getElementById('fltRegionPopover');
@@ -1767,7 +1784,7 @@
     });
     var fltClearBtn = document.getElementById('fltRegionClear');
     if (fltClearBtn) fltClearBtn.addEventListener('click', function() {
-      fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
       setFltRegionLabel();
       document.getElementById('fltRegionPopover').classList.remove('open');
       filterPlaceList();
@@ -1785,7 +1802,7 @@
         window.parent.postMessage({ type: 'setBreadcrumb', items: ['政府端', '重点场所管理', domainName] }, '*');
       } catch (e) {}
       // 重置区划筛选
-      fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
       setFltRegionLabel();
       renderPlaceList();
     }
@@ -1810,6 +1827,9 @@
       }
       if (fltRegionState.community) {
         places = places.filter(p => p.community === fltRegionState.community);
+      }
+      if (fltRegionState.grid) {
+        places = places.filter(p => p.grid === fltRegionState.grid);
       }
 
       const keyword = document.getElementById('filterKeyword').value.trim().toLowerCase();
@@ -1897,7 +1917,7 @@
 
     function filterPlaceList() { pg.setPage(1); renderPlaceList(); }
     function resetPlaceFilter() {
-      fltRegionState = { street: '', streetCode: '', community: '', communityId: '' };
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
       setFltRegionLabel();
       document.getElementById('filterKeyword').value = '';
       document.getElementById('filterStatus').value = '';
@@ -3976,6 +3996,9 @@
     }
     if (fltRegionState.community) {
       result = result.filter(function (item) { return item.place.community === fltRegionState.community; });
+    }
+    if (fltRegionState.grid) {
+      result = result.filter(function (item) { return item.place.grid === fltRegionState.grid; });
     }
 
     var domainKeyword = document.getElementById('filterDomainName');
