@@ -100,10 +100,37 @@
 #_toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:10px var(--spacing-lg);background:var(--text-primary);color:var(--bg-primary);border-radius:var(--radius-md);font-size:var(--font-size-md);z-index:99999;opacity:0;transition:opacity .3s;pointer-events:none}
 #_toast.show{opacity:1}
 .no-data td{text-align:center;color:var(--border);padding:40px 0}
+
+/* ========== 2.0 导出范式（2026-12-13 监管码入口接入）：双按钮 / 三列冻结 / 列设置 ========== */
+.ec-entry-btn,.ec-export-btn{height:28px;padding:0 12px;border-radius:5px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;position:relative;transition:background .15s,border-color .15s,filter .15s}
+.ec-entry-btn{border:1px solid #9cc3fb;color:#1677ff;background:#fff}
+.ec-entry-btn:hover{background:#f2f8ff;border-color:#6aa8ff}
+.ec-entry-btn svg{width:13px;height:13px}
+.ec-entry-btn .ec-badge{margin-left:0}
+.ec-export-btn{border:none;color:#fff;background:linear-gradient(100deg,#2b7bff,#1558ee);box-shadow:0 2px 6px rgba(22,102,245,.22)}
+.ec-export-btn:hover{filter:brightness(1.06)}
+.ec-export-btn:active{transform:translateY(1px)}
+.ec-export-btn svg{width:13px;height:13px}
+/* 三列冻结：勾选(48)/序号(64)/姓名(200) */
+.table-wrap thead th{position:sticky;top:0;z-index:12}
+.table-wrap thead th.col-check,.table-wrap thead th.col-index,.table-wrap thead th.col-name{z-index:14}
+.table-wrap th.col-check,.table-wrap td.col-check{left:0;width:48px;min-width:48px;max-width:48px;text-align:center;position:sticky;z-index:1;background:var(--bg-primary)}
+.table-wrap th.col-index,.table-wrap td.col-index{left:48px;position:sticky;z-index:1;background:var(--bg-primary)}
+.table-wrap th.col-name,.table-wrap td.col-name{left:112px;width:200px;min-width:200px;max-width:200px;position:sticky;z-index:1;background:var(--bg-primary)}
+.table-wrap tbody tr:hover td.col-check,.table-wrap tbody tr:hover td.col-index,.table-wrap tbody tr:hover td.col-name{background:var(--bg-section)}
+.table-wrap tbody tr.etk-row-picked td.col-check,.table-wrap tbody tr.etk-row-picked td.col-index,.table-wrap tbody tr.etk-row-picked td.col-name{background:#eaf3ff !important}
+.table-wrap tbody tr.etk-row-picked:hover td.col-check,.table-wrap tbody tr.etk-row-picked:hover td.col-index,.table-wrap tbody tr.etk-row-picked:hover td.col-name{background:#e3eeff !important}
+.table-wrap input[type="checkbox"]{width:15px;height:15px;cursor:pointer;margin:0}
 </style>
 </head>
 <body>
 <script src="../../js/pagination.js"></script>
+<script src="../../js/vendor/exceljs.min.js"></script>
+<script src="../../js/vendor/qrcode.min.js"></script>
+<script src="../../js/vendor/jszip.min.js"></script>
+<script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
+<script src="../../js/shared/export-center.js?v=20261213c"></script>
+<script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
 <div class="page-container" data-module="government/gov-user">
   <div class="breadcrumb" id="breadcrumb">
     <span class="breadcrumb-prefix">当前位置：</span>
@@ -141,13 +168,18 @@
         <div class="table-toolbar">
           <div style="display:flex;align-items:center;gap:12px">
             <span class="nav-item-text" style="font-size:var(--font-size-sm);font-weight:600;color:var(--text-primary)">用户列表</span>
-            <div id="batchBar" style="display:none;align-items:center;gap:8px;padding:4px 10px;background:var(--primary-light);border-radius:var(--radius-md);font-size:var(--font-size-xs);color:var(--primary)">
-              已选 <span class="batch-count">0</span> 项
-              <button class="btn btn-link btn-sm" style="color:var(--danger);padding:0 4px" onclick="batchDelete()">批量删除</button>
-            </div>
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ 新增用户</button>
+            <button class="ec-export-btn" id="btnUserExport" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出
+            </button>
+            <button class="ec-entry-btn" id="btnEcEntry" type="button" title="查看后台打包任务与历史下载记录">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              下载清单
+            </button>
+            <span id="userColsHost" style="display:inline-block;"></span>
             <button class="btn btn-default btn-sm" onclick="openApprovalList()" style="position:relative">
               审批列表
               <span style="position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;line-height:18px;padding:0 4px;background:var(--danger);color:#fff;border-radius:10px;font-size:11px;text-align:center">2</span>
@@ -159,11 +191,12 @@
         <div class="table-wrap">
           <table>
             <thead><tr>
-              <th class="col-check"><input type="checkbox" id="checkAll" onchange="toggleAll(this)"></th>
+              <th class="col-check"><input type="checkbox" id="etk-chk-all"></th>
               <th class="col-index">序号</th>
-              <th>姓名</th><th>手机号</th><th>所属单位</th><th>所属科室</th>
-              <th>职务</th><th>用户层级</th>
-              <th>状态</th><th class="action-col">操作</th>
+              <th class="col-name">姓名</th>
+              <th data-col="phone">手机号</th><th data-col="org">所属单位</th><th data-col="dept">所属科室</th>
+              <th data-col="title">职务</th><th data-col="userType">用户层级</th>
+              <th data-col="status">状态</th><th class="action-col">操作</th>
             </tr></thead>
             <tbody id="userTableBody"><tr><td colspan="10" class="no-data">加载中...</td></tr></tbody>
           </table>
@@ -453,6 +486,8 @@ function toggleDept(){
 
 function selectDept(id, el){
   window._activeDept = id || null;
+  var _d = ((window.GOV_ORG && GOV_ORG.depts) || []).find(function(d){ return d.id === id; });
+  window._activeDeptName = _d ? _d.name : '';
   _updateStats(id);
   renderTable();
   document.querySelectorAll('#orgTree .tree-node').forEach(function(n){n.classList.remove('active');});
@@ -491,19 +526,152 @@ function renderTable(){
     var statusLabel = u.status;
     var statusCls = u.status === '启用' ? 'tag-success' : 'tag-error';
     return '<tr>' +
-      '<td class="col-check"><input type="checkbox" class="row-check" value="' + u.id + '" onchange="toggleRow()"></td>' +
+      '<td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="' + u.id + '"></td>' +
       '<td class="col-index">' + (start + idx + 1) + '</td>' +
-      '<td title="' + u.name + '">' + u.name + '</td>' +
-      '<td title="' + u.mobile + '">' + u.mobile + '</td>' +
-      '<td title="' + u.org + '">' + u.org + '</td>' +
-      '<td title="' + (u.deptName||'—') + '">' + (u.deptName||'—') + '</td>' +
-      '<td title="' + u.title + '">' + u.title + '</td>' +
-      '<td><span class="tag ' + (u.userType==='领导层'?'tag-orange':u.userType==='监管层'?'tag-blue':'tag-success') + '">' + u.userType + '</span></td>' +
-      '<td><span class="tag ' + statusCls + '">' + statusLabel + '</span></td>' +
+      '<td class="col-name" title="' + u.name + '">' + u.name + '</td>' +
+      (colOn('phone') ? '<td title="' + u.mobile + '">' + u.mobile + '</td>' : '') +
+      (colOn('org') ? '<td title="' + u.org + '">' + u.org + '</td>' : '') +
+      (colOn('dept') ? '<td title="' + (u.deptName||'—') + '">' + (u.deptName||'—') + '</td>' : '') +
+      (colOn('title') ? '<td title="' + u.title + '">' + u.title + '</td>' : '') +
+      (colOn('userType') ? '<td><span class="tag ' + (u.userType==='领导层'?'tag-orange':u.userType==='监管层'?'tag-blue':'tag-success') + '">' + u.userType + '</span></td>' : '') +
+      (colOn('status') ? '<td><span class="tag ' + statusCls + '">' + statusLabel + '</span></td>' : '') +
       '<td class="action-col"><div class="table-action-group"><button class="btn btn-link" onclick="openEditModal(\'' + u.id + '\')">编辑</button><button class="btn btn-link" onclick="deleteUser(\'' + u.id + '\')">删除</button><button class="btn btn-link" onclick="viewDetail(\'' + u.id + '\')">详情</button><button class="btn btn-link" onclick="resetPwd(\'' + u.id + '\')">重置密码</button></div></td>' +
       '</tr>';
   }).join('');
   if(pg) pg.setTotal(filteredRows.length);
+  syncHeadCols();
+  if(window.__userSelApi) window.__userSelApi.refresh();
+}
+
+/* ========== 2.0 导出范式：列设置 / 双选项卡导出（清单 + 监管码 zip） ========== */
+var USER_COLS = [
+  { key: 'phone', title: '手机号' },
+  { key: 'org', title: '所属单位' },
+  { key: 'dept', title: '所属科室' },
+  { key: 'title', title: '职务' },
+  { key: 'userType', title: '用户层级' },
+  { key: 'status', title: '状态' }
+];
+var userColsVisible = null; /* null = 全显 */
+function colOn(key) { return !userColsVisible || userColsVisible[key] !== false; }
+function syncHeadCols() {
+  USER_COLS.forEach(function (col) {
+    var th = document.querySelector('.table-wrap thead th[data-col="' + col.key + '"]');
+    if (th) th.style.display = colOn(col.key) ? '' : 'none';
+  });
+}
+
+function userExportSelection() {
+  var selApi = window.__userSelApi;
+  var keys = selApi ? selApi.getSelectedKeys() : [];
+  if (keys && keys.length) {
+    return filteredRows.filter(function (u) { return keys.indexOf(u.id) >= 0; });
+  }
+  return filteredRows;
+}
+
+/* 清单 9 列（列表 7 列 + 用户账号 + 邮箱） */
+var USER_HEADERS = ['姓名', '用户账号', '手机号', '所属单位', '所属科室', '职务', '用户层级', '邮箱', '状态'];
+
+function scopeSummary() {
+  var parts = [];
+  var deptName = window._activeDeptName;
+  if (deptName && window._activeDept !== (window.GOV_ORG && window.GOV_ORG.id)) parts.push('科室=' + deptName);
+  var nameEl = document.getElementById('filterName');
+  if (nameEl && nameEl.value.trim()) parts.push('姓名含「' + nameEl.value.trim() + '」');
+  var phoneEl = document.getElementById('filterPhone');
+  if (phoneEl && phoneEl.value.trim()) parts.push('手机号=' + phoneEl.value.trim());
+  var statusEl = document.getElementById('filterStatus');
+  if (statusEl && statusEl.value) parts.push('状态=' + statusEl.value);
+  return parts.length ? parts.join('；') : '本单位全部监管人员';
+}
+
+function getSuperviseQrcodeObjects() {
+  return userExportSelection().map(function (u) {
+    return {
+      name: u.name,
+      objectType: 'supervise',
+      url: 'https://demo.safety-platform.cn/scan?type=supervise&id=' + encodeURIComponent(u.id)
+    };
+  });
+}
+
+function initExport() {
+  if (!window.ExportCenter) return;
+  window.ExportCenter.init({
+    moduleKey: 'gov-user',
+    moduleName: '监管人员',
+    exportTitle: '导出监管人员',
+    filePrefix: '监管人员',
+    entryButtonId: 'btnEcEntry',
+    storageKey: 'sa_gov_export_tasks',
+    batchExportInTasks: false,
+    showPhotoSwitch: false,
+    exportOptions: [
+      { value: 'list', ico: 'list', name: '导出监管人员清单', desc: '按当前列表范围导出人员数据表格（Excel）' },
+      { value: 'qrcode', ico: 'qrcode', name: '导出监管码', desc: '每个监管人员一张「南山区监管码」卡片图，打包 zip 下载' }
+    ],
+    getQrcodeObjects: getSuperviseQrcodeObjects,
+    scopeSummary: scopeSummary,
+    emptyText: '暂无可导出监管人员',
+    getData: function () {
+      var rows = userExportSelection();
+      return {
+        headers: USER_HEADERS.slice(),
+        values: rows.map(function (u) {
+          return [u.name, u.account || u.mobile, u.mobile, u.org, u.deptName || '—', u.title, u.userType, u.email || '—', u.status];
+        }),
+        photoSvgs: rows.map(function () { return USER_HEADERS.map(function () { return null; }); })
+      };
+    }
+  });
+}
+
+function openUserExport() {
+  if (!window.ExportCenter) return;
+  if (window.__userSelApi) ExportCenter.setSelectedCount(window.__userSelApi.count());
+  ExportCenter.openExportDialog();
+}
+
+function initExportKit() {
+  if (!window.ExportTableKit) return;
+  window.__userSelApi = ExportTableKit.selection({
+    tableWrap: '.table-wrap',
+    barHost: '.table-wrap',
+    onExportSelected: openUserExport,
+    onChange: function (n) {
+      if (window.ExportCenter) ExportCenter.setSelectedCount(n);
+    }
+  });
+  /* 批量删除按钮注入 kit 操作条（沿用原人员管理能力） */
+  var barActions = document.querySelector('.etk-bar-actions');
+  if (barActions && !document.getElementById('etkBatchDelete')) {
+    var delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.id = 'etkBatchDelete';
+    delBtn.className = 'etk-link';
+    delBtn.style.color = '#f53f3f';
+    delBtn.textContent = '批量删除';
+    delBtn.addEventListener('click', function () { batchDelete(); });
+    barActions.appendChild(delBtn);
+  }
+  ExportTableKit.columnSettings({
+    host: '#userColsHost',
+    columns: USER_COLS,
+    onChange: function (visible) {
+      userColsVisible = visible;
+      renderTable();
+    }
+  });
+  var btnUserExport = document.getElementById('btnUserExport');
+  if (btnUserExport) btnUserExport.addEventListener('click', openUserExport);
+  /* 即时查询：状态 change 即查、文本 Enter 即查 */
+  var statusEl = document.getElementById('filterStatus');
+  if (statusEl) statusEl.addEventListener('change', renderTable);
+  ['filterName', 'filterPhone'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('keydown', function (event) { if (event.key === 'Enter') renderTable(); });
+  });
 }
 
 function clearFilters(){
@@ -797,35 +965,13 @@ function downloadTemplate(){
 }
 
 // ==================== 批量选择 ====================
-function toggleAll(src){
-  document.querySelectorAll('.row-check').forEach(function(cb){ cb.checked = src.checked; });
-  updateBatchBar();
-}
-function toggleRow(){
-  var all = document.querySelectorAll('.row-check');
-  var checked = document.querySelectorAll('.row-check:checked');
-  var checkAll = document.getElementById('checkAll');
-  if(checkAll) checkAll.checked = all.length > 0 && all.length === checked.length;
-  updateBatchBar();
-}
-function getSelectedIds(){
-  return Array.from(document.querySelectorAll('.row-check:checked')).map(function(cb){ return cb.value; });
-}
-function updateBatchBar(){
-  var bar = document.getElementById('batchBar');
-  if(!bar) return;
-  var count = getSelectedIds().length;
-  bar.style.display = count > 0 ? 'flex' : 'none';
-  var span = bar.querySelector('.batch-count');
-  if(span) span.textContent = count;
-}
 function batchDelete(){
-  var ids = getSelectedIds();
+  var ids = window.__userSelApi ? window.__userSelApi.getSelectedKeys() : [];
   if(ids.length === 0){ showToast('请先选择要删除的用户'); return; }
   if(!confirm('确认删除选中的 ' + ids.length + ' 个用户？')) return;
   allUsers = allUsers.filter(function(u){ return ids.indexOf(u.id) === -1; });
   renderTable();
-  _updateStats();
+  _updateStats(window._activeDept);
   showToast('已删除 ' + ids.length + ' 个用户');
 }
 
@@ -848,6 +994,12 @@ try {
 renderOrgTree();
 renderTable();
 _updateStats(GOV_ORG.id);
+</script>
+<script>
+  /* 2.0 导出范式接线（监管码入口） */
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { initExport(); initExportKit(); });
+  } else { initExport(); initExportKit(); }
 </script>
 <script src="../../js/annotations.js?v=20261209"></script>
 </body>
