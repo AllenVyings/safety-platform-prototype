@@ -156,7 +156,7 @@ var DOMAIN_TABLE_DATA = [
   { id: 'TRANS_001', name: '劝导路口', industry: 'TRANS', industryName: '交通运输类', mode: 'other', status: '1', desc: '交通安全劝导路口管理', supervisors: [domainSupRef('industry', 'NS-TRAFFIC-POLICE'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 6 },
   // ===== 危险化学品类 (CHEM) 2项 =====
   { id: 'CHEM_001', name: '加油站', industry: 'CHEM', industryName: '危险化学品类', mode: 'basic', status: '1', desc: '加油站安全管理', supervisors: [domainSupRef('industry', 'NS-AMB'), domainSupRef('professional', 'NS-MARKET'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 2 },
-  { id: 'CHEM_002', name: '医药化工', industry: 'CHEM', industryName: '危险化学品类', mode: 'basic', status: '1', desc: '医药化工企业安全管理', supervisors: [domainSupRef('industry', 'NS-AMB'), domainSupRef('professional', 'NS-IIT'), domainSupRef('professional', 'NS-AMB'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 1 },
+  { id: 'CHEM_002', name: '医药化工', industry: 'CHEM', industryName: '危险化学品类', mode: 'basic', status: '1', desc: '医药化工企业安全管理', supervisors: [domainSupRef('industry', 'NS-AMB'), domainSupRef('professional', 'NS-IIT'), domainSupRef('local', 'NS-NANSHAN-STREET')], checklists: [], sortOrder: 1 },
   // ===== 其他类 (OTH) 2项 =====
   {
     id: 'OTH_001', name: '危险边坡', industry: 'OTH', industryName: '其他类', mode: 'special', status: '1', desc: '危险边坡安全管理',

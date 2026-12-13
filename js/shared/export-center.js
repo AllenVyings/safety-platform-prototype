@@ -1,8 +1,12 @@
 /**
- * 政府端统一导出中心（共享）
+ * 全平台统一导出中心（共享）
+ * - 导出模式（2.0 混合三层）：≤SYNC_LIMIT(1000) 条同步生成即下载并提示「已导出 N 条记录」；
+ *   1001–EXPORT_LIMIT(10000) 条转异步任务（排队 → 打包 → 完成 / 失败），提示「已加入导出队列」；
+ *   >EXPORT_LIMIT 条拦截，不创建任务
  * - 任务状态机：queued → packaging → completed / failed
- * - 全模块共用一个任务中心（localStorage: sa_gov_export_tasks）
+ * - 任务中心按端隔离存储（localStorage key 由 init 的 storageKey 配置，默认 sa_gov_export_tasks）
  * - 支持下载 / 重试 / 全状态删除（二次确认）
+ * - 文件名统一规则（2.0）：模块名 + YYYYMMDD + .xlsx（同天多次导出由浏览器自动编号）
  * - 由模块提供：列定义、取数函数、补充筛选、数据范围摘要
  *
  * 用法：
@@ -10,8 +14,9 @@
  *   moduleKey: 'gov-hazard-manage',
  *   moduleName: '隐患记录',
  *   exportTitle: '导出隐患记录',
- *   filePrefix: '隐患记录',
+ *   filePrefix: '隐患记录',          // 文件名前缀（=模块名）
  *   entryButtonId: 'btnEcEntry',
+ *   storageKey: 'sa_gov_export_tasks', // 可选，按端隔离（超管 sa_super_export_tasks / 企业 sa_ent_export_tasks）
  *   filters: [{ id:'level', label:'隐患等级', options:['一般隐患','重大事故隐患'] }],
  *   scopeSummary: function(filters){ return '...'; },
  *   getData: function(filters, withPhotos){
@@ -23,11 +28,12 @@
 (function (global) {
   'use strict';
 
-  var STORAGE_KEY = 'sa_gov_export_tasks';
+  var DEFAULT_STORAGE_KEY = 'sa_gov_export_tasks';
+  var SYNC_LIMIT = 1000;    // 2.0 定案：≤1000 条同步导出（可按真实数据量校准）
+  var EXPORT_LIMIT = 10000; // 单次导出硬上限（沿用 1.0）
   var TICK_MS = 500;
-  var QUEUE_MS = 1000;
-  var PACK_MS = 4000;
 
+  var storageKey = DEFAULT_STORAGE_KEY;
   var config = null;
   var timer = null;
   var pendingDeleteId = null;
@@ -54,10 +60,14 @@
       ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
-  function stampText(ts) {
+  function dateStamp(ts) {
     var d = new Date(ts);
-    return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
-      '_' + pad2(d.getHours()) + pad2(d.getMinutes());
+    return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  }
+
+  /* 2.0 文件名规则：模块名 + YYYYMMDD + .xlsx */
+  function exportFileName(ts) {
+    return (config.filePrefix || config.moduleName) + dateStamp(ts) + '.xlsx';
   }
 
   function makeId() {
@@ -66,7 +76,7 @@
 
   function loadTasks() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
+      var raw = localStorage.getItem(storageKey);
       return raw ? (JSON.parse(raw) || []) : [];
     } catch (err) {
       return [];
@@ -75,14 +85,15 @@
 
   function saveTasks(tasks) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      localStorage.setItem(storageKey, JSON.stringify(tasks));
     } catch (err) {
       /* 容量不足时忽略：演示环境可接受 */
     }
   }
 
+  /* 兼容保留：旧状态字段判定（进度现按时间推导，见 taskRunning/progressOf） */
   function taskActive(task) {
-    return task.status === 'queued' || task.status === 'packaging';
+    return task.status === 'queued' || task.status === 'packaging' || task.status === 'running';
   }
 
   function toast(message) {
@@ -113,7 +124,10 @@
       '#ecExportMask{z-index:1350}',
       '#ecDeleteMask{z-index:1400}',
       '.ec-dialog{background:#fff;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);width:640px;max-width:calc(100vw - 48px);max-height:86vh;display:flex;flex-direction:column;overflow:hidden}',
-      '.ec-dialog-tasks{width:880px}',
+      '.ec-dialog-tasks{width:880px;height:860px;max-height:92vh}',
+      '.ec-dialog-tasks .ec-body{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}',
+      '.ec-task-scroll{flex:1;min-height:0;overflow:auto}',
+      '.ec-tasks-pager{flex:none;padding-top:12px}',
       '.ec-dialog-confirm{width:400px}',
       '.ec-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #f0f0f0;flex-shrink:0}',
       '.ec-head-title{font-size:16px;font-weight:600;color:#1f2329}',
@@ -146,12 +160,14 @@
       '.ec-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px}',
       '.ec-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}',
       '.ec-table th{background:#f5f7fa;text-align:left;padding:10px 12px;font-weight:600;color:#1f2329;white-space:nowrap}',
-      '.ec-table td{padding:12px;border-bottom:1px solid #f0f0f0;vertical-align:middle;color:#1f2329}',
-      '.ec-table th:nth-child(1),.ec-table td:nth-child(1){width:92px}',
+      '.ec-table td{padding:7px 12px;border-bottom:1px solid #f0f0f0;vertical-align:middle;color:#1f2329}',
+      /* 列宽与内容对齐：时间列需完整显示 YYYY-MM-DD HH:mm（~124px）；进度=百分比+mini条唯一承载列；状态列只放标签 */
+      '.ec-table th:nth-child(1),.ec-table td:nth-child(1){width:88px}',
       '.ec-table th:nth-child(3),.ec-table td:nth-child(3){width:56px}',
-      '.ec-table th:nth-child(4),.ec-table td:nth-child(4){width:120px}',
-      '.ec-table th:nth-child(5),.ec-table td:nth-child(5){width:92px}',
-      '.ec-table th:nth-child(6),.ec-table td:nth-child(6){width:132px}',
+      '.ec-table th:nth-child(4),.ec-table td:nth-child(4){width:116px}',
+      '.ec-table th:nth-child(5),.ec-table td:nth-child(5){width:140px}',
+      '.ec-table th:nth-child(6),.ec-table td:nth-child(6){width:96px}',
+      '.ec-table th:nth-child(7),.ec-table td:nth-child(7){width:104px}',
       '.ec-table td:nth-child(n+3){white-space:nowrap}',
       '.ec-task-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.ec-task-scope{color:#8f959e;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -165,12 +181,55 @@
       '.ec-tag-done{background:#e8ffea;color:#00b42a}',
       '.ec-tag-fail{background:#ffece8;color:#f53f3f}',
       '.ec-progress{color:#8f959e;font-size:12px;margin-left:4px}',
-      '.ec-empty{text-align:center;color:#8f959e;padding:44px 12px}',
+      '.ec-empty{display:flex;align-items:center;justify-content:center;min-height:580px;text-align:center;color:#8f959e;padding:0 16px;box-sizing:border-box}',
       '.ec-confirm-text{font-size:13px;color:#1f2329;line-height:1.8;word-break:break-word}',
       '.ec-badge{display:none;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#f53f3f;color:#fff;font-size:11px;line-height:16px;text-align:center;box-sizing:border-box;margin-left:4px;vertical-align:1px}',
       '.ec-badge.show{display:inline-block}',
       '#ecToast{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:2000;padding:10px 20px;background:rgba(0,0,0,.78);color:#fff;font-size:14px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none}',
-      '#ecToast.show{opacity:1}'
+      '#ecToast.show{opacity:1}',
+      /* —— 2.0 参考样例形态：照片二选一卡片 / 说明条 / mini 进度条 / 渐变头 —— */
+      '.ec-photo-cards{display:flex;flex-direction:column;gap:10px;border-top:1px solid #f0f0f0;margin-top:16px;padding-top:14px}',
+      '.ec-opt-card{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:13px 14px;border:1px solid #e5ebf4;border-radius:9px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;font-family:inherit}',
+      '.ec-opt-card:hover{border-color:#a9c6ff;background:#fafcff}',
+      '.ec-opt-card.selected{border-color:#1677ff;background:#f5f9ff;box-shadow:0 0 0 3px rgba(22,102,245,.08)}',
+      '.ec-opt-ico{width:38px;height:38px;flex:0 0 38px;border-radius:9px;background:#eaf2ff;color:#1677ff;display:flex;align-items:center;justify-content:center}',
+      '.ec-opt-ico svg{width:20px;height:20px}',
+      '.ec-opt-text{flex:1;min-width:0}',
+      '.ec-opt-name{font-size:14px;font-weight:600;color:#253147;margin-bottom:4px;display:block}',
+      '.ec-opt-desc{font-size:12px;color:#8b96aa;line-height:1.4;display:block}',
+      '.ec-opt-radio{width:17px;height:17px;flex:0 0 17px;border-radius:50%;border:1.5px solid #c8d2e2;display:flex;align-items:center;justify-content:center}',
+      '.ec-opt-card.selected .ec-opt-radio{border-color:#1677ff}',
+      '.ec-opt-card.selected .ec-opt-radio::after{content:"";width:9px;height:9px;border-radius:50%;background:#1677ff}',
+      '.ec-note-bar{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;background:#f7faff;border-bottom:1px solid #e9eef6;font-size:12px;color:#68778f;line-height:1.6;flex-shrink:0}',
+      '.ec-note-bar svg{width:14px;height:14px;flex:0 0 14px;color:#1677ff;margin-top:3px}',
+      '.ec-note-bar b{color:#2b5fbf}',
+      '.ec-note-bar .ec-clear-link{margin-left:auto;color:#1677ff;font-size:12px;white-space:nowrap;background:none;border:none;cursor:pointer;flex:0 0 auto}',
+      '.ec-note-bar .ec-clear-link:hover{text-decoration:underline}',
+      '.ec-head.tasks-head{background:linear-gradient(100deg,#3b86ff,#1666f5);border-bottom:none}',
+      '.ec-head.tasks-head .ec-head-title{color:#fff}',
+      '.ec-head.tasks-head .ec-head-close{color:#fff;opacity:.9}',
+      '.ec-head.tasks-head .ec-head-close:hover{background:rgba(255,255,255,.18);opacity:1}',
+      '.ec-mini-bar{display:inline-block;vertical-align:middle;width:52px;height:5px;border-radius:4px;background:#e9eef6;overflow:hidden;margin-left:7px}',
+      '.ec-tag-run{background:#fff7ed;color:#e08a1e}',
+      /* —— 2.0 参考文件形态：480 窄弹窗 + 范围条 + 选项卡片 + 后台打包提示 + 底部下载清单链接 —— */
+      '.ec-dialog-narrow{width:480px;max-width:calc(100vw - 48px)}',
+      '.ec-sub{font-size:13px;color:#8b96aa;padding:0 24px;margin:0 0 16px}',
+      '.ec-scope-bar{margin:0 24px 16px;padding:10px 12px;border-radius:7px;background:#f5f9ff;font-size:12px;color:#6a7891;display:flex;align-items:center;gap:7px;line-height:1.5}',
+      '.ec-scope-bar svg{width:14px;height:14px;flex:0 0 14px;color:#1677ff}',
+      '.ec-scope-bar b{color:#2b5fbf;font-weight:600}',
+      '.ec-options{padding:0 24px;display:flex;flex-direction:column;gap:10px}',
+      '.ec-bg-tip{margin:14px 24px 0;padding:10px 12px;border-radius:7px;background:#f0f7ff;border:1px solid #dceaff;display:flex;align-items:flex-start;gap:8px;font-size:12px;color:#5a6b85;line-height:1.6}',
+      '.ec-bg-tip svg{width:15px;height:15px;flex:0 0 15px;color:#1677ff;margin-top:2px}',
+      '.ec-bg-tip b{color:#2b5fbf;font-weight:600}',
+      '.ec-foot-narrow{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:20px 24px 22px}',
+      '.ec-foot-narrow .ec-link-btn{margin-right:auto;font-size:13px;color:#1677ff;display:inline-flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;padding:0;font-family:inherit}',
+      '.ec-foot-narrow .ec-link-btn:hover{text-decoration:underline}',
+      '.ec-foot-narrow .ec-link-btn svg{width:14px;height:14px}',
+      '.ec-btn-ghost-narrow{height:34px;padding:0 18px;border-radius:6px;border:1px solid #dfe6f0;color:#5b6579;font-size:13px;background:#fff;cursor:pointer;font-family:inherit}',
+      '.ec-btn-ghost-narrow:hover{background:#f6f8fc}',
+      '.ec-btn-primary-narrow{height:34px;padding:0 20px;border-radius:6px;background:#1677ff;color:#fff;font-size:13px;font-weight:500;border:none;cursor:pointer;font-family:inherit}',
+      '.ec-btn-primary-narrow:hover:not(:disabled){background:#0e42d2}',
+      '.ec-btn-primary-narrow:disabled{background:#c9d5e8;cursor:not-allowed}'
     ].join('\n');
     var style = document.createElement('style');
     style.id = 'ecStyle';
@@ -181,37 +240,47 @@
   function injectDom() {
     if (domInjected) return;
     domInjected = true;
+    /* 任务清单内嵌「批量导出」按钮：单一导出入口页（列表上方无「导出」按钮，如政府端 check-task）默认显示；
+       双按钮页（列表上方已有「导出」，如试点页企业基本信息）配 batchExportInTasks:false 隐藏（2026-12-12 定案：导出统一走列表上方按钮） */
+    var tasksToolbarHtml = config.batchExportInTasks === false ? '' :
+      '<div class="ec-toolbar"><button class="btn btn-primary" type="button" id="ecBatchBtn">批量导出</button></div>';
     var html = '' +
       '<div class="ec-mask" id="ecExportMask">' +
-        '<div class="ec-dialog">' +
+        '<div class="ec-dialog ec-dialog-narrow">' +
           '<div class="ec-head"><span class="ec-head-title" id="ecExportTitle">导出</span>' +
           '<button class="ec-head-close" type="button" data-ec-close="export">&times;</button></div>' +
-          '<div class="ec-body">' +
-            '<div class="ec-scope"><div class="ec-scope-label">数据范围</div>' +
-            '<div class="ec-scope-value" id="ecScopeValue"></div>' +
-            '<div class="ec-scope-count">当前条件共 <b id="ecCountNum">0</b> 条<span id="ecEmptyTip"></span></div></div>' +
-            '<div class="ec-section-title">补充筛选</div>' +
-            '<div class="ec-grid" id="ecFilterGrid"></div>' +
-            '<div class="ec-photo-row">' +
-              '<span class="ec-photo-label">是否导出照片</span>' +
-              '<label class="ec-switch"><input type="checkbox" id="ecPhotos"><span class="ec-slider"></span>' +
-              '<span class="ec-switch-text" id="ecPhotosText">否</span></label>' +
-              '<span class="ec-photo-tip" id="ecPhotoTip"></span>' +
-            '</div>' +
+          '<div class="ec-sub" id="ecExportSub">请选择需要导出的内容</div>' +
+          '<div class="ec-scope-bar">' +
+            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.2" stroke-linecap="round"/></svg>' +
+            '<span id="ecScopeValue"></span>' +
           '</div>' +
-          '<div class="ec-foot">' +
-            '<button class="btn btn-default" type="button" data-ec-close="export">取消</button>' +
-            '<button class="btn btn-primary" type="button" id="ecSubmit">提交导出任务</button>' +
+          '<div class="ec-options" id="ecOptions"></div>' +
+          '<div class="ec-bg-tip">' +
+            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.2" stroke-linecap="round"/></svg>' +
+            '<span><b>提交后由系统后台打包</b>：导出过程中关闭页面或浏览器不会影响任务执行，生成完成后可随时在「下载清单」中点击下载。</span>' +
+          '</div>' +
+          '<div class="ec-foot-narrow">' +
+            '<button class="ec-link-btn" type="button" id="ecOpenTasksLink">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>' +
+              '下载清单</button>' +
+            '<button class="ec-btn-ghost-narrow" type="button" data-ec-close="export">取消</button>' +
+            '<button class="ec-btn-primary-narrow" type="button" id="ecSubmit" disabled>确认导出</button>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="ec-mask" id="ecTasksMask">' +
         '<div class="ec-dialog ec-dialog-tasks">' +
-          '<div class="ec-head"><span class="ec-head-title">导出记录</span>' +
+          '<div class="ec-head tasks-head"><span class="ec-head-title">导出清单下载</span>' +
           '<button class="ec-head-close" type="button" data-ec-close="tasks">&times;</button></div>' +
+          '<div class="ec-note-bar">' +
+            '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.2" stroke-linecap="round"/></svg>' +
+            '<span><b>打包任务由服务端在后台执行</b>：指令一旦提交，即使关闭页面或浏览器，系统仍会继续生成文件；完成后回到此处点击「下载」即可。</span>' +
+            '<button class="ec-clear-link" type="button" id="ecClearAll">清空记录</button>' +
+          '</div>' +
           '<div class="ec-body">' +
-            '<div class="ec-toolbar"><button class="btn btn-primary" type="button" id="ecBatchBtn">批量导出</button></div>' +
-            '<div id="ecTaskListBody"></div>' +
+            tasksToolbarHtml +
+            '<div class="ec-task-scroll"><div id="ecTaskListBody"></div></div>' +
+            '<div class="pagination ec-tasks-pager" id="ecTasksPager"></div>' +
           '</div>' +
           '<div class="ec-foot"><button class="btn btn-primary" type="button" data-ec-close="tasks">关闭</button></div>' +
         '</div>' +
@@ -243,15 +312,29 @@
     if (el) el.classList.remove('show');
   }
 
-  /* ======================= 任务状态 ======================= */
+  /* ======================= 任务状态（2.0：进度按 createdAt+duration 时间推导，关页重开自动补齐） ======================= */
+
+  function taskDuration(task) {
+    return task.duration || 6500;
+  }
+
+  /* 进行中 = 尚未到达 duration（兼容旧数据 queued/packaging：统一按时间推导判定） */
+  function progressOf(task) {
+    var p = Math.floor((Date.now() - task.createdAt) / taskDuration(task) * 100);
+    return Math.max(0, Math.min(100, p));
+  }
+
+  function taskRunning(task) {
+    return progressOf(task) < 100;
+  }
 
   function ensureTimer() {
     if (!timer) timer = setInterval(tickTasks, TICK_MS);
   }
 
   function stopTimerIfIdle(tasks) {
-    var active = tasks.some(taskActive);
-    if (!active && timer) {
+    var running = tasks.some(taskRunning);
+    if (!running && timer) {
       clearInterval(timer);
       timer = null;
     }
@@ -259,34 +342,18 @@
 
   function tickTasks() {
     var tasks = loadTasks();
-    var now = Date.now();
-    var changed = false;
-    tasks.forEach(function (task) {
-      if (task.status === 'queued' && now - task.createdAt >= QUEUE_MS) {
-        task.status = 'packaging';
-        task.progress = 0;
-        changed = true;
-      } else if (task.status === 'packaging') {
-        task.progress = Math.min(100, Math.round((now - task.createdAt - QUEUE_MS) / PACK_MS * 100));
-        if (task.progress >= 100) {
-          if (global.ExcelJS) {
-            task.status = 'completed';
-            task.completedAt = now;
-          } else {
-            task.status = 'failed';
-            task.error = 'ExcelJS 未加载';
-          }
-        }
-        changed = true;
-      }
-    });
-    if (changed) {
-      saveTasks(tasks);
+    var running = tasks.some(taskRunning);
+    var justFinished = lastRunningCount > 0 && !running;
+    /* 有进行中任务时持续重绘进度；刚全部完成的那一帧也要重绘（避免停在 9x%） */
+    if (running || justFinished) {
       renderBadge();
       if (isShown('ecTasksMask')) renderTaskList();
     }
+    lastRunningCount = running ? tasks.filter(taskRunning).length : 0;
     stopTimerIfIdle(tasks);
   }
+
+  var lastRunningCount = 0;
 
   function isShown(id) {
     var el = document.getElementById(id);
@@ -296,9 +363,8 @@
   /* ======================= 徽标 ======================= */
 
   function renderBadge() {
-    var count = loadTasks().filter(function (task) {
-      return task.status === 'completed' && !task.downloaded;
-    }).length;
+    /* 2.0 样例语义：badge = 进行中（导出中）任务数 */
+    var count = loadTasks().filter(taskRunning).length;
     var badges = document.querySelectorAll('.ec-badge');
     for (var i = 0; i < badges.length; i++) {
       badges[i].textContent = count > 99 ? '99+' : String(count);
@@ -306,47 +372,12 @@
     }
   }
 
-  /* ======================= 导出设置 ======================= */
-
-  function buildFilters() {
-    var grid = document.getElementById('ecFilterGrid');
-    var list = config.filters || [];
-    var html = '';
-    list.forEach(function (item) {
-      var id = 'ecF_' + item.id;
-      if (item.type === 'dateRange') {
-        html += '<div class="ec-field"><label>' + esc(item.label) + '</label>' +
-          '<div class="ec-date-range"><input type="date" id="' + id + 'Start">' +
-          '<span>至</span><input type="date" id="' + id + 'End"></div></div>';
-      } else if (item.type === 'text') {
-        html += '<div class="ec-field"><label for="' + id + '">' + esc(item.label) + '</label>' +
-          '<input type="text" id="' + id + '" placeholder="' + esc(item.placeholder || '') + '"></div>';
-      } else {
-        var options = ['<option value="">' + esc(item.allLabel || '全部') + '</option>'];
-        (item.options || []).forEach(function (opt) {
-          options.push('<option value="' + esc(opt) + '">' + esc(opt) + '</option>');
-        });
-        html += '<div class="ec-field"><label for="' + id + '">' + esc(item.label) + '</label>' +
-          '<select id="' + id + '">' + options.join('') + '</select></div>';
-      }
-    });
-    grid.innerHTML = html;
-  }
+  /* ======================= 导出设置（2.0 参考文件形态：选项卡片，无补充筛选——导出范围=列表当前查询条件） ======================= */
 
   function readFilters() {
+    /* 补充筛选已去除：导出范围=列表当前查询条件（由各页 getData 直接取列表筛选结果） */
     var values = {};
-    (config.filters || []).forEach(function (item) {
-      if (item.type === 'dateRange') {
-        var start = document.getElementById('ecF_' + item.id + 'Start');
-        var end = document.getElementById('ecF_' + item.id + 'End');
-        values[item.id + 'Start'] = start ? start.value : '';
-        values[item.id + 'End'] = end ? end.value : '';
-      } else {
-        var el = document.getElementById('ecF_' + item.id);
-        values[item.id] = el ? el.value.trim() : '';
-      }
-    });
-    values.photos = config.showPhotoSwitch === false ? false : !!(document.getElementById('ecPhotos') && document.getElementById('ecPhotos').checked);
+    values.photos = config.showPhotoSwitch === false ? false : optionChoice === 'photos_yes';
     return values;
   }
 
@@ -356,29 +387,72 @@
     return { filters: filters, data: data };
   }
 
+  /* 选项卡片：showPhotoSwitch!==false 自动注入照片二选一双卡；否则用 config.exportOptions（默认单卡「导出xx清单」） */
+  var optionChoice = '';
+
+  function renderOptionCards() {
+    var host = document.getElementById('ecOptions');
+    if (!host) return;
+    var opts;
+    if (config.showPhotoSwitch === false) {
+      opts = (config.exportOptions && config.exportOptions.length) ? config.exportOptions :
+        [{ value: 'list', name: '导出' + (config.moduleName || ''), desc: '按当前列设置导出全部字段' }];
+    } else {
+      opts = [
+        { value: 'no', name: '否，仅导出清单', desc: config.photoTip || '按当前列设置导出清单（不含照片，生成更快）' },
+        { value: 'photos_yes', name: '是，同时导出照片', desc: '照片列内嵌图片缩略图' }
+      ];
+    }
+    var ICONS = {
+      list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M13 13h5M13 16.5h5" stroke-linecap="round"/></svg>',
+      photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.6"/><path d="M3 17l5-4 4 3 3-2 6 5"/></svg>',
+      qrcode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2M14 19h3M19 19h2M19 17v2" stroke-linecap="round"/></svg>'
+    };
+    optionChoice = opts[0].value; /* 默认选中第一张（照片卡默认「否」，与 PRD 默认否一致） */
+    host.innerHTML = opts.map(function (opt, i) {
+      var ico = ICONS[opt.ico] || ICONS.list;
+      return '<button class="ec-opt-card' + (i === 0 ? ' selected' : '') + '" type="button" data-ec-option="' + esc(opt.value) + '">' +
+        '<span class="ec-opt-ico">' + ico + '</span>' +
+        '<span class="ec-opt-text"><span class="ec-opt-name">' + esc(opt.name) + '</span>' +
+        '<span class="ec-opt-desc">' + esc(opt.desc || '') + '</span></span>' +
+        '<span class="ec-opt-radio"></span></button>';
+    }).join('');
+  }
+
+  function currentOptionValue() {
+    return optionChoice;
+  }
+
+  var photoChoice = 'no';
+  var pendingSelectedCount = 0;
+
   function updateCount() {
     var result = currentData();
     var count = result.data.values.length;
-    document.getElementById('ecCountNum').textContent = String(count);
-    document.getElementById('ecEmptyTip').textContent = count ? '' : '，' + (config.emptyText || '暂无可导出记录');
     document.getElementById('ecSubmit').disabled = count === 0;
+    /* 范围条 2.0 文案（参考文件形态）：导出范围：{scope}（共 N 条）＋勾选提示 */
+    var scopeEl = document.getElementById('ecScopeValue');
+    if (scopeEl) {
+      var base = config.scopeSummary ? config.scopeSummary({}) : '当前筛选范围';
+      var sel = Math.min(pendingSelectedCount, count);
+      scopeEl.innerHTML = '导出范围：' + esc(base) + '（共 <b>' + count + '</b> 条）' +
+        (count && sel > 0 ? '，已勾选 <b>' + sel + '</b> 条，按勾选项导出' : '');
+    }
   }
 
   function openExportDialog() {
     if (!config) return;
     document.getElementById('ecExportTitle').textContent = config.exportTitle || ('导出' + config.moduleName);
-    document.getElementById('ecPhotoTip').textContent = config.photoTip || '开启后内嵌照片列';
-    buildFilters();
-    document.getElementById('ecScopeValue').textContent = config.scopeSummary ? config.scopeSummary(readFilters()) : '当前筛选范围';
-    var photos = document.getElementById('ecPhotos');
-    photos.checked = false;
-    document.getElementById('ecPhotosText').textContent = '否';
-    var photoRow = document.querySelector('#ecExportMask .ec-photo-row');
-    if (photoRow) photoRow.style.display = config.showPhotoSwitch === false ? 'none' : '';
+    renderOptionCards();
     updateCount();
     tasksWasOpen = isShown('ecTasksMask');
     if (tasksWasOpen) hideMask('ecTasksMask');
     showMask('ecExportMask');
+  }
+
+  /* 页面在打开弹窗前注入勾选数（2.0 范围条「已勾选 K 条，按勾选项导出」） */
+  function setSelectedCount(n) {
+    pendingSelectedCount = Math.max(0, n | 0);
   }
 
   function closeExportDialog() {
@@ -397,20 +471,36 @@
       toast('当前范围暂无可导出记录');
       return;
     }
+    var count = data.values.length;
     var now = Date.now();
+    var fileName = exportFileName(now);
+    var scope = config.scopeSummary ? config.scopeSummary(result.filters) : '';
+
+    /* >10000 条：拦截 */
+    if (count > EXPORT_LIMIT) {
+      toast('单次最多导出 ' + EXPORT_LIMIT + ' 条，请缩小筛选范围');
+      return;
+    }
+
+    /* 2.0 参考文件语义：确认导出统一生成打包任务（排队→打包中→导出完成），完成后在「下载清单」点击下载 */
+    /* 二维码产物：文件名 {模块名}二维码YYYYMMDD.zip（每管控对象一张卡片图，QrcodeCardKit 打包） */
+    var isQrcode = optionChoice === 'qrcode' && !!config.getQrcodeObjects;
     var task = {
       id: makeId(),
       moduleKey: config.moduleKey,
       moduleName: config.moduleName,
-      fileName: (config.filePrefix || config.moduleName) + '_' + stampText(now) + '.xlsx',
-      scope: config.scopeSummary ? config.scopeSummary(result.filters) : '',
-      count: data.values.length,
+      fileName: isQrcode
+        ? (config.filePrefix || config.moduleName) + '二维码' + dateStamp(now) + '.zip'
+        : fileName,
+      scope: scope,
+      count: count,
       withPhotos: result.filters.photos,
       headers: data.headers,
       values: data.values,
       photoSvgs: data.photoSvgs || [],
-      status: 'queued',
-      progress: 0,
+      qrcode: isQrcode,
+      status: 'running',
+      duration: 6500,
       createdAt: now,
       createdAtText: timeText(now),
       downloaded: false
@@ -421,36 +511,67 @@
     ensureTimer();
     renderBadge();
     closeExportDialog();
-    if (isShown('ecTasksMask')) renderTaskList();
-    toast('已提交打包任务，完成后可在「导出记录」下载');
+    renderTaskList();
+    openTaskCenter();
+    toast('打包指令已提交，系统正在后台生成「' + fileName + '」，可关闭页面；完成后在「下载清单」中点击下载');
   }
 
-  /* ======================= 任务中心 ======================= */
+  /* ======================= 任务中心（2.0 形态：导出清单下载） ======================= */
 
   function statusTag(task) {
-    if (task.status === 'queued') return '<span class="ec-tag ec-tag-queue">排队中</span>';
-    if (task.status === 'packaging') {
-      return '<span class="ec-tag ec-tag-doing">打包中</span><span class="ec-progress">' + (task.progress || 0) + '%</span>';
+    if (task.status === 'failed') return '<span class="ec-tag ec-tag-fail">失败</span>';
+    var p = progressOf(task);
+    if (p >= 100) return '<span class="ec-tag ec-tag-done">导出完成</span>';
+    /* 进行中只放标签：百分比+mini 进度条由「导出进度」列唯一承载，避免两列重复 */
+    return '<span class="ec-tag ec-tag-run">导出中</span>';
+  }
+
+  var TASKS_PAGE_SIZE = 10;
+  var taskPager = null;
+  var taskPage = 1;
+
+  function ensureTaskPager() {
+    if (!taskPager) {
+      taskPager = new Pagination('ecTasksPager', {
+        total: 0,
+        size: TASKS_PAGE_SIZE,
+        onChange: function (page) { taskPage = page; renderTaskList(); }
+      });
     }
-    if (task.status === 'completed') return '<span class="ec-tag ec-tag-done">已完成</span>';
-    return '<span class="ec-tag ec-tag-fail">失败</span>';
+    return taskPager;
   }
 
   function renderTaskList() {
     var tasks = loadTasks();
     var box = document.getElementById('ecTaskListBody');
     if (!box) return;
-    if (!tasks.length) {
-      box.innerHTML = '<div class="ec-empty">暂无导出任务</div>';
+    var pager = ensureTaskPager();
+    var total = tasks.length;
+    var maxPage = Math.ceil(total / pager.size) || 1;
+    if (taskPage > maxPage) taskPage = maxPage;
+    if (taskPage < 1) taskPage = 1;
+    var pageTasks = tasks.slice((taskPage - 1) * pager.size, taskPage * pager.size);
+    /* 总数变化才重绘分页栏（500ms 进度 tick 不打断翻页控件） */
+    if (pager.total !== total) {
+      pager.page = taskPage;
+      pager.setTotal(total);
+    }
+    var html = '<table class="ec-table"><thead><tr><th>导出类型</th><th>导出文件记录</th><th>条数</th><th>导出进度</th><th>导出时间</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+    if (!pageTasks.length) {
+      html += '<tr><td colspan="7"><div class="ec-empty">暂无导出任务，点击页面中的「导出」提交打包指令</div></td></tr></tbody></table>';
+      box.innerHTML = html;
       return;
     }
-    var html = '<table class="ec-table"><thead><tr><th>导出类型</th><th>文件名</th><th>条数</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead><tbody>';
-    tasks.forEach(function (task) {
+    pageTasks.forEach(function (task) {
+      var p = progressOf(task);
+      var done = p >= 100 && task.status !== 'failed';
       var actions = '';
-      if (task.status === 'completed') {
-        actions += '<button class="ec-link" type="button" data-ec-download="' + esc(task.id) + '">下载</button>';
-      } else if (task.status === 'failed') {
+      if (task.status === 'failed') {
         actions += '<button class="ec-link" type="button" data-ec-retry="' + esc(task.id) + '">重试</button>';
+      } else if (done) {
+        actions += '<button class="ec-link" type="button" data-ec-download="' + esc(task.id) + '">下载</button>';
+      } else {
+        actions += '<span style="color:#aab4c3;font-size:12px">生成中</span>';
       }
       actions += '<button class="ec-link danger" type="button" data-ec-delete="' + esc(task.id) + '">删除</button>';
       html += '<tr>' +
@@ -458,6 +579,7 @@
         '<td><div class="ec-task-name" title="' + esc(task.fileName) + '">' + esc(task.fileName) + '</div>' +
         '<div class="ec-task-scope" title="' + esc(task.scope || '') + '">' + esc(task.scope || '') + '</div></td>' +
         '<td>' + task.count + '</td>' +
+        '<td>' + (done ? '100%' : p + '%<span class="ec-mini-bar"><i style="width:' + p + '%"></i></span>') + '</td>' +
         '<td>' + esc(task.createdAtText) + '</td>' +
         '<td>' + statusTag(task) + '</td>' +
         '<td><div class="ec-task-actions">' + actions + '</div></td>' +
@@ -468,6 +590,7 @@
   }
 
   function openTaskCenter() {
+    taskPage = 1;
     renderTaskList();
     showMask('ecTasksMask');
   }
@@ -482,16 +605,30 @@
     var task = loadTasks().filter(function (item) { return item.id === id; })[0];
     if (!task) return;
     pendingDeleteId = id;
-    var tip = taskActive(task)
-      ? '该任务正在处理中，删除将取消打包。'
+    var tip = taskRunning(task)
+      ? '该任务正在生成中，删除将取消打包。'
       : '删除后该任务记录将移除，已下载的文件不受影响。';
     document.getElementById('ecDeleteText').textContent = '确定删除导出任务「' + task.fileName + '」？' + tip;
     showMask('ecDeleteMask');
   }
 
+  /* 清空记录（2.0 形态）：二次确认后移除全部任务 */
+  function askClearAll() {
+    var tasks = loadTasks();
+    if (!tasks.length) return;
+    var running = tasks.some(taskRunning);
+    pendingDeleteId = '__ALL__';
+    document.getElementById('ecDeleteText').textContent = running
+      ? '确定清空全部导出记录吗？正在生成的任务将被取消打包（' + tasks.length + ' 条）。'
+      : '确定清空全部导出记录吗？共 ' + tasks.length + ' 条，已下载的文件不受影响。';
+    showMask('ecDeleteMask');
+  }
+
   function confirmDelete() {
     if (!pendingDeleteId) return;
-    var tasks = loadTasks().filter(function (item) { return item.id !== pendingDeleteId; });
+    var tasks = pendingDeleteId === '__ALL__'
+      ? []
+      : loadTasks().filter(function (item) { return item.id !== pendingDeleteId; });
     saveTasks(tasks);
     pendingDeleteId = null;
     hideMask('ecDeleteMask');
@@ -595,10 +732,55 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
+  /* 文本内容直接下载（非 xlsx 的文本产物） */
+  function downloadBlob(content, fileName, mime) {
+    var blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+    downloadBlobFile(blob, fileName);
+  }
+
+  /* Blob 二进制文件下载（zip 等产物） */
+  function downloadBlobFile(blob, fileName) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
   function downloadTask(id) {
     var tasks = loadTasks();
     var task = tasks.filter(function (item) { return item.id === id; })[0];
-    if (!task || task.status !== 'completed') return;
+    /* 2.0 时间推导状态机：完成态由 progressOf 判定（status 停留 'running'），
+       失败任务走重试不下载，进行中任务不可下载 */
+    if (!task || task.status === 'failed' || progressOf(task) < 100) return;
+    /* 二维码任务：下载时按样例版式逐对象出图（真实码点）→ JSZip 打包 .zip
+       页回调 getQrcodeObjects() 提供 [{name, objectType, url}]（QrcodeCardKit 四类模板拼装） */
+    if (task.qrcode) {
+      if (!global.QrcodeCardKit || !global.JSZip) {
+        toast('二维码组件未加载，无法生成文件');
+        return;
+      }
+      var objects = config && config.getQrcodeObjects ? config.getQrcodeObjects(task) : [];
+      if (!objects.length) {
+        toast('暂无可导出的二维码对象');
+        return;
+      }
+      toast('正在生成 ' + objects.length + ' 张二维码图片并打包，请稍候…');
+      global.QrcodeCardKit.buildZip(objects).then(function (blob) {
+        downloadBlobFile(blob, task.fileName);
+        task.downloaded = true;
+        saveTasks(tasks);
+        renderBadge();
+        renderTaskList();
+        toast('已开始下载');
+      }).catch(function () {
+        toast('下载失败，请重试');
+      });
+      return;
+    }
     if (!global.ExcelJS) {
       toast('导出组件未加载，无法生成文件');
       return;
@@ -635,14 +817,26 @@
       if (deleteBtn) { askDelete(deleteBtn.getAttribute('data-ec-delete')); }
     });
 
-    document.getElementById('ecFilterGrid').addEventListener('change', updateCount);
-    document.getElementById('ecFilterGrid').addEventListener('input', updateCount);
-    document.getElementById('ecPhotos').addEventListener('change', function () {
-      document.getElementById('ecPhotosText').textContent = this.checked ? '是' : '否';
-      updateCount();
-    });
     document.getElementById('ecSubmit').addEventListener('click', submitExport);
-    document.getElementById('ecBatchBtn').addEventListener('click', openExportDialog);
+    var batchBtn = document.getElementById('ecBatchBtn');
+    if (batchBtn) batchBtn.addEventListener('click', openExportDialog);
+    /* 2.0 选项卡片（照片二选一/清单+二维码，由页配置） */
+    document.getElementById('ecOptions').addEventListener('click', function (event) {
+      var card = event.target.closest('[data-ec-option]');
+      if (!card) return;
+      optionChoice = card.getAttribute('data-ec-option');
+      var cards = document.querySelectorAll('#ecOptions .ec-opt-card');
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.toggle('selected', cards[i].getAttribute('data-ec-option') === optionChoice);
+      }
+    });
+    /* 弹窗内「下载清单」链接：直达任务中心 */
+    document.getElementById('ecOpenTasksLink').addEventListener('click', function () {
+      closeExportDialog();
+      openTaskCenter();
+    });
+    /* 清空记录（二次确认复用删除弹窗） */
+    document.getElementById('ecClearAll').addEventListener('click', askClearAll);
     document.getElementById('ecConfirmDelete').addEventListener('click', confirmDelete);
   }
 
@@ -653,6 +847,7 @@
       throw new Error('ExportCenter.init 需要 moduleKey');
     }
     config = options;
+    storageKey = options.storageKey || DEFAULT_STORAGE_KEY;
     injectStyle();
     injectDom();
     bindEvents();
@@ -671,7 +866,7 @@
     }
 
     var tasks = loadTasks();
-    if (tasks.some(taskActive)) ensureTimer();
+    if (tasks.some(taskRunning)) ensureTimer();
     renderBadge();
   }
 
@@ -680,6 +875,9 @@
     openTaskCenter: openTaskCenter,
     openExportDialog: openExportDialog,
     renderBadge: renderBadge,
-    _storageKey: STORAGE_KEY
+    setSelectedCount: setSelectedCount,
+    SYNC_LIMIT: SYNC_LIMIT,
+    EXPORT_LIMIT: EXPORT_LIMIT,
+    get storageKey() { return storageKey; }
   };
 })(window);

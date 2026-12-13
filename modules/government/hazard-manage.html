@@ -103,15 +103,47 @@ html, body { height: auto; min-height: 100%; }
 .hz-table-scroll { overflow: auto; max-height: calc(100vh - 400px); min-height: 280px; }
 .hz-table { width: 100%; min-width: 1040px; border-collapse: separate; border-spacing: 0; }
 .hz-table thead th {
-  position: sticky; top: 0; z-index: 2; background: var(--bg-table-header, #f5f7fa);
+  position: sticky; top: 0; z-index: 12; background: var(--bg-table-header, #f5f7fa);
   text-align: left; padding: 12px 16px; font-size: var(--font-size-sm); font-weight: 600;
   color: var(--text-primary); border-bottom: 1px solid var(--border-light); white-space: nowrap;
 }
+.hz-table thead th:first-child { width: 48px; text-align: center; }
+.hz-table thead th:nth-child(2) { width: 64px; text-align: center; }
 .hz-table tbody td {
   padding: 12px 16px; height: 48px; box-sizing: border-box; font-size: var(--font-size-sm);
   color: var(--text-primary); border-bottom: 1px solid var(--border-light); vertical-align: middle;
+  background: var(--bg-primary); /* 全表 td 实色化：与冻结列同底色，消除 sticky 接缝 */
 }
 .hz-table tbody tr:hover td { background: var(--bg-hover); }
+/* —— 2.0 导出范式：三列冻结（勾选/序号/管控对象，页面自实现 sticky，left 对齐实际列宽） —— */
+.hz-table thead th.col-check, .hz-table thead th.col-index, .hz-table thead th.col-name { z-index: 14; }
+.hz-table thead th.col-check, .hz-table tbody td.col-check { left: 0; }
+.hz-table thead th.col-index, .hz-table tbody td.col-index { left: 48px; }
+.hz-table thead th.col-name, .hz-table tbody td.col-name { left: 112px; width: 200px; min-width: 200px; max-width: 200px; }
+.hz-table tbody td.col-check, .hz-table tbody td.col-index, .hz-table tbody td.col-name { position: sticky; z-index: 1; }
+.hz-table tbody tr:hover td.col-check, .hz-table tbody tr:hover td.col-index, .hz-table tbody tr:hover td.col-name { background: var(--bg-hover); }
+.hz-table tbody tr.etk-row-picked td.col-check, .hz-table tbody tr.etk-row-picked td.col-index, .hz-table tbody tr.etk-row-picked td.col-name { background: #eaf3ff !important; }
+.hz-table tbody tr.etk-row-picked:hover td.col-check, .hz-table tbody tr.etk-row-picked:hover td.col-index, .hz-table tbody tr.etk-row-picked:hover td.col-name { background: #e3eeff !important; }
+.hz-table tbody td.col-check { text-align: center; }
+.hz-table tbody td.col-index { text-align: center; color: var(--text-secondary); }
+/* —— 2.0 导出范式：下载清单 + 导出 双按钮 —— */
+.ec-entry-btn, .ec-export-btn {
+  height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+  position: relative; transition: background .15s, border-color .15s, filter .15s;
+}
+.ec-entry-btn { border: 1px solid #9cc3fb; color: #1677ff; background: #fff; }
+.ec-entry-btn:hover { background: #f2f8ff; border-color: #6aa8ff; }
+.ec-entry-btn svg { width: 13px; height: 13px; }
+.ec-entry-btn .ec-badge { margin-left: 0; }
+.ec-export-btn {
+  border: none; color: #fff;
+  background: linear-gradient(100deg, #2b7bff, #1558ee);
+  box-shadow: 0 2px 6px rgba(22,102,245,.22);
+}
+.ec-export-btn:hover { filter: brightness(1.06); }
+.ec-export-btn:active { transform: translateY(1px); }
+.ec-export-btn svg { width: 13px; height: 13px; }
 .hz-cell-clip { display: block; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hz-action-col { white-space: nowrap; }
 .hz-action-col .btn-link { margin-right: 8px; }
@@ -247,13 +279,13 @@ html, body { height: auto; min-height: 100%; }
               <div class="filter-item">
                 <label>隐患状态：</label>
                 <select id="filterStatus">
-                  <option>全部</option><option>待整改</option><option>待复核</option><option>已整改</option><option>已超期</option>
+                  <option>全部</option><option>待整改</option><option>待复核</option><option>已完成</option><option>已超期</option>
                 </select>
               </div>
               <div class="filter-item">
                 <label>隐患等级：</label>
                 <select id="filterLevel">
-                  <option>全部</option><option>一般隐患</option><option>重大隐患</option>
+                  <option>全部</option><option>一般隐患</option><option>重大事故隐患</option>
                 </select>
               </div>
               <div class="filter-item">
@@ -286,8 +318,8 @@ html, body { height: auto; min-height: 100%; }
               <div class="hz-stat-label">待复核</div>
               <div class="hz-stat-value" style="color: var(--warning);" id="statReview">0</div>
             </div>
-            <div class="hz-stat c-success" data-status="已整改">
-              <div class="hz-stat-label">已整改</div>
+            <div class="hz-stat c-success" data-status="已完成">
+              <div class="hz-stat-label">已完成</div>
               <div class="hz-stat-value" style="color: var(--success);" id="statDone">0</div>
             </div>
             <div class="hz-stat c-danger" data-status="已超期">
@@ -304,24 +336,31 @@ html, body { height: auto; min-height: 100%; }
                 <span class="hz-list-sub" id="listSubtitle">南山区应急管理局 - 全部隐患</span>
               </div>
               <div class="hz-list-actions">
-                <button class="btn btn-default" type="button" id="btnEcEntry">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  导出记录
+                <button class="ec-entry-btn" id="btnEcEntry" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+                  下载清单
                 </button>
+                <button class="ec-export-btn" id="btnHazardExport" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  导出
+                </button>
+                <span id="hazardColsHost"></span>
               </div>
             </div>
             <div class="hz-table-scroll">
               <table class="hz-table">
                 <thead>
                   <tr>
-                    <th>隐患编号</th>
-                    <th>管控对象</th>
-                    <th>隐患描述</th>
-                    <th>隐患等级</th>
-                    <th>隐患来源</th>
-                    <th>发现日期</th>
-                    <th>整改期限</th>
-                    <th>状态</th>
+                    <th class="col-check"><input type="checkbox" id="etk-chk-all" style="width:16px;height:16px;cursor:pointer;"></th>
+                    <th class="col-index">序号</th>
+                    <th data-col="hazardNo">隐患编号</th>
+                    <th class="col-name" data-col="target">管控对象</th>
+                    <th data-col="desc">隐患描述</th>
+                    <th data-col="level">隐患等级</th>
+                    <th data-col="source">隐患来源</th>
+                    <th data-col="foundDate">发现日期</th>
+                    <th data-col="deadline">整改期限</th>
+                    <th data-col="status">状态</th>
                     <th class="hz-action-col">操作</th>
                   </tr>
                 </thead>
@@ -406,8 +445,9 @@ html, body { height: auto; min-height: 100%; }
   <script src="../../js/pagination.js"></script>
   <script src="../../js/vendor/exceljs.min.js"></script>
   <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
-  <script src="../../js/shared/gov-export-data.js"></script>
-  <script src="../../js/shared/export-center.js"></script>
+  <script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+  <script src="../../js/shared/export-center.js?v=20261212h"></script>
+  <script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
   <script>
     (function () {
       'use strict';
@@ -490,19 +530,19 @@ html, body { height: auto; min-height: 100%; }
       /* ========== 隐患种子数据（字段由 buildRecord 确定性补齐） ========== */
       var RAW_HAZARDS = [
         { id:'HD2026040201', target:'创安电子科技有限公司', domain:'充换电设施', domainKey:'charging', category:'public', desc:'电动车充电区消防器材过期，灭火器压力不足', level:'一般隐患', source:'政府巡查', foundDate:'2026-04-02', deadline:'2026-04-09', status:'待整改', rectifyReq:'限期更换所有过期消防器材，确保灭火器压力正常' },
-        { id:'HD2026040101', target:'深圳港物流有限公司', domain:'危险化学品仓储', domainKey:'chem-storage', category:'chemical', desc:'危化品仓库通风设备故障，部分排风扇无法启动', level:'重大隐患', source:'政府巡查', foundDate:'2026-04-01', deadline:'2026-04-05', status:'待复核', rectifyReq:'立即停用故障通风设备，3日内完成全部排风扇更换' },
-        { id:'HD2026032801', target:'安达运输公司', domain:'充换电设施', domainKey:'charging', category:'public', desc:'停车场安全标识缺失，多处限速和禁停标识损坏', level:'一般隐患', source:'企业自查', foundDate:'2026-03-28', deadline:'2026-04-04', status:'已整改', rectifyReq:'补全所有缺失和损坏的安全标识' },
+        { id:'HD2026040101', target:'深圳港物流有限公司', domain:'危险化学品仓储', domainKey:'chem-storage', category:'chemical', desc:'危化品仓库通风设备故障，部分排风扇无法启动', level:'重大事故隐患', source:'政府巡查', foundDate:'2026-04-01', deadline:'2026-04-05', status:'待复核', rectifyReq:'立即停用故障通风设备，3日内完成全部排风扇更换' },
+        { id:'HD2026032801', target:'安达运输公司', domain:'充换电设施', domainKey:'charging', category:'public', desc:'停车场安全标识缺失，多处限速和禁停标识损坏', level:'一般隐患', source:'企业自查', foundDate:'2026-03-28', deadline:'2026-04-04', status:'已完成', rectifyReq:'补全所有缺失和损坏的安全标识' },
         { id:'HD2026032001', target:'新兴化工有限公司', domain:'危险化学品仓储', domainKey:'chem-storage', category:'chemical', desc:'安全通道堆放杂物，影响紧急疏散', level:'一般隐患', source:'群众举报', foundDate:'2026-03-20', deadline:'2026-03-27', status:'已超期', rectifyReq:'立即清理安全通道杂物，恢复消防通道畅通' },
-        { id:'HD2026040501', target:'南山区中心农贸市场', domain:'农贸市场', domainKey:'market', category:'public', desc:'市场内消防栓被遮挡，部分灭火器过期未更换', level:'重大隐患', source:'政府巡查', foundDate:'2026-04-05', deadline:'2026-04-12', status:'待整改', rectifyReq:'移除消防栓遮挡物，更换过期灭火器' },
-        { id:'HD2026040301', target:'南山科技园建筑工地', domain:'建筑施工现场', domainKey:'building', category:'construction', desc:'建筑施工现场脚手架未按规定设置安全网', level:'重大隐患', source:'群众举报', foundDate:'2026-04-03', deadline:'2026-04-06', status:'已超期', rectifyReq:'立即停工，按规范搭设安全网后方可复工' },
+        { id:'HD2026040501', target:'南山区中心农贸市场', domain:'农贸市场', domainKey:'market', category:'public', desc:'市场内消防栓被遮挡，部分灭火器过期未更换', level:'重大事故隐患', source:'政府巡查', foundDate:'2026-04-05', deadline:'2026-04-12', status:'待整改', rectifyReq:'移除消防栓遮挡物，更换过期灭火器' },
+        { id:'HD2026040301', target:'南山科技园建筑工地', domain:'建筑施工现场', domainKey:'building', category:'construction', desc:'建筑施工现场脚手架未按规定设置安全网', level:'重大事故隐患', source:'群众举报', foundDate:'2026-04-03', deadline:'2026-04-06', status:'已超期', rectifyReq:'立即停工，按规范搭设安全网后方可复工' },
         { id:'HD2026040401', target:'中石化南山加油站', domain:'加油站', domainKey:'gas-station', category:'chemical', desc:'加油站卸油区静电接地装置失效', level:'一般隐患', source:'企业自查', foundDate:'2026-04-04', deadline:'2026-04-10', status:'待复核', rectifyReq:'修复静电接地装置，确保卸油作业安全' },
         { id:'HD2026040601', target:'华鑫工贸有限公司', domain:'工贸企业', domainKey:'trade', category:'industry', desc:'车间机械设备防护罩缺失，操作人员有受伤风险', level:'一般隐患', source:'企业自查', foundDate:'2026-04-06', deadline:'2026-04-13', status:'待整改', rectifyReq:'安装机械设备防护罩，确保操作人员安全' },
-        { id:'HD2026040701', target:'南山消防安全重点单位', domain:'消防安全', domainKey:'fire', category:'urban', desc:'消防控制室值班记录不完整，值班人员脱岗', level:'一般隐患', source:'政府巡查', foundDate:'2026-04-07', deadline:'2026-04-14', status:'已整改', rectifyReq:'完善值班记录，落实 24 小时值班制度' },
-        { id:'HD2026040801', target:'深圳湾科技生态园项目', domain:'建筑施工现场', domainKey:'building', category:'construction', desc:'施工升降机限位装置失效，存在坠落风险', level:'重大隐患', source:'政府巡查', foundDate:'2026-04-08', deadline:'2026-04-12', status:'待复核', rectifyReq:'立即停用施工升降机，修复限位装置并检测合格后恢复使用' },
-        { id:'HD2026040901', target:'南头城燃气站', domain:'城镇燃气', domainKey:'gas', category:'urban', desc:'燃气储罐区可燃气体报警器未按期检定', level:'重大隐患', source:'企业自查', foundDate:'2026-04-09', deadline:'2026-04-13', status:'已整改', rectifyReq:'联系检定机构完成报警器检定，建立检定台账' },
+        { id:'HD2026040701', target:'南山消防安全重点单位', domain:'消防安全', domainKey:'fire', category:'urban', desc:'消防控制室值班记录不完整，值班人员脱岗', level:'一般隐患', source:'政府巡查', foundDate:'2026-04-07', deadline:'2026-04-14', status:'已完成', rectifyReq:'完善值班记录，落实 24 小时值班制度' },
+        { id:'HD2026040801', target:'深圳湾科技生态园项目', domain:'建筑施工现场', domainKey:'building', category:'construction', desc:'施工升降机限位装置失效，存在坠落风险', level:'重大事故隐患', source:'政府巡查', foundDate:'2026-04-08', deadline:'2026-04-12', status:'待复核', rectifyReq:'立即停用施工升降机，修复限位装置并检测合格后恢复使用' },
+        { id:'HD2026040901', target:'南头城燃气站', domain:'城镇燃气', domainKey:'gas', category:'urban', desc:'燃气储罐区可燃气体报警器未按期检定', level:'重大事故隐患', source:'企业自查', foundDate:'2026-04-09', deadline:'2026-04-13', status:'已完成', rectifyReq:'联系检定机构完成报警器检定，建立检定台账' },
         { id:'HD2026041001', target:'粤海街道商业广场', domain:'农贸市场', domainKey:'market', category:'public', desc:'商场疏散通道被商户货物占用，宽度不足', level:'一般隐患', source:'群众举报', foundDate:'2026-04-10', deadline:'2026-04-17', status:'待整改', rectifyReq:'清理疏散通道货物，划定禁放区域并加强巡查' },
-        { id:'HD2026041101', target:'南山区危险品运输公司', domain:'危险化学品仓储', domainKey:'chem-storage', category:'chemical', desc:'危化品运输车辆停放区未设置防静电接地设施', level:'一般隐患', source:'政府巡查', foundDate:'2026-04-11', deadline:'2026-04-18', status:'已整改', rectifyReq:'增设防静电接地设施，完善车辆停放管理' },
-        { id:'HD2026041201', target:'南山工业园', domain:'工贸企业', domainKey:'trade', category:'industry', desc:'有限空间作业未落实审批和监护制度', level:'重大隐患', source:'企业自查', foundDate:'2026-04-12', deadline:'2026-04-16', status:'待复核', rectifyReq:'严格执行有限空间作业审批制度，落实专人监护' }
+        { id:'HD2026041101', target:'南山区危险品运输公司', domain:'危险化学品仓储', domainKey:'chem-storage', category:'chemical', desc:'危化品运输车辆停放区未设置防静电接地设施', level:'一般隐患', source:'政府巡查', foundDate:'2026-04-11', deadline:'2026-04-18', status:'已完成', rectifyReq:'增设防静电接地设施，完善车辆停放管理' },
+        { id:'HD2026041201', target:'南山工业园', domain:'工贸企业', domainKey:'trade', category:'industry', desc:'有限空间作业未落实审批和监护制度', level:'重大事故隐患', source:'企业自查', foundDate:'2026-04-12', deadline:'2026-04-16', status:'待复核', rectifyReq:'严格执行有限空间作业审批制度，落实专人监护' }
       ];
 
       function pad2(n) { return n < 10 ? '0' + n : String(n); }
@@ -526,8 +566,8 @@ html, body { height: auto; min-height: 100%; }
       function buildRecord(raw) {
         var record = Object.assign({}, raw);
         var seed = raw.id;
-        var hasReform = raw.status === '待复核' || raw.status === '已整改' || raw.status === '已超期';
-        var hasReview = raw.status === '已整改' || raw.status === '已超期';
+        var hasReform = raw.status === '待复核' || raw.status === '已完成' || raw.status === '已超期';
+        var hasReview = raw.status === '已完成' || raw.status === '已超期';
         record.region = D.regionParts(D.pick(seed, REGION_POOL));
         record.enterprise = raw.target;
         record.creditCode = creditCode(seed);
@@ -540,13 +580,13 @@ html, body { height: auto; min-height: 100%; }
           ? D.pick(seed + 'g', GOV_CHECKERS)
           : (raw.source === '企业自查' ? D.pick(seed + 'e', ENT_USERS) + '（企业安全员）' : '12345 热线转办');
         record.hazardType = D.pick(seed + 't', HAZARD_TYPES);
-        record.method = raw.level === '重大隐患' ? '立即整改' : D.pick(seed + 'm', ['立即整改', '限期整改（3天）', '限期整改（7天）']);
+        record.method = raw.level === '重大事故隐患' ? '立即整改' : D.pick(seed + 'm', ['立即整改', '限期整改（3天）', '限期整改（7天）']);
         record.rectifyPerson = hasReform ? D.pick(seed + 'p', ENT_USERS) : '—';
         record.rectifyTime = hasReform ? timeOf(seed + 'rt', D.addDays(raw.foundDate, D.int(seed, 1, 3))) : '—';
         record.rectifyFeedback = hasReform ? '已按督办要求完成整改，现场复查符合要求。' : '—';
         record.rectifyBasis = '《中华人民共和国安全生产法》第三十六条';
         record.reviewer = hasReform ? (raw.source === '企业自查' ? ENT_REVIEWER : D.pick(seed + 'rv', GOV_REVIEWERS)) : '—';
-        record.reviewResult = raw.status === '已整改' ? '同意' : (raw.status === '已超期' ? '不同意' : '—');
+        record.reviewResult = raw.status === '已完成' ? '同意' : (raw.status === '已超期' ? '不同意' : '—');
         record.reviewOpinion = record.reviewResult === '同意'
           ? '已按要求整改，隐患消除，同意闭环。'
           : (record.reviewResult === '不同意' ? '现场整改不到位，部分问题仍然存在，退回重新整改。' : '—');
@@ -581,10 +621,10 @@ html, body { height: auto; min-height: 100%; }
           items.push({ time: '', content: '隐患复核', tag: '复核', type: '' });
         }
         items.push({
-          time: record.status === '已整改' ? record.reviewTime : '',
+          time: record.status === '已完成' ? record.reviewTime : '',
           content: '已完成',
           tag: '完成',
-          type: record.status === '已整改' ? 'done' : ''
+          type: record.status === '已完成' ? 'done' : ''
         });
         return items;
       }
@@ -600,7 +640,7 @@ html, body { height: auto; min-height: 100%; }
           return s;
         }
         function uniSource(s) {
-          if (s === '政府检查') return '政府巡查';
+          if (s === '政府巡查') return '政府巡查';
           if (s === '专项检查') return '专项检查';
           return '企业自查';
         }
@@ -748,17 +788,17 @@ html, body { height: auto; min-height: 100%; }
       }
 
       function computeStats(data) {
-        var counts = { '待整改': 0, '待复核': 0, '已整改': 0, '已超期': 0 };
+        var counts = { '待整改': 0, '待复核': 0, '已完成': 0, '已超期': 0 };
         data.forEach(function (item) { if (counts[item.status] != null) counts[item.status]++; });
         document.getElementById('statTotal').textContent = String(data.length);
         document.getElementById('statPending').textContent = String(counts['待整改']);
         document.getElementById('statReview').textContent = String(counts['待复核']);
-        document.getElementById('statDone').textContent = String(counts['已整改']);
+        document.getElementById('statDone').textContent = String(counts['已完成']);
         document.getElementById('statOverdue').textContent = String(counts['已超期']);
       }
 
       function levelClass(level) {
-        return level === '重大隐患' ? 'tag-red' : (level === '一般隐患' ? 'tag-yellow' : 'tag-gray');
+        return level === '重大事故隐患' ? 'tag-red' : (level === '一般隐患' ? 'tag-yellow' : 'tag-gray');
       }
 
       function sourceClass(source) {
@@ -772,7 +812,7 @@ html, body { height: auto; min-height: 100%; }
       function statusClass(status) {
         if (status === '待整改') return 'tag-blue';
         if (status === '待复核') return 'tag-orange';
-        if (status === '已整改') return 'tag-green';
+        if (status === '已完成') return 'tag-green';
         if (status === '已超期') return 'tag-red';
         return 'tag-gray';
       }
@@ -790,30 +830,56 @@ html, body { height: auto; min-height: 100%; }
         return html;
       }
 
+      /* ========== 2.0 导出范式：列设置 ========== */
+      var HAZARD_COLS = [
+        { key: 'hazardNo', title: '隐患编号' },
+        { key: 'desc', title: '隐患描述' },
+        { key: 'level', title: '隐患等级' },
+        { key: 'source', title: '隐患来源' },
+        { key: 'foundDate', title: '发现日期' },
+        { key: 'deadline', title: '整改期限' },
+        { key: 'status', title: '状态' }
+      ];
+      var hazardColsVisible = {}; /* key -> false 隐藏，缺省全显 */
+
+      function colOn(key) { return hazardColsVisible[key] !== false; }
+
+      function syncHeadCols() {
+        HAZARD_COLS.forEach(function (col) {
+          var th = document.querySelector('.hz-table thead th[data-col="' + col.key + '"]');
+          if (th) th.style.display = colOn(col.key) ? '' : 'none';
+        });
+      }
+
       function renderTable() {
         var tbody = document.getElementById('hazardTableBody');
+        syncHeadCols();
         var data = state.filtered;
         if (!data.length) {
-          tbody.innerHTML = '<tr class="hz-empty-row"><td colspan="9">暂无隐患数据</td></tr>';
+          tbody.innerHTML = '<tr class="hz-empty-row"><td colspan="11">暂无隐患数据</td></tr>';
+          if (window.__hazardSelApi) window.__hazardSelApi.refresh();
           return;
         }
         var start = (state.currentPage - 1) * state.pageSize;
         var rows = data.slice(start, start + state.pageSize);
         var html = '';
-        rows.forEach(function (item) {
+        rows.forEach(function (item, index) {
           html += '<tr>' +
-            '<td>' + esc(uniHazardNo(item)) + '</td>' +
-            '<td><span class="hz-cell-clip" title="' + esc(item.target) + '">' + esc(item.target) + '</span></td>' +
-            '<td><span class="hz-cell-clip" title="' + esc(item.desc) + '">' + esc(item.desc) + '</span></td>' +
-            '<td><span class="tag ' + levelClass(item.level) + '">' + esc(item.level) + '</span></td>' +
-            '<td><span class="tag ' + sourceClass(item.source) + '">' + esc(item.source) + '</span></td>' +
-            '<td>' + esc(item.foundDate) + '</td>' +
-            '<td>' + esc(item.deadline) + '</td>' +
-            '<td><span class="tag ' + statusClass(item.status) + '">' + esc(item.status) + '</span></td>' +
+            '<td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="' + esc(item.id) + '"></td>' +
+            '<td class="col-index">' + (start + index + 1) + '</td>' +
+            (colOn('hazardNo') ? '<td>' + esc(uniHazardNo(item)) + '</td>' : '') +
+            '<td class="col-name"><span class="hz-cell-clip" title="' + esc(item.target) + '">' + esc(item.target) + '</span></td>' +
+            (colOn('desc') ? '<td><span class="hz-cell-clip" title="' + esc(item.desc) + '">' + esc(item.desc) + '</span></td>' : '') +
+            (colOn('level') ? '<td><span class="tag ' + levelClass(item.level) + '">' + esc(item.level) + '</span></td>' : '') +
+            (colOn('source') ? '<td><span class="tag ' + sourceClass(item.source) + '">' + esc(item.source) + '</span></td>' : '') +
+            (colOn('foundDate') ? '<td>' + esc(item.foundDate) + '</td>' : '') +
+            (colOn('deadline') ? '<td>' + esc(item.deadline) + '</td>' : '') +
+            (colOn('status') ? '<td><span class="tag ' + statusClass(item.status) + '">' + esc(item.status) + '</span></td>' : '') +
             '<td class="hz-action-col">' + actionButtons(item) + '</td>' +
           '</tr>';
         });
         tbody.innerHTML = html;
+        if (window.__hazardSelApi) window.__hazardSelApi.refresh();
       }
 
       var pg = null;
@@ -979,7 +1045,7 @@ html, body { height: auto; min-height: 100%; }
         item.reviewResult = result;
         item.reviewOpinion = opinion;
         item.reviewTime = nowText();
-        item.status = result === '同意' ? '已整改' : '待整改';
+        item.status = result === '同意' ? '已完成' : '待整改';
         item.overdue = '未超期';
         item.baseStatus = item.status;
         item.timeline = buildTimeline(item);
@@ -1008,36 +1074,14 @@ html, body { height: auto; min-height: 100%; }
         setTimeout(function () { toast.remove(); }, 2750);
       };
 
-      /* ========== 导出 ========== */
-      var EXPORT_FILTER_DEFS = [
-        { id: 'checkType', label: '检查分类', options: ['政府巡查', '企业自查'] },
-        { id: 'method', label: '整改方式', options: ['立即整改', '限期整改（3天）', '限期整改（7天）'] },
-        { id: 'rectifier', label: '整改人', options: ENT_USERS },
-        { id: 'reviewer', label: '复核人', options: GOV_REVIEWERS.concat([ENT_REVIEWER]) },
-        { id: 'overdue', label: '整改是否超期', options: ['已超期', '未超期'] },
-        { id: 'checkDate', label: '检查时间', type: 'dateRange' },
-        { id: 'enterprise', label: '企业名称', type: 'text', placeholder: '按包含匹配' },
-        { id: 'creditCode', label: '统一社会信用代码', type: 'text', placeholder: '支持部分匹配' },
-        { id: 'checker', label: '检查人', type: 'text', placeholder: '姓名 / 单位' },
-        { id: 'desc', label: '隐患描述', type: 'text', placeholder: '按包含匹配' }
-      ];
-
-      function exportFilterRows(filters) {
-        return getFilteredData().filter(function (item) {
-          if (filters.checkType && item.checkType !== filters.checkType) return false;
-          if (filters.method && item.method !== filters.method) return false;
-          if (filters.rectifier && item.rectifyPerson !== filters.rectifier) return false;
-          if (filters.reviewer && item.reviewer !== filters.reviewer) return false;
-          if (filters.overdue && item.overdue !== filters.overdue) return false;
-          var checkDate = item.checkTime.slice(0, 10);
-          if (filters.checkDateStart && checkDate < filters.checkDateStart) return false;
-          if (filters.checkDateEnd && checkDate > filters.checkDateEnd) return false;
-          if (filters.enterprise && item.enterprise.indexOf(filters.enterprise) < 0) return false;
-          if (filters.creditCode && item.creditCode.indexOf(filters.creditCode) < 0) return false;
-          if (filters.checker && item.checker.indexOf(filters.checker) < 0) return false;
-          if (filters.desc && item.desc.indexOf(filters.desc) < 0) return false;
-          return true;
-        });
+      /* ========== 导出（2.0 范式：补充筛选已废止，导出范围=列表当前查询条件；勾选优先导已选） ========== */
+      function exportSelection() {
+        var selApi = window.__hazardSelApi;
+        var keys = selApi ? selApi.getSelectedKeys() : [];
+        if (keys && keys.length) {
+          return state.filtered.filter(function (item) { return keys.indexOf(item.id) >= 0; });
+        }
+        return state.filtered;
       }
 
       function exportHeaders(withPhotos) {
@@ -1068,27 +1112,13 @@ html, body { height: auto; min-height: 100%; }
         return values;
       }
 
-      function exportScopeSummary(filters) {
+      function exportScopeSummary() {
         var parts = [state.selectedTreeLabel];
         var page = readPageFilters();
         if (page.status !== '全部') parts.push('状态=' + page.status);
         if (page.level !== '全部') parts.push('等级=' + page.level);
         if (page.source !== '全部') parts.push('来源=' + page.source);
         if (page.keyword) parts.push('关键词「' + page.keyword + '」');
-        var extra = [];
-        if (filters.checkType) extra.push('检查分类=' + filters.checkType);
-        if (filters.method) extra.push('整改方式=' + filters.method);
-        if (filters.rectifier) extra.push('整改人=' + filters.rectifier);
-        if (filters.reviewer) extra.push('复核人=' + filters.reviewer);
-        if (filters.overdue) extra.push(filters.overdue);
-        if (filters.checkDateStart || filters.checkDateEnd) {
-          extra.push('检查时间 ' + (filters.checkDateStart || '…') + ' 至 ' + (filters.checkDateEnd || '…'));
-        }
-        if (filters.enterprise) extra.push('企业含「' + filters.enterprise + '」');
-        if (filters.creditCode) extra.push('信用代码含「' + filters.creditCode + '」');
-        if (filters.checker) extra.push('检查人含「' + filters.checker + '」');
-        if (filters.desc) extra.push('描述含「' + filters.desc + '」');
-        if (extra.length) parts.push('补充：' + extra.join('；'));
         return parts.join('；');
       }
 
@@ -1100,12 +1130,10 @@ html, body { height: auto; min-height: 100%; }
           exportTitle: '导出隐患记录',
           filePrefix: '隐患记录',
           entryButtonId: 'btnEcEntry',
-          filters: EXPORT_FILTER_DEFS,
-          scopeSummary: exportScopeSummary,
-          photoTip: '开启后内嵌隐患照片 / 整改照片列',
           emptyText: '暂无可导出隐患记录',
-          getData: function (filters, withPhotos) {
-            var rows = exportFilterRows(filters);
+          scopeSummary: exportScopeSummary,
+          getData: function (_filters, withPhotos) {
+            var rows = exportSelection();
             var headers = exportHeaders(withPhotos);
             var values = rows.map(function (item) { return exportRowValues(item, withPhotos); });
             var photoSvgs = rows.map(function (item) {
@@ -1118,6 +1146,33 @@ html, body { height: auto; min-height: 100%; }
               return arr;
             });
             return { headers: headers, values: values, photoSvgs: photoSvgs };
+          }
+        });
+      }
+
+      /* ========== 2.0 导出范式接线：跨页勾选 / 列设置 / 导出入口 ========== */
+      function openHazardExport() {
+        if (!window.ExportCenter) return;
+        if (window.__hazardSelApi) ExportCenter.setSelectedCount(window.__hazardSelApi.count());
+        ExportCenter.openExportDialog();
+      }
+
+      function initExportKit() {
+        if (!window.ExportTableKit) return;
+        window.__hazardSelApi = ExportTableKit.selection({
+          tableWrap: '.hz-table-scroll',
+          barHost: '.hz-table-scroll',
+          onExportSelected: openHazardExport,
+          onChange: function (n) {
+            if (window.ExportCenter) ExportCenter.setSelectedCount(n);
+          }
+        });
+        ExportTableKit.columnSettings({
+          host: '#hazardColsHost',
+          columns: HAZARD_COLS,
+          onChange: function (visible) {
+            hazardColsVisible = visible;
+            renderTable();
           }
         });
       }
@@ -1164,6 +1219,14 @@ html, body { height: auto; min-height: 100%; }
           document.getElementById('filterKeyword').value = '';
           applyFilter(true);
         });
+        /* 2.0 即时查询：下拉 change 即查，文本 Enter 即查 */
+        document.getElementById('filterStatus').addEventListener('change', function () { applyFilter(true); });
+        document.getElementById('filterLevel').addEventListener('change', function () { applyFilter(true); });
+        document.getElementById('filterSource').addEventListener('change', function () { applyFilter(true); });
+        document.getElementById('filterKeyword').addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') applyFilter(true);
+        });
+        document.getElementById('btnHazardExport').addEventListener('click', openHazardExport);
 
         document.getElementById('statsRow').addEventListener('click', function (event) {
           var card = event.target.closest('.hz-stat');
@@ -1243,6 +1306,7 @@ html, body { height: auto; min-height: 100%; }
         bind();
         applyFilter(true);
         initExport();
+        initExportKit();
         pushBreadcrumb();
       }
 

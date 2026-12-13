@@ -209,7 +209,7 @@
             <div class="stat-indicator" style="background: var(--warning);"></div>
           </div>
           <div class="stat-card" id="statCardMajor" data-stat="major" style="cursor:pointer;">
-            <div class="stat-card-body"><div class="stat-label">重大隐患</div><div class="stat-value" id="majorCount">0</div></div>
+            <div class="stat-card-body"><div class="stat-label">重大事故隐患</div><div class="stat-value" id="majorCount">0</div></div>
             <div class="stat-indicator" style="background: var(--danger);"></div>
           </div>
         </div>
@@ -222,7 +222,7 @@
               <select id="filterLevel">
                 <option value="">全部</option>
                 <option value="一般隐患">一般隐患</option>
-                <option value="重大隐患">重大隐患</option>
+                <option value="重大事故隐患">重大事故隐患</option>
               </select>
             </div>
             <div class="filter-item"><label>状态：</label>
@@ -322,7 +322,7 @@
                 <label class="form-label">隐患级别<span class="required">*</span></label>
                 <div class="radio-group">
                   <label class="radio-item"><input type="radio" name="hazardLevel" value="一般隐患" checked> 一般隐患</label>
-                  <label class="radio-item"><input type="radio" name="hazardLevel" value="重大隐患"> 重大隐患</label>
+                  <label class="radio-item"><input type="radio" name="hazardLevel" value="重大事故隐患"> 重大事故隐患</label>
                 </div>
                 <div class="suggest-days" id="suggestDays">建议整改期限：15天（可在现场录入时修改）</div>
               </div>
@@ -498,7 +498,7 @@
 
   <script src="../../js/checklist-data.js?v=20261119"></script>
   <script src="../../js/hazard-lib-data.js?v=20261119"></script>
-  <script src="../../js/domain-data.js?v=20261208"></script>
+  <script src="../../js/domain-data.js?v=20261212b"></script>
   <script src="../../js/shared/industry-icons.js"></script>
   <script src="../../js/pagination.js"></script>
   <script>
@@ -677,7 +677,7 @@
       var kw = document.getElementById('searchInput').value.trim().toLowerCase();
       if (cat) list = list.filter(function (h) { return h.category === cat; });
       if (statFilter === 'normal') list = list.filter(function (h) { return h.level === '一般隐患'; });
-      else if (statFilter === 'major') list = list.filter(function (h) { return h.level === '重大隐患'; });
+      else if (statFilter === 'major') list = list.filter(function (h) { return h.level === '重大事故隐患'; });
       if (level) list = list.filter(function (h) { return h.level === level; });
       if (status) list = list.filter(function (h) { return h.status === status; });
       if (link === 'no-check') list = list.filter(function (h) { return !asCount(h.checkItems); });
@@ -701,8 +701,8 @@
         tbody.innerHTML = '<tr><td colspan="12" style="padding:48px 0;color:var(--text-tertiary);">暂无数据</td></tr>';
       } else {
         tbody.innerHTML = pageData.map(function (h, idx) {
-          var levelText = h.level === '重大隐患' ? '重大' : '一般';
-          var levelClass = h.level === '重大隐患' ? 'tag-red' : 'tag-orange';
+          var levelText = h.level === '重大事故隐患' ? '重大' : '一般';
+          var levelClass = h.level === '重大事故隐患' ? 'tag-red' : 'tag-orange';
           var domainText = formatDomains(h.domains);
           return '<tr data-id="' + h.id + '">'
             + '<td class="col-checkbox"><input type="checkbox" class="row-check" data-id="' + h.id + '"' + (selectedHazards[h.id] ? ' checked' : '') + '></td>'
@@ -726,7 +726,7 @@
       }
       document.getElementById('totalCount').textContent = data.length;
       document.getElementById('normalCount').textContent = data.filter(function (h) { return h.level === '一般隐患'; }).length;
-      document.getElementById('majorCount').textContent = data.filter(function (h) { return h.level === '重大隐患'; }).length;
+      document.getElementById('majorCount').textContent = data.filter(function (h) { return h.level === '重大事故隐患'; }).length;
       document.getElementById('statCardAll').classList.toggle('selected', !statFilter);
       document.getElementById('statCardNormal').classList.toggle('selected', statFilter === 'normal');
       document.getElementById('statCardMajor').classList.toggle('selected', statFilter === 'major');
@@ -873,12 +873,12 @@
       var checks = asList(h.checkItems);
       var regs = asList(h.regulations);
       var cls = checklistsOfHazard(h.id);
-      var levelText = h.level === '重大隐患' ? '重大' : '一般';
+      var levelText = h.level === '重大事故隐患' ? '重大' : '一般';
       var html = '<div class="detail-section"><div class="detail-section-title">基本信息</div>'
         + row('隐患名称', esc(h.name))
         + row('隐患类别', esc(h.category))
         + row('别名', esc(h.alias || '无'))
-        + row('隐患级别', '<span class="tag ' + (h.level === '重大隐患' ? 'tag-red' : 'tag-orange') + '">' + levelText + '</span>')
+        + row('隐患级别', '<span class="tag ' + (h.level === '重大事故隐患' ? 'tag-red' : 'tag-orange') + '">' + levelText + '</span>')
         + row('建议期限', suggestText(h.level))
         + row('状态', esc(h.status))
         + row('适用领域', esc(formatDomains(h.domains)))
@@ -1338,7 +1338,7 @@
     });
     document.getElementById('btnDownloadTpl').addEventListener('click', function () {
       var tpl = '隐患名称,隐患类别,隐患级别,适用领域,别名,隐患描述,关联检查项,关联法规,整改建议,状态\n'
-        + '示例-疏散通道堆物,疏散通道,重大隐患,商业综合体,消防通道堵塞,通道堆放货物,CI001,消防法第二十八条,立即清理并设禁放标识,启用\n'
+        + '示例-疏散通道堆物,疏散通道,重大事故隐患,商业综合体,消防通道堵塞,通道堆放货物,CI001,消防法第二十八条,立即清理并设禁放标识,启用\n'
         + '示例-灭火器压力不足,设备设施,一般隐患,加油站,,压力表指针红区,CI002,建筑灭火器配置验收及检查规范5.2,送检或更换,启用';
       var blob = new Blob(['﻿' + tpl], { type: 'text/csv;charset=utf-8;' });
       var link = document.createElement('a');
@@ -1387,7 +1387,7 @@
           if (name.length > 200) { err++; errors.push({ row: rowNo, reason: '隐患名称超过 200 字符' }); continue; }
           if (!category) { err++; errors.push({ row: rowNo, reason: '隐患类别为空' }); continue; }
           if (HAZARD_CATEGORIES.indexOf(category) < 0) { err++; errors.push({ row: rowNo, reason: '隐患类别“' + category + '”不在系统字典中' }); continue; }
-          if (levelRaw !== '一般隐患' && levelRaw !== '重大隐患') { err++; errors.push({ row: rowNo, reason: '隐患级别“' + levelRaw + '”须为一般隐患或重大隐患' }); continue; }
+          if (levelRaw !== '一般隐患' && levelRaw !== '重大事故隐患') { err++; errors.push({ row: rowNo, reason: '隐患级别“' + levelRaw + '”须为一般隐患或重大事故隐患' }); continue; }
           if (!domains.length) { err++; errors.push({ row: rowNo, reason: '适用领域为空' }); continue; }
           var badDomain = domains.filter(function (n) { return !domainOf(n); });
           if (badDomain.length) { err++; errors.push({ row: rowNo, reason: '适用领域“' + badDomain.join('、') + '”不在领域小类中' }); continue; }

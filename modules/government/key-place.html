@@ -1020,6 +1020,42 @@
       border: none;
     }
     .modal-close:hover { color: var(--text-secondary); }
+
+    /* —— 2.0 导出范式：序号/场所名称冻结列（col-check 由 framework.css 冻结，left 0 宽 40） —— */
+    .table-wrap th.col-index, .table-wrap td.col-index {
+      position: sticky; left: 40px; z-index: 8; background: var(--bg-card);
+      width: 48px; min-width: 48px; max-width: 48px; text-align: center;
+    }
+    .table-wrap thead th.col-index { z-index: 14; background: var(--bg-table-header); }
+    .table-wrap th.col-name, .table-wrap td.col-name {
+      position: sticky; left: 88px; z-index: 8; background: var(--bg-card);
+      width: 200px; min-width: 200px; max-width: 200px;
+    }
+    .table-wrap thead th.col-name { z-index: 14; background: var(--bg-table-header); }
+    .table-wrap tbody tr:hover td.col-check,
+    .table-wrap tbody tr:hover td.col-index,
+    .table-wrap tbody tr:hover td.col-name { background: var(--bg-hover); }
+    .table-wrap tbody tr.etk-row-picked td { background: #eaf3ff !important; }
+    .table-wrap tbody tr.etk-row-picked:hover td { background: #e3eeff !important; }
+
+    /* —— 2.0 导出范式：下载清单 + 导出 双按钮 —— */
+    .ec-entry-btn, .ec-export-btn {
+      height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+      position: relative; transition: background .15s, border-color .15s, filter .15s;
+    }
+    .ec-entry-btn { border: 1px solid #9cc3fb; color: #1677ff; background: #fff; }
+    .ec-entry-btn:hover { background: #f2f8ff; border-color: #6aa8ff; }
+    .ec-entry-btn svg { width: 13px; height: 13px; }
+    .ec-entry-btn .ec-badge { margin-left: 0; }
+    .ec-export-btn {
+      border: none; color: #fff;
+      background: linear-gradient(100deg, #2b7bff, #1558ee);
+      box-shadow: 0 2px 6px rgba(22,102,245,.22);
+    }
+    .ec-export-btn:hover { filter: brightness(1.06); }
+    .ec-export-btn:active { transform: translateY(1px); }
+    .ec-export-btn svg { width: 13px; height: 13px; }
   </style>
 </head>
   <link rel="stylesheet" href="../../css/annotations.css">
@@ -1034,7 +1070,10 @@
           <div class="page-title">重点场所管理<span class="scope-tip" id="scopeTipCard">🛡 监管单位：南山区应急管理局</span></div>
           <div class="page-subtitle">按领域小类（重点场所模式）卡片下钻管理辖区内重点场所档案</div>
         </div>
-        <button class="btn btn-default" type="button" id="btnEcEntry">导出记录</button>
+        <button class="ec-entry-btn" id="btnEcEntry" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+          下载清单
+        </button>
       </div>
 
       <div class="page-body" style="display:block;">
@@ -1072,7 +1111,14 @@
         <div class="drill-header">
           <h2 class="drill-title" id="drillTitle">重点场所列表</h2>
           <div style="display:flex;align-items:center;gap:12px;">
-            <button class="btn btn-default" type="button" id="btnEcEntryDrill">导出记录</button>
+            <button class="ec-export-btn" id="btnPlaceExport" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出
+            </button>
+            <button class="ec-entry-btn" id="btnEcEntryDrill" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              下载清单
+            </button>
             <button class="btn-back" onclick="goBackToCards()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
               返回
@@ -1150,19 +1196,20 @@
               <div class="table-toolbar">
                 <div class="table-toolbar-actions">
                   <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ 新增场所</button>
+                  <span id="placeColsHost" style="margin-left:8px;display:inline-block;"></span>
                 </div>
               </div>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th class="col-check"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this.checked)"></th>
+                      <th class="col-check"><input type="checkbox" id="etk-chk-all"></th>
                       <th class="col-index">序号</th>
-                      <th>场所名称</th>
-                      <th class="place-region">所属区划</th>
-                      <th>详细地址</th>
-                      <th style="width:120px;">安全码</th>
-                      <th style="width:90px;">启用状态</th>
+                      <th class="col-name" data-col="name">场所名称</th>
+                      <th class="place-region" data-col="region">所属区划</th>
+                      <th data-col="address">详细地址</th>
+                      <th style="width:120px;" data-col="code">安全码</th>
+                      <th style="width:90px;" data-col="status">启用状态</th>
                       <th class="operation-col" style="width:160px;">操作</th>
                     </tr>
                   </thead>
@@ -1472,7 +1519,7 @@
   </div>
 
 
-  <script src="../../js/domain-data.js?v=20261208"></script>
+  <script src="../../js/domain-data.js?v=20261212b"></script>
   <script src="../../js/gov-user-data.js?v=20261104"></script>
   <script src="../../js/pagination.js"></script>
   <script src="../../js/shared/district-data.js?v=20261208"></script>
@@ -1832,17 +1879,35 @@
 
     const QR_ICON_SVG = "<svg class='qrcode-icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7' height='7'/><rect x='14' y='3' width='7' height='7'/><rect x='3' y='14' width='7' height='7'/><line x1='14' y1='14' x2='14' y2='14'/><line x1='21' y1='14' x2='21' y2='14'/><line x1='14' y1='21' x2='14' y2='21'/><line x1='21' y1='21' x2='21' y2='21'/><line x1='17' y1='14' x2='17' y2='17'/><line x1='14' y1='17' x2='17' y2='17'/><line x1='17' y1='20' x2='20' y2='20'/><line x1='20' y1='17' x2='20' y2='20'/></svg>";
 
+    /* ========== 2.0 导出范式：列设置 ========== */
+    var PLACE_COLS = [
+      { key: 'region', title: '所属区划' },
+      { key: 'address', title: '详细地址' },
+      { key: 'code', title: '安全码' },
+      { key: 'status', title: '启用状态' }
+    ];
+    var placeColsVisible = {}; /* key -> false 隐藏，缺省全显 */
+    function placeColOn(key) { return placeColsVisible[key] !== false; }
+    function syncHeadCols() {
+      PLACE_COLS.forEach(function (col) {
+        const th = document.querySelector('.drill-view thead th[data-col="' + col.key + '"]');
+        if (th) th.style.display = placeColOn(col.key) ? '' : 'none';
+      });
+    }
+
     function renderPlaceList() {
       const places = getFilteredPlaces();
       pg.setTotal(places.length);
       const state = pg.getState();
       const start = (state.page - 1) * state.size;
       const pageData = places.slice(start, start + state.size);
+      syncHeadCols();
 
       const tbody = document.getElementById('placeTableBody');
       if (!pageData.length) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无数据</td></tr>';
-        syncSelectAllState();
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-tertiary);padding:40px;">暂无数据</td></tr>';
+        if (window.__placeSelApi) window.__placeSelApi.refresh();
+        updateStats();
         return;
       }
 
@@ -1856,15 +1921,13 @@
         const safeAddr = escapeHtml(p.detail_address || '');
         return `
           <tr>
-            <td class="col-check"><input type="checkbox" class="row-checkbox" data-id="${safeId}" onchange="syncSelectAllState()"></td>
+            <td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="${safeId}"></td>
             <td class="col-index">${start + i + 1}</td>
-            <td class="place-name" title="${safeName}"><span class="place-name-cell" onclick="viewDetail(${idArg})">${safeName}</span></td>
-            <td class="place-region" title="${safeRegion}">${safeRegion}</td>
-            <td class="place-address" title="${safeAddr}">${safeAddr}</td>
-            <td style="text-align:center">
-              <span class="code-cell ${p.code_state}" title="${p.code_state==='red'?'红码':p.code_state==='yellow'?'黄码':'绿码'}">${QR_ICON_SVG}</span>
-            </td>
-            <td><span class="status-tag ${isEnabled ? 'enabled' : 'disabled'}">${isEnabled ? '启用' : '停用'}</span></td>
+            <td class="place-name col-name" title="${safeName}"><span class="place-name-cell" onclick="viewDetail(${idArg})">${safeName}</span></td>
+            ${placeColOn('region') ? `<td class="place-region" title="${safeRegion}">${safeRegion}</td>` : ''}
+            ${placeColOn('address') ? `<td class="place-address" title="${safeAddr}">${safeAddr}</td>` : ''}
+            ${placeColOn('code') ? `<td style="text-align:center"><span class="code-cell ${p.code_state}" title="${p.code_state==='red'?'红码':p.code_state==='yellow'?'黄码':'绿码'}">${QR_ICON_SVG}</span></td>` : ''}
+            ${placeColOn('status') ? `<td><span class="status-tag ${isEnabled ? 'enabled' : 'disabled'}">${isEnabled ? '启用' : '停用'}</span></td>` : ''}
             <td class="operation-col">
               <div class="table-action-group">
                 <button class="btn-link" onclick="viewDetail(${idArg})">查看</button>
@@ -1876,7 +1939,7 @@
         `;
       }).join('');
 
-      syncSelectAllState();
+      if (window.__placeSelApi) window.__placeSelApi.refresh();
       updateStats();
     }
 
@@ -1888,19 +1951,7 @@
       renderPlaceList();
     }
 
-    // ========== 全选 / 行选择同步 ==========
-    function toggleSelectAll(checked) {
-      document.querySelectorAll('#placeTableBody .row-checkbox').forEach(cb => { cb.checked = checked; });
-    }
-    function syncSelectAllState() {
-      const all = document.querySelectorAll('#placeTableBody .row-checkbox');
-      const selectAll = document.getElementById('selectAll');
-      if (!selectAll) return;
-      if (!all.length) { selectAll.checked = false; selectAll.indeterminate = false; return; }
-      const checkedCount = Array.from(all).filter(cb => cb.checked).length;
-      selectAll.checked = checkedCount === all.length;
-      selectAll.indeterminate = checkedCount > 0 && checkedCount < all.length;
-    }
+    // ========== 全选 / 行选择同步：2.0 范式由 ExportTableKit.selection 接管（跨页勾选） ==========
 
     // ========== 新增/编辑弹窗 V7.1.0 ==========
     let editPlaceId = null;
@@ -3898,8 +3949,12 @@
     renderDomainCards();
   </script>
   <script src="../../js/vendor/exceljs.min.js"></script>
-  <script src="../../js/shared/gov-export-data.js"></script>
-  <script src="../../js/shared/export-center.js"></script>
+  <script src="../../js/vendor/qrcode.min.js"></script>
+  <script src="../../js/vendor/jszip.min.js"></script>
+  <script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
+  <script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+  <script src="../../js/shared/export-center.js?v=20261212h"></script>
+  <script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
   <script>
 (function () {
   'use strict';
@@ -3989,20 +4044,18 @@
     return result;
   }
 
-  function exportRows(filters) {
-    return collectPlaces().filter(function (item) {
-      var place = item.place;
-      var domain = domainName(item.domainId);
-      if (filters.domainBig && D.bigDomain(domain) !== filters.domainBig) return false;
-      if (filters.domainName && domain !== filters.domainName) return false;
-      if (filters.street && place.street !== filters.street) return false;
-      if (filters.placeName && String(place.place_name).indexOf(filters.placeName) < 0) return false;
-      if (filters.status && place.status !== (filters.status === '启用' ? '1' : '0')) return false;
-      if (filters.codeState && codeLabel(place) !== filters.codeState) return false;
-      if (filters.realRisk && realRisk(place) !== filters.realRisk) return false;
-      if (filters.extremeRisk && extremeRisk(place) !== filters.extremeRisk) return false;
-      return true;
-    });
+  /* ========== 导出（2.0 范式：补充筛选已废止，导出范围=列表当前查询条件；勾选优先导已选） ========== */
+  function exportSelection() {
+    var selApi = window.__placeSelApi;
+    var keys = selApi ? selApi.getSelectedKeys() : [];
+    /* getFilteredPlaces 返回扁平 place 数组，包装成 collectPlaces 同构 {place, domainId} 供 rowValues 消费 */
+    var flat = (typeof getFilteredPlaces === 'function') ? getFilteredPlaces() : [];
+    var curDomain = (typeof currentDomainId !== 'undefined') ? currentDomainId : '';
+    var rows = flat.map(function (place) { return { place: place, domainId: curDomain }; });
+    if (keys && keys.length) {
+      return rows.filter(function (item) { return keys.indexOf(item.place.id) >= 0; });
+    }
+    return rows;
   }
 
   var HEADERS = ['场所名称', '领域大类', '领域小类', '检查表数量', '启用状态', '地址', '所属街道', '所属社区',
@@ -4021,42 +4074,31 @@
     ];
   }
 
-  function uniqueValues(items, getter) {
-    var seen = {};
-    var result = [];
-    items.forEach(function (item) {
-      var value = getter(item);
-      if (value && value !== '—' && !seen[value]) { seen[value] = true; result.push(value); }
-    });
-    return result;
-  }
-
-  var allItems = collectPlaces();
-  var DOMAIN_NAMES = uniqueValues(allItems, function (item) { return domainName(item.domainId); });
-  var STREETS = uniqueValues(allItems, function (item) { return item.place.street; });
-
-  function scopeSummary(filters) {
+  function scopeSummary() {
     var parts = [];
     if (typeof currentDomainId !== 'undefined' && currentDomainId) parts.push('领域：' + domainName(currentDomainId));
     else parts.push('全部重点场所领域');
     var region = (typeof selectedRegion !== 'undefined') ? selectedRegion : null;
     if (region && region.type === 'street') parts.push('街道=' + region.name);
     if (region && region.type === 'community') parts.push('社区=' + region.name);
-    var domainKeywordEl = document.getElementById('filterDomainName');
-    if (domainKeywordEl && domainKeywordEl.value.trim()) parts.push('领域含「' + domainKeywordEl.value.trim() + '」');
     var keywordEl = document.getElementById('filterKeyword');
     if (keywordEl && keywordEl.value.trim()) parts.push('场所含「' + keywordEl.value.trim() + '」');
     var statusEl = document.getElementById('filterStatus');
     if (statusEl && statusEl.value) parts.push('状态=' + (statusEl.value === '1' ? '启用' : '停用'));
-    if (filters.domainBig) parts.push('领域大类=' + filters.domainBig);
-    if (filters.domainName) parts.push('领域小类=' + filters.domainName);
-    if (filters.street) parts.push('街道=' + filters.street);
-    if (filters.placeName) parts.push('场所含「' + filters.placeName + '」');
-    if (filters.status) parts.push('状态=' + filters.status);
-    if (filters.codeState) parts.push('码色=' + filters.codeState);
-    if (filters.realRisk) parts.push('现实风险=' + filters.realRisk);
-    if (filters.extremeRisk) parts.push('极端风险=' + filters.extremeRisk);
     return parts.join('；');
+  }
+
+  /* ========== 重点场所码二维码（2.0：每场所一张卡片图，打包 zip） ========== */
+  function getPlaceQrcodeObjects() {
+    var rows = exportSelection();
+    return rows.map(function (item) {
+      var place = item.place;
+      return {
+        name: place.place_name,
+        objectType: 'keyplace',
+        url: 'https://demo.safety-platform.cn/scan?type=keyplace&id=' + encodeURIComponent(place.id)
+      };
+    });
   }
 
   if (!window.ExportCenter) return;
@@ -4067,20 +4109,15 @@
     filePrefix: '重点场所清单',
     entryButtonId: 'btnEcEntry',
     showPhotoSwitch: false,
-    filters: [
-      { id: 'domainBig', label: '领域大类', options: ['公共场所', '建设工程', '危险化学品', '工业制造业', '城市运行'] },
-      { id: 'domainName', label: '领域小类', options: DOMAIN_NAMES },
-      { id: 'street', label: '所属街道', options: STREETS },
-      { id: 'placeName', label: '场所名称', type: 'text', placeholder: '按包含匹配' },
-      { id: 'status', label: '场所状态', options: ['启用', '停用'] },
-      { id: 'codeState', label: '码色状态', options: ['绿码', '黄码', '红码', '灰码'] },
-      { id: 'realRisk', label: '现实风险等级', options: RISK_LEVELS },
-      { id: 'extremeRisk', label: '极端风险等级', options: RISK_LEVELS }
+    exportOptions: [
+      { value: 'list', ico: 'list', name: '导出重点场所清单', desc: '按当前列表范围导出场所数据表格（Excel）' },
+      { value: 'qrcode', ico: 'qrcode', name: '导出重点场所二维码', desc: '每个场所一张二维码卡片图，打包为压缩包（zip）下载' }
     ],
+    getQrcodeObjects: getPlaceQrcodeObjects,
     scopeSummary: scopeSummary,
     emptyText: '暂无可导出重点场所',
-    getData: function (filters) {
-      var rows = exportRows(filters);
+    getData: function () {
+      var rows = exportSelection();
       return {
         headers: HEADERS.slice(),
         values: rows.map(rowValues),
@@ -4088,6 +4125,46 @@
       };
     }
   });
+
+  /* ========== 2.0 导出范式接线：跨页勾选 / 列设置 / 导出入口 / 即时查询 ========== */
+  function openPlaceExport() {
+    if (!window.ExportCenter) return;
+    if (window.__placeSelApi) ExportCenter.setSelectedCount(window.__placeSelApi.count());
+    ExportCenter.openExportDialog();
+  }
+
+  function initExportKit() {
+    if (!window.ExportTableKit) return;
+    window.__placeSelApi = ExportTableKit.selection({
+      tableWrap: '.drill-view .table-wrap',
+      barHost: '.drill-view .table-toolbar',
+      onExportSelected: openPlaceExport,
+      onChange: function (n) {
+        if (window.ExportCenter) ExportCenter.setSelectedCount(n);
+      }
+    });
+    ExportTableKit.columnSettings({
+      host: '#placeColsHost',
+      columns: (window.PLACE_COLS || []),
+      onChange: function (visible) {
+        window.placeColsVisible = visible;
+        if (typeof window.renderPlaceList === 'function') window.renderPlaceList();
+      }
+    });
+    var btnExport = document.getElementById('btnPlaceExport');
+    if (btnExport) btnExport.addEventListener('click', openPlaceExport);
+    /* 即时查询：状态下拉 change 即查，名称文本 Enter 即查 */
+    var statusEl = document.getElementById('filterStatus');
+    if (statusEl) statusEl.addEventListener('change', function () { if (typeof filterPlaceList === 'function') filterPlaceList(); });
+    var kwEl = document.getElementById('filterKeyword');
+    if (kwEl) kwEl.addEventListener('keydown', function (event) { if (event.key === 'Enter' && typeof filterPlaceList === 'function') filterPlaceList(); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initExportKit);
+  } else {
+    initExportKit();
+  }
 
   var drillBtn = document.getElementById('btnEcEntryDrill');
   if (drillBtn) {

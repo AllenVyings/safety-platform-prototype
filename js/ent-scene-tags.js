@@ -2,19 +2,19 @@
  * 企业新增/编辑：安全场景标签库 + 监管单位
  * 仅基础模式；政府端再限「本单位是该领域小类监管单位」。
  * 第一个选中的领域小类为主领域小类。
- * 行业主管、专业监管可取消；属地监管由归属网格带出且不可取消。
+ * 行业监管、专业监管可取消；属地监管由归属网格带出且不可取消。
  */
 'use strict';
 
 var EntScene = (function () {
-  var TYPE_LABELS = { industry: '行业主管', professional: '专业监管', local: '属地监管' };
+  var TYPE_LABELS = { industry: '行业监管', professional: '专业监管', local: '属地监管' };
   var TYPE_ORDER = ['industry', 'professional', 'local'];
 
   function createPicker() {
     return { activeIndustry: null, selectedIds: [], unchecked: {}, search: '' };
   }
 
-  var pickers = { add: createPicker(), edit: createPicker() };
+  var pickers = { add: createPicker(), edit: createPicker(), filter: createPicker() }; /* filter=列表筛选场景（复用同款二级级联） */
 
   function portal() {
     return (typeof ENT_PORTAL !== 'undefined' && ENT_PORTAL) ? ENT_PORTAL : 'super';
@@ -73,7 +73,7 @@ var EntScene = (function () {
       if (!domain || !selectable(domain)) return;
       (domain.supervisors || []).forEach(function (s) {
         if (s.type !== 'industry' && s.type !== 'professional') return;
-        var key = s.type + '|' + s.orgId;
+        var key = s.orgId; /* 跨身份按单位去重：同一单位只保留首次出现的身份（与领域小类管理模块 UI 一致） */
         if (seen[key]) return;
         seen[key] = true;
         groups[s.type].push({ type: s.type, orgId: s.orgId, name: s.name });
@@ -214,6 +214,14 @@ var EntScene = (function () {
     return '<span class="supervisor-tag is-empty">未带出</span>';
   }
 
+  /* 政府端：本单位（模拟登录单位）监管标签锁定——数据可见性口径依赖本单位必为监管单位，不可取消
+     （2026-12-13 定案：政府端仅可见「监管单位配置含本单位」的企业；超管端无本单位概念不锁定） */
+  var GOV_LOCKED_UNIT = { orgId: 'NS-AMB', names: ['区应急管理局', '南山区应急管理局'] };
+  function isGovLockedUnit(item) {
+    return window.ENT_PORTAL === 'government' &&
+      (item.orgId === GOV_LOCKED_UNIT.orgId || GOV_LOCKED_UNIT.names.indexOf(item.name) >= 0);
+  }
+
   function renderSupervisors(scope) {
     var container = document.getElementById(scope + 'SupervisorGroups');
     if (!container) return;
@@ -236,7 +244,12 @@ var EntScene = (function () {
         } else {
           items.forEach(function (item) {
             var on = pack.selected.some(function (s) { return s.type === item.type && s.orgId === item.orgId; });
-            html += '<span class="supervisor-tag' + (on ? ' active' : '') + '" data-scene-action="supervisor" data-scene-scope="' + scope + '" data-scene-type="' + esc(item.type) + '" data-scene-org="' + esc(item.orgId) + '">' + esc(item.name) + '</span>';
+            if (isGovLockedUnit(item)) {
+              /* 政府端本单位标签锁定（同属地 locked 态，不可取消） */
+              html += '<span class="supervisor-tag locked">' + esc(item.name) + '</span>';
+            } else {
+              html += '<span class="supervisor-tag' + (on ? ' active' : '') + '" data-scene-action="supervisor" data-scene-scope="' + scope + '" data-scene-type="' + esc(item.type) + '" data-scene-org="' + esc(item.orgId) + '">' + esc(item.name) + '</span>';
+            }
           });
         }
       }
@@ -369,6 +382,14 @@ var EntScene = (function () {
     ent.industryDept = namesOf(scope, 'industry');
     ent.professionalDept = namesOf(scope, 'professional');
     ent.localDept = namesOf(scope, 'local');
+    /* 取消态持久化：企业级取消的监管单位标记随企业保存（重开编辑时回显非选中） */
+    ent.supervisorUnchecked = JSON.parse(JSON.stringify(pickers[scope].unchecked));
+  }
+
+  /* 恢复企业级取消标记（在 load 之后调用：load 会重置 unchecked） */
+  function loadUnchecked(scope, obj) {
+    pickers[scope].unchecked = obj ? JSON.parse(JSON.stringify(obj)) : {};
+    renderSupervisors(scope);
   }
 
   function snapshot(scope) {
@@ -390,7 +411,7 @@ var EntScene = (function () {
       if (e.stopPropagation) e.stopPropagation();
       return;
     }
-    ['add', 'edit'].forEach(function (scope) {
+    ['add', 'edit', 'filter'].forEach(function (scope) {
       var pop = document.getElementById(scope + 'DomainPopover');
       var trigger = document.getElementById(scope + 'DomainTrigger');
       if (!pop || !pop.classList.contains('open')) return;
@@ -403,6 +424,7 @@ var EntScene = (function () {
     toggle: toggle,
     reset: reset,
     load: load,
+    loadUnchecked: loadUnchecked,
     render: render,
     search: search,
     syncLocal: syncLocal,

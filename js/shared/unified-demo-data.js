@@ -100,7 +100,7 @@ var UNIFIED_PROJECT = {
   regionName: '南山区',
   address: '深圳市南山区南山科技园',
   supervisionGroupId: '1',
-  supervisionGroupName: '第一督导组',
+  supervisionGroupName: '第一执法监督组',
   description: '车间改造、设备升级、消防系统更新',
   parties: [
     {
@@ -697,13 +697,13 @@ var UNIFIED_HAZARD_RECORDS = [
   { id: 'h1', objectId: 'enterprise', objectName: '', desc: '厂区消防通道堆放杂物，影响疏散', hazardType: '现场环境', level: '一般隐患', method: '立即整改', person: '李四', status: '待整改', overdue: false, foundAt: '2026-10-28', deadline: '2026-11-05', source: '日常自查', reviewRejected: true, reformTime: '2026-10-29 14:24:32', reformDesc: '通道杂物已初步清理，但灭火器点位未恢复', reviewer: '王五', reviewTime: '2026-10-29 16:25:16', reviewResult: '现场仍有部分堆放物，灭火器被遮挡，退回重新整改' },
   { id: 'h2', objectId: 'place-1', objectName: '1号生产车间', desc: '车间配电箱缺少绝缘胶垫', hazardType: '设备设施', level: '一般隐患', method: '限期整改', person: '王五', status: '整改中', overdue: false, foundAt: '2026-10-20', deadline: '2026-11-10', source: '日常自查' },
   { id: 'h3', objectId: 'hazard-1', objectName: '电动车充电区', desc: '充电区灭火器压力不足', hazardType: '设备设施', level: '一般隐患', method: '立即整改', person: '李四', status: '待验收', overdue: false, foundAt: '2026-10-18', deadline: '2026-10-30', source: '日常自查' },
-  { id: 'h4', objectId: 'place-3', objectName: '材料仓库', desc: '危化品标识脱落', hazardType: '现场环境', level: '重大隐患', method: '立即整改', person: '王五', status: '已整改', overdue: false, foundAt: '2026-10-11', deadline: '2026-10-20', source: '政府检查' },
+  { id: 'h4', objectId: 'place-3', objectName: '材料仓库', desc: '危化品标识脱落', hazardType: '现场环境', level: '重大事故隐患', method: '立即整改', person: '王五', status: '已完成', overdue: false, foundAt: '2026-10-11', deadline: '2026-10-20', source: '政府巡查' },
   { id: 'h5', objectId: 'place-5', objectName: '配电室', desc: '应急照明灯不亮', hazardType: '设备设施', level: '一般隐患', method: '限期整改', person: '王五', status: '已逾期', overdue: true, foundAt: '2026-09-20', deadline: '2026-10-05', source: '专项检查' },
-  { id: 'h6', objectId: 'place-2', objectName: '2号生产车间', desc: '作业人员未佩戴防护眼镜', hazardType: '人员行为', level: '一般隐患', method: '立即整改', person: '李四', status: '已整改', overdue: false, foundAt: '2026-10-15', deadline: '2026-10-18', source: '日常自查' },
+  { id: 'h6', objectId: 'place-2', objectName: '2号生产车间', desc: '作业人员未佩戴防护眼镜', hazardType: '人员行为', level: '一般隐患', method: '立即整改', person: '李四', status: '已完成', overdue: false, foundAt: '2026-10-15', deadline: '2026-10-18', source: '日常自查' },
   { id: 'h7', objectId: 'place-4', objectName: '办公楼', desc: '疏散指示灯方向错误', hazardType: '现场环境', level: '一般隐患', method: '限期整改', person: '王五', status: '待整改', overdue: false, foundAt: '2026-10-25', deadline: '2026-11-08', source: '日常自查' },
-  { id: 'h8', objectId: 'hazard-2', objectName: '危化品存储柜', desc: '柜门密封条老化', hazardType: '设备设施', level: '重大隐患', method: '立即整改', person: '赵六', status: '整改中', overdue: false, foundAt: '2026-10-22', deadline: '2026-11-01', source: '政府检查' },
-  { id: 'h10', objectId: 'place-1', objectName: '1号生产车间', desc: '气瓶未固定', hazardType: '设备设施', level: '重大隐患', method: '立即整改', person: '王五', status: '已整改', overdue: false, foundAt: '2026-09-28', deadline: '2026-10-05', source: '专项检查' },
-  { id: 'h11', objectId: 'enterprise', objectName: '', desc: '厂区大门应急通道被车辆占用', hazardType: '现场环境', level: '一般隐患', method: '限期整改', person: '李四', status: '已逾期', overdue: true, foundAt: '2026-09-15', deadline: '2026-09-30', source: '政府检查' }
+  { id: 'h8', objectId: 'hazard-2', objectName: '危化品存储柜', desc: '柜门密封条老化', hazardType: '设备设施', level: '重大事故隐患', method: '立即整改', person: '赵六', status: '整改中', overdue: false, foundAt: '2026-10-22', deadline: '2026-11-01', source: '政府巡查' },
+  { id: 'h10', objectId: 'place-1', objectName: '1号生产车间', desc: '气瓶未固定', hazardType: '设备设施', level: '重大事故隐患', method: '立即整改', person: '王五', status: '已完成', overdue: false, foundAt: '2026-09-28', deadline: '2026-10-05', source: '专项检查' },
+  { id: 'h11', objectId: 'enterprise', objectName: '', desc: '厂区大门应急通道被车辆占用', hazardType: '现场环境', level: '一般隐患', method: '限期整改', person: '李四', status: '已逾期', overdue: true, foundAt: '2026-09-15', deadline: '2026-09-30', source: '政府巡查' }
 ];
 
 /**

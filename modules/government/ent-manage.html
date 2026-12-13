@@ -24,18 +24,116 @@
       overflow: hidden;
     }
 
-    /* ========== 左侧树状列表 ========== */
-    .tree-panel {
-      width: 280px;
-      flex-shrink: 0;
-      background: var(--bg-card);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-card);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
+    /* ========== 2.0 布局：左树移除全宽（与超管端同套页面形态） ========== */
+    .tree-panel { display: none; }
+    .main-layout { display: flex; flex-direction: row; align-items: stretch; }
+    .right-content { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+    /* —— 2.0 筛选：归属网格四级级联（复用新增/编辑弹窗同款组件形态） —— */
+    .flt-region-trigger {
+      width: 240px; height: 32px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: #fff; font-size: var(--font-size-sm); font-family: inherit;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; color: var(--text-primary); box-sizing: border-box; text-align: left;
     }
+    .flt-region-trigger #fltRegionLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flt-region-popover {
+      position: absolute; z-index: 1100; left: 0; top: calc(100% + 4px);
+      background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-md);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px; width: 540px; max-width: min(540px, 80vw);
+      max-height: 380px; display: none; flex-direction: column;
+    }
+    .flt-region-popover.open { display: flex; }
+    .flt-region-clear-row { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .flt-region-col {
+      flex: 1; min-width: 0; border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+      overflow-y: auto; max-height: 240px; background: var(--bg-primary);
+    }
+    .flt-region-col .flt-col-head {
+      padding: 6px 10px; font-size: var(--font-size-xs); font-weight: 600;
+      color: var(--text-secondary); background: var(--bg-tertiary, var(--bg-section));
+      border-bottom: 1px solid var(--border-light); position: sticky; top: 0;
+    }
+    .flt-region-col .flt-col-item {
+      padding: 6px 10px; font-size: var(--font-size-sm); cursor: pointer; color: var(--text-primary);
+    }
+    .flt-region-col .flt-col-item.active { color: var(--primary); font-weight: 500; background: var(--primary-light); }
+    .flt-region-col .flt-col-empty { padding: 6px 10px; font-size: var(--font-size-sm); color: var(--text-tertiary); }
+
+    /* —— 2.0 导出范式：下载清单 + 导出 双按钮 —— */
+    .ec-entry-btn, .ec-export-btn {
+      height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+      position: relative; transition: background .15s, border-color .15s, filter .15s;
+    }
+    .ec-entry-btn { border: 1px solid #9cc3fb; color: #1677ff; background: #fff; }
+    .ec-entry-btn:hover { background: #f2f8ff; border-color: #6aa8ff; }
+    .ec-entry-btn svg { width: 13px; height: 13px; }
+    .ec-entry-btn .ec-badge { margin-left: 0; }
+    .ec-export-btn {
+      border: none; color: #fff;
+      background: linear-gradient(100deg, #2b7bff, #1558ee);
+      box-shadow: 0 2px 6px rgba(22,102,245,.22);
+    }
+    .ec-export-btn:hover { filter: brightness(1.06); }
+    .ec-export-btn:active { transform: translateY(1px); }
+    .ec-export-btn svg { width: 13px; height: 13px; }
+
+    /* —— 2.0 列表卡（与超管端 .list-panel 同款：标题独立蓝竖条行 + 按钮下一行 + 分页贴底无灰底） —— */
+    .list-panel {
+      position: relative; flex: 1; min-width: 0; min-height: 0;
+      background: var(--bg-primary); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card); padding: 16px 20px;
+      display: flex; flex-direction: column; overflow: hidden; border: none;
+    }
+    .list-title {
+      font-size: var(--font-size-md); font-weight: 600; color: var(--text-primary);
+      padding-left: 12px; border-left: 4px solid var(--primary);
+      line-height: 1.6; margin: 0 0 4px;
+    }
+    .list-actions {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 8px; flex-wrap: nowrap; margin: 0 0 30px; flex-shrink: 0;
+    }
+    /* —— 2.0 宽表：横向滚动 + 三列冻结 + 截断悬浮全文 —— */
+    .list-panel .table-wrap { overflow: auto; scrollbar-width: thin; flex: 0 1 auto; min-height: 0; }
+    .list-panel .table-wrap table { min-width: max-content; width: 100%; border-collapse: separate; border-spacing: 0; }
+    .list-panel .table-wrap th, .list-panel .table-wrap td { box-sizing: border-box; height: 48px; padding: 0 16px; vertical-align: middle; text-align: left; }
+    .list-panel .table-wrap tbody td {
+      white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis;
+      background: var(--bg-primary); /* 全表 td 实色化：与冻结列同底色，消除 sticky 接缝 */
+    }
+    .list-panel .table-wrap thead th { position: sticky; top: 0; z-index: 12; background: var(--bg-table-header, var(--bg-tertiary, #f0f2f5)); }
+    .list-panel .table-wrap thead th.col-check, .list-panel .table-wrap thead th.col-index, .list-panel .table-wrap thead th.col-name, .list-panel .table-wrap thead th.operation-col { z-index: 14; }
+    .list-panel th.col-check, .list-panel td.col-check {
+      position: sticky; left: 0; z-index: 1;
+      width: 48px; min-width: 48px; max-width: 48px; padding: 0 12px; text-align: center; background: var(--bg-primary);
+    }
+    .list-panel thead th.col-check { z-index: 14; background: var(--bg-table-header, var(--bg-tertiary, #f0f2f5)); }
+    .list-panel th.col-index, .list-panel td.col-index {
+      position: sticky; left: 48px; z-index: 1;
+      width: 64px; min-width: 64px; max-width: 64px; padding: 0 12px; background: var(--bg-primary);
+    }
+    .list-panel thead th.col-index { z-index: 14; background: var(--bg-table-header, var(--bg-tertiary, #f0f2f5)); }
+    .list-panel th.col-name, .list-panel td.col-name {
+      position: sticky; left: 112px; z-index: 1;
+      width: 200px; min-width: 200px; max-width: 200px; background: var(--bg-primary);
+    }
+    .list-panel thead th.col-name { z-index: 14; background: var(--bg-table-header, var(--bg-tertiary, #f0f2f5)); }
+    .list-panel tbody tr:hover td { background: var(--bg-hover); }
+    .list-panel tbody tr.etk-row-picked td { background: #eaf3ff !important; }
+    .list-panel tbody tr.etk-row-picked:hover td { background: #e3eeff !important; }
+    /* 分页贴卡底、无灰底（与超管端一致） */
+    .list-panel .pagination { flex-shrink: 0; margin-top: auto; padding: 16px 0 0; background: transparent; border-top: none; }
+
+    /* —— 开关组件（与超管端同款 .form-switch） —— */
+    .form-switch { display: inline-flex; align-items: center; gap: var(--spacing-sm); cursor: pointer; position: relative; }
+    .form-switch input { position: absolute; opacity: 0; pointer-events: none; }
+    .switch-track { width: 40px; height: 22px; border-radius: 999px; background: var(--border); position: relative; transition: background .2s; }
+    .switch-track::after { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+    .form-switch input:checked + .switch-track { background: var(--primary); }
+    .form-switch input:checked + .switch-track::after { transform: translateX(18px); }
 
     /* 搜索框 */
     .tree-search {
@@ -425,10 +523,12 @@
 </head>
 <body>
   <script src="../../js/shared/district-data.js?v=20261208"></script>
-  <script src="../../js/domain-data.js?v=20261208"></script>
+  <script src="../../js/domain-data.js?v=20261212b"></script>
   <script>var ENT_PORTAL = 'government';</script>
-  <script src="../../js/ent-scene-tags.js?v=191"></script>
+  <script src="../../js/ent-scene-tags.js?v=20261213a"></script>
   <script src="../../js/shared/enterprise-data.js?v=20261208"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261212b"></script>
+  <script src="../../js/checklist-data.js?v=20261212b"></script>
   <script src="../../js/shared/industry-icons.js"></script>
   <script src="../../js/pagination.js"></script>
   <div class="page-container" data-module="government/ent-manage">
@@ -436,86 +536,97 @@
     <div class="breadcrumb" id="breadcrumb"></div>
 
     <div class="main-layout">
-      <!-- 左侧树状列表 -->
-      <div class="tree-panel">
-        <div class="tree-search">
-          <input type="text" placeholder="搜索企业名称..." id="treeSearchInput">
-        </div>
-        <div class="tree-tabs">
-          <button class="tree-tab active" id="tabDistrict">区划</button>
-          <button class="tree-tab" id="tabIndustry">领域</button>
-        </div>
-        <div class="tree-content" id="treeContent"></div>
-      </div>
-      
-      <!-- 右侧内容区 -->
+      <!-- 右侧内容区（2.0：左树移除、无统计卡，区划/领域进查询条件——与超管端同套页面形态） -->
       <div class="right-content">
-        <div class="stats-row">
-          <div class="stat-card stat-total">
-            <div class="stat-card-body">
-              <div class="stat-label">企业总数</div>
-              <div class="stat-value">0</div>
-            </div>
-            <div class="stat-indicator" style="background: var(--primary);"></div>
-          </div>
-          <div class="stat-card stat-active">
-            <div class="stat-card-body">
-              <div class="stat-label">启用</div>
-              <div class="stat-value">0</div>
-            </div>
-            <div class="stat-indicator" style="background: var(--success);"></div>
-          </div>
-          <div class="stat-card stat-pending">
-            <div class="stat-card-body">
-              <div class="stat-label">待审批单</div>
-              <div class="stat-value">0</div>
-            </div>
-            <div class="stat-indicator" style="background: var(--warning);"></div>
-          </div>
-          <div class="stat-card stat-disabled">
-            <div class="stat-card-body">
-              <div class="stat-label">停用</div>
-              <div class="stat-value">0</div>
-            </div>
-            <div class="stat-indicator" style="background: var(--text-tertiary);"></div>
-          </div>
-        </div>
-        
         <div class="filter-card">
           <div class="filter-bar">
-            <div class="filter-item"><label>状态：</label><select id="filterStatus"><option>全部</option><option>启用</option><option>停用</option></select></div>
-            <div class="filter-item"><label>归属网格：</label><select id="filterGrid"><option>全部</option><option>南山区</option></select></div>
-            <div class="filter-item"><label>关键词：</label><input type="text" id="filterKeyword" placeholder="搜索企业名称、统一社会信用代码"></div>
-            <button class="btn btn-primary" onclick="doFilter()">查询</button>
-            <button class="btn btn-default" onclick="resetFilter()">重置</button>
+            <div class="filter-item">
+              <label>企业名称：</label>
+              <input type="text" id="entNameFilter" placeholder="请输入">
+            </div>
+            <div class="filter-item">
+              <label>统一社会信用代码：</label>
+              <input type="text" id="entCreditFilter" placeholder="支持逗号分隔批量">
+            </div>
+            <div class="filter-item">
+              <label>码色状态：</label>
+              <select id="entCodeFilter"><option value="">全部</option><option>红码</option><option>黄码</option><option>绿码</option><option>灰码</option></select>
+            </div>
+            <div class="filter-item">
+              <label>安全场景标签：</label>
+              <div class="ent-domain-field" style="width: 240px;">
+                <button type="button" class="ent-domain-trigger" id="filterDomainTrigger" onclick="EntScene.toggle('filter', event)"><span class="ent-domain-value placeholder" id="filterDomainLabel">请选择领域小类</span><span class="ent-domain-caret">▼</span></button>
+                <div class="ent-domain-popover" id="filterDomainPopover" onclick="event.stopPropagation()">
+                  <input type="text" style="width: 100%; height: 30px; flex: none; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--font-size-sm); margin-bottom: 10px; box-sizing: border-box;" id="filterDomainSearch" placeholder="搜索领域小类名称" oninput="EntScene.search('filter')">
+                  <div class="ent-domain-cols">
+                    <div class="ent-domain-col" id="filterDomainColIndustry"></div>
+                    <div class="ent-domain-col" id="filterDomainColDomain"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="filter-item">
+              <label>启用状态：</label>
+              <select id="entStatusFilter"><option value="">全部</option><option>启用</option><option>停用</option></select>
+            </div>
+            <div class="filter-item" style="position: relative;">
+              <label>归属网格：</label>
+              <button type="button" class="flt-region-trigger" id="fltRegionTrigger" onclick="toggleFltRegionPopover(event)"><span id="fltRegionLabel">全部区域</span><span style="color: var(--text-tertiary); font-size: 11px;">▼</span></button>
+              <div class="flt-region-popover" id="fltRegionPopover" onclick="event.stopPropagation()">
+                <input type="text" style="width: 100%; height: 30px; flex: none; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--font-size-sm); margin-bottom: 10px; box-sizing: border-box; outline: none;" id="fltRegionSearch" placeholder="搜索街道/社区/网格..." oninput="onFltRegionSearch()">
+                <div class="flt-region-clear-row"><button type="button" class="etk-link" id="fltRegionClear">清空筛选</button></div>
+                <div style="display: flex; gap: 6px; min-height: 200px;">
+                  <div class="flt-region-col" id="fltRegionColDistrict"></div>
+                  <div class="flt-region-col" id="fltRegionColStreet"></div>
+                  <div class="flt-region-col" id="fltRegionColCommunity"></div>
+                  <div class="flt-region-col" id="fltRegionColGrid"></div>
+                </div>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button class="btn btn-primary" id="entBtnQuery">查询</button>
+              <button class="btn btn-default" id="entBtnReset">重置</button>
+            </div>
           </div>
         </div>
         
-        <div class="table-card">
-          <div class="table-toolbar">
-            <span class="table-toolbar-title">企业列表</span>
-            <div class="table-toolbar-actions">
-              <button class="btn btn-primary btn-sm" onclick="showAddModal()">+ 新增企业</button>
-              <button class="btn btn-default btn-sm btn-with-badge" onclick="showAuditList()">审批列表<span class="btn-badge">5</span></button>
-              <button class="btn btn-default btn-sm" onclick="openBatchImport()">批量导入</button>
-              <button class="btn btn-default btn-sm" type="button" id="btnEcEntry">导出记录</button>
-            </div>
+        <div class="list-panel">
+          <h3 class="list-title">企业列表</h3>
+          <div class="list-actions">
+            <button class="btn btn-primary btn-sm" onclick="showAddModal()">+ 新增企业</button>
+            <button class="btn btn-default btn-sm btn-with-badge" onclick="showAuditList()">审批列表<span class="btn-badge">5</span></button>
+            <button class="btn btn-default btn-sm" onclick="openBatchImport()">批量导入</button>
+            <button class="ec-entry-btn" id="btnEcEntry" type="button" title="查看后台打包任务与历史下载记录">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+              下载清单
+            </button>
+            <button class="ec-export-btn" id="btnGovEntExport" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-4-4m4 4l4-4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+              导出
+            </button>
+            <span id="govEntColsHost" style="display:inline-flex"></span>
           </div>
           <div class="table-wrap">
-            <table>
+            <table id="govEntTable">
               <thead>
                 <tr>
-                  <th class="col-check"><input type="checkbox" id="checkAllEnt" onchange="toggleAllEnt(this)"></th>
+                  <th class="col-check"><input type="checkbox" id="etk-chk-all" title="全选本页"></th>
                   <th class="col-index">序号</th>
-                  <th>企业名称</th>
-                  <th>统一社会信用代码</th>
-                  <th>管理员账号</th>
-                  <th>归属网格</th>
-                  <th>主领域小类</th>
-                  <th>经营地址</th>
-                  <th>状态</th>
-                  <th>安全码</th>
-                  <th>注册时间</th>
+                  <th data-col="name" class="col-name">企业名称</th>
+                  <th data-col="code">统一社会信用代码</th>
+                  <th data-col="codeColor">码色状态</th>
+                  <th data-col="domain">安全场景标签</th>
+                  <th data-col="status">启用状态</th>
+                  <th data-col="region">归属网格</th>
+                  <th data-col="bizAddr">经营详细地址</th>
+                  <th data-col="leader">法定代表人</th>
+                  <th data-col="phone">联系电话</th>
+                  <th data-col="placeCount">场所数量</th>
+                  <th data-col="hazardCount">危险源数量</th>
+                  <th data-col="checklistCount">检查表数量</th>
+                  <th data-col="industryDept">行业监管单位</th>
+                  <th data-col="professionalDept">专业监管单位</th>
+                  <th data-col="localDept">属地监管单位</th>
                   <th class="operation-col">操作</th>
                 </tr>
               </thead>
@@ -1495,7 +1606,7 @@
     }
 
     var QR_ICON_SVG="<svg class='qrcode-icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7' height='7'/><rect x='14' y='3' width='7' height='7'/><rect x='3' y='14' width='7' height='7'/><line x1='14' y1='14' x2='14' y2='14'/><line x1='21' y1='14' x2='21' y2='14'/><line x1='14' y1='21' x2='14' y2='21'/><line x1='21' y1='21' x2='21' y2='21'/><line x1='17' y1='14' x2='17' y2='17'/><line x1='14' y1='17' x2='17' y2='17'/><line x1='17' y1='20' x2='20' y2='20'/><line x1='20' y1='17' x2='20' y2='20'/></svg>";
-    function getCodeLabel(cs) { return cs === 'red' ? '红码' : cs === 'yellow' ? '黄码' : '绿码'; }
+    function getCodeLabel(cs) { return cs === 'red' ? '红码' : cs === 'yellow' ? '黄码' : cs === 'gray' ? '灰码' : '绿码'; }
 
     function findEnterpriseByName(name) {
       return enterpriseData.find(function(item) { return item.name === name; });
@@ -1529,89 +1640,211 @@
       return [];
     }
 
-    // 渲染企业列表
+    // ======================= 2.0 六项筛选（与超管端同套页面形态） =======================
+    var fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
+
+    function collectGovEntFilters() {
+      var region = fltRegionState;
+      return {
+        name: (document.getElementById('entNameFilter').value || '').trim(),
+        creditCodes: (document.getElementById('entCreditFilter').value || '').trim()
+          .split(/[，,]/).map(function(s) { return s.trim(); }).filter(Boolean),
+        street: region.street,
+        community: region.community,
+        gridCell: region.grid,
+        status: document.getElementById('entStatusFilter').value,
+        codeState: document.getElementById('entCodeFilter').value,
+        domainIds: (window.EntScene && typeof DOMAIN_TABLE_DATA !== 'undefined')
+          ? EntScene.snapshot('filter').selectedIds : []
+      };
+    }
+
+    var ENT_CS_MAP = { '红码': 'red', '黄码': 'yellow', '绿码': 'green', '灰码': 'gray' };
+    function entCodeOf(e) { return e.status === '停用' ? 'gray' : (e.codeColor || 'green'); } /* 灰＝停用（2.0 定案，结果态） */
+
+    /* 监管单位实时带出：编辑保存值（含取消态）> 领域小类配置实时计算；属地按归属网格街道带出 */
+    function entSupervisorsOf(e) {
+      var hasSaved = e.industryDept || e.professionalDept || e.localDept;
+      if (hasSaved) {
+        return {
+          industry: e.industryDept || '—',
+          professional: e.professionalDept || '—',
+          local: e.localDept || '—'
+        };
+      }
+      var ids = (Array.isArray(e.domainIds) && e.domainIds.length) ? e.domainIds : [e.domainId];
+      var groups = { industry: [], professional: [] };
+      var seen = {};
+      ids.forEach(function(id) {
+        var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+        if (!d) return;
+        (d.supervisors || []).forEach(function(sp) {
+          if (sp.type !== 'industry' && sp.type !== 'professional') return;
+          if (seen[sp.orgId]) return;
+          seen[sp.orgId] = true;
+          groups[sp.type].push(sp.name);
+        });
+      });
+      /* 政府端共享数据 grid 为「-」分隔，第 2 段＝街道（属地监管带出依据） */
+      var parts = (e.grid || '').split('-');
+      var street = parts[1] || '';
+      var local = '—';
+      if (street && typeof getLocalSupervisorByStreetName === 'function') {
+        var unit = getLocalSupervisorByStreetName(street);
+        if (unit) local = unit.name || unit;
+      }
+      return {
+        industry: groups.industry.length ? groups.industry.join('、') : '—',
+        professional: groups.professional.length ? groups.professional.join('、') : '—',
+        local: local
+      };
+    }
+
+    /* 数量三列：演示主体（天道医药）读多端同源真实数据，其余企业回退确定性派生 */
+    function entCountsOf(e) {
+      var isDemoSubject = (e.name || '').indexOf('天道医药') >= 0;
+      if (isDemoSubject && typeof UNIFIED_PLACES !== 'undefined' && typeof CHECKLIST_TABLES !== 'undefined') {
+        return {
+          place: UNIFIED_PLACES.length,
+          hazard: (typeof UNIFIED_HAZARDS !== 'undefined') ? UNIFIED_HAZARDS.length : 0,
+          checklist: CHECKLIST_TABLES.length
+        };
+      }
+      var seed = e.code || e.name;
+      return {
+        place: window.GovExportData ? GovExportData.count(seed, 'place') : 0,
+        hazard: window.GovExportData ? GovExportData.count(seed, 'hazard') : 0,
+        checklist: window.GovExportData ? GovExportData.count(seed, 'checklist') : 0
+      };
+    }
+
+    function matchGovEntFilters(e, f) {
+      if (f.name && e.name.indexOf(f.name) < 0) return false;
+      if (f.creditCodes.length && f.creditCodes.indexOf(e.code) < 0) return false;
+      /* 政府端共享数据 grid 为「-」分隔（南山区-街道-社区[~-网格]），与超管端内联数据「/」分隔不同——按本端格式拆分 */
+      var parts = (e.grid || '').split('-');
+      if (f.street && parts[1] !== f.street) return false;
+      if (f.community && parts[2] !== f.community) return false;
+      if (f.gridCell && (parts[3] || '') !== f.gridCell) return false;
+      if (f.status && e.status !== f.status) return false;
+      if (f.codeState && entCodeOf(e) !== (ENT_CS_MAP[f.codeState] || f.codeState)) return false;
+      if (f.domainIds.length) {
+        var hit = f.domainIds.some(function(id) {
+          if (Array.isArray(e.domainIds) && e.domainIds.indexOf(id) >= 0) return true;
+          var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+          return (d && d.name === e.domain) || e.domainId === id;
+        });
+        if (!hit) return false;
+      }
+      return true;
+    }
+
+    /* 列设置（列设置(15)：业务列可显隐，勾选/序号/操作恒显） */
+    var govEntColsVisible = null; /* null = 全显 */
+    function colOn(key) { return !govEntColsVisible || govEntColsVisible[key] !== false; }
+
+    /* ========== 政府端数据可见范围（2026-12-13 用户定案） ==========
+       仅可见「领域小类管理模块监管单位配置（行业监管/专业监管）含本单位」的企业；
+       模拟登录单位＝区应急管理局（NS-AMB）。
+       街道办属地分支（单位类型为街道办→仅见本街道数据）见 PRD BR-GOV-ENT-02，原型本轮不模拟。 */
+    var GOV_CURRENT_UNIT = { orgId: 'NS-AMB', names: ['区应急管理局', '南山区应急管理局'] };
+
+    function govEntVisible(e) {
+      var ids = (Array.isArray(e.domainIds) && e.domainIds.length) ? e.domainIds : [e.domainId];
+      return ids.some(function(id) {
+        var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+        if (!d) return false;
+        return (d.supervisors || []).some(function(sp) {
+          return sp.orgId === GOV_CURRENT_UNIT.orgId || GOV_CURRENT_UNIT.names.indexOf(sp.name) >= 0;
+        });
+      });
+    }
+
+    // 渲染企业列表（2.0 宽表 18 列：列序与超管端双写一致）
     function renderTable() {
       filteredData = [...enterpriseData];
 
-      // 根据选中的树节点筛选
-      if (selectedNode) {
-        if (currentTab === 'district') {
-          // 区划筛选：筛选该区划下的企业
-          filteredData = filteredData.filter(function(e) { return e.gridId.startsWith(selectedNode.id); });
-        } else {
-          // 领域筛选：筛选该领域下的企业
-          filteredData = filteredData.filter(function(e) { return e.domainId.startsWith(selectedNode.id); });
-        }
-      }
+      // 政府端权限层：仅见监管单位配置含本单位的企业（叠加在查询条件之前）
+      filteredData = filteredData.filter(govEntVisible);
+
+      // 2.0 六项筛选（页面查询区 ∩ 全部生效）
+      var f = collectGovEntFilters();
+      filteredData = filteredData.filter(function(e) { return matchGovEntFilters(e, f); });
 
       // 分页
       var start = (currentPage - 1) * pageSize;
       var pageData = filteredData.slice(start, start + pageSize);
 
-      // 渲染表格
+      // 渲染表格（列设置显隐 + 勾选跨页 data-key=统一社会信用代码）
       var tbody = document.getElementById('entTableBody');
+      document.querySelectorAll('#govEntTable thead th[data-col]').forEach(function(th) {
+        th.style.display = colOn(th.getAttribute('data-col')) ? '' : 'none';
+      });
       if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; color: var(--text-tertiary); padding: 40px;">暂无数据</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="18" style="text-align: center; color: var(--text-tertiary); padding: 40px;">暂无数据</td></tr>`;
         if (pg) pg.setTotal(filteredData.length);
+        if (window.__govEntSelApi) window.__govEntSelApi.refresh();
         return;
       }
 
       tbody.innerHTML = pageData.map(function(e, idx) {
-        var safeName = escapeHtml(e.name);
-        var safeCode = escapeHtml(e.code);
-        var safeAccount = escapeHtml(e.account);
-        var safeGrid = escapeHtml(e.grid);
-        var safeDomain = escapeHtml(e.domain || '—');
-        var safeBizAddr = escapeHtml(e.bizAddr || '');
-        var safeStatus = escapeHtml(e.status);
-        var safeDate = escapeHtml(e.date);
-        var statusClass = e.status === '启用' ? 'tag-green' : e.status === '停用' ? 'tag-gray' : 'tag-gray';
-        var statusAction = e.status === '停用' ? '启用' : '停用';
-        var cs = e.codeColor || 'green';
+        var safe = function(v) { return escapeHtml(v == null ? '' : v); };
+        var safeName = safe(e.name);
+        var safeCode = safe(e.code);
+        /* 归属网格：区划信息合并单字段显示（区 / 街道 / 社区 / 网格，网格空则省略） */
+        var regionPath = (e.grid || '').split('-').filter(Boolean).join(' / ') || '—';
+        var entCounts = entCountsOf(e);
+        var sup = entSupervisorsOf(e);
+        var codeColor = e.status === '停用' ? 'gray' : (e.codeColor || 'green');
+        var codeLabelText = getCodeLabel(codeColor);
+        var cells = '';
+        /* 15 个可显隐业务列（列序以原型为准，2026-12-13 列序定案） */
+        var colDefs = [
+          ['name', '<td class="col-name" title="' + safeName + '"><span class="enterprise-name" data-name="' + safeName + '" onclick="showDetailModal(this.dataset.name)">' + safeName + '</span></td>'],
+          ['code', '<td title="' + safeCode + '">' + safeCode + '</td>'],
+          ['codeColor', '<td><span class="code-cell ' + codeColor + '" title="' + codeLabelText + '">' + QR_ICON_SVG + '</span></td>'],
+          ['domain', (function() {
+            /* 多标签：渲染企业全部领域小类标签（domainIds），回退单值；title 气泡显示全部名称 */
+            var ids = (Array.isArray(e.domainIds) && e.domainIds.length) ? e.domainIds : [e.domainId];
+            var tags = ids.map(function(id) {
+              var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+              return d ? d.name : null;
+            }).filter(Boolean);
+            if (!tags.length && e.domain) tags.push(e.domain);
+            if (!tags.length) return '<td>—</td>';
+            return '<td title="' + safe(tags.join('、')) + '">' + tags.map(function(t) { return '<span class="domain-tag">' + safe(t) + '</span>'; }).join(' ') + '</td>';
+          })()],
+          ['status', '<td><label class="form-switch"><input type="checkbox" data-name="' + safeName + '" ' + (e.status === '启用' ? 'checked' : '') + ' onchange="toggleEntStatus(this.dataset.name, this.checked)"><span class="switch-track"></span></label></td>'],
+          ['region', '<td title="' + safe(regionPath) + '">' + safe(regionPath) + '</td>'],
+          ['bizAddr', '<td title="' + safe(e.bizAddr || '') + '">' + (e.bizAddr ? safe(e.bizAddr) : '—') + '</td>'],
+          ['leader', '<td title="' + safe(e.leader || '—') + '">' + safe(e.leader || '—') + '</td>'],
+          ['phone', '<td title="' + safe(e.phone || '—') + '">' + safe(e.phone || '—') + '</td>'],
+          ['placeCount', '<td style="text-align:center">' + entCounts.place + '</td>'],
+          ['hazardCount', '<td style="text-align:center">' + entCounts.hazard + '</td>'],
+          ['checklistCount', '<td style="text-align:center">' + entCounts.checklist + '</td>'],
+          ['industryDept', '<td title="' + safe(sup.industry) + '">' + safe(sup.industry) + '</td>'],
+          ['professionalDept', '<td title="' + safe(sup.professional) + '">' + safe(sup.professional) + '</td>'],
+          ['localDept', '<td title="' + safe(sup.local) + '">' + safe(sup.local) + '</td>']
+        ];
+        colDefs.forEach(function(def) { if (colOn(def[0])) cells += def[1]; });
         return `
         <tr>
-          <td class="col-check"><input type="checkbox" class="ent-check" value="${safeCode}"></td>
+          <td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="${safeCode}"></td>
           <td class="col-index">${start + idx + 1}</td>
-          <td title="${safeName}"><span class="enterprise-name" data-name="${safeName}" onclick="showDetailModal(this.dataset.name)">${safeName}</span></td>
-          <td title="${safeCode}">${safeCode}</td>
-          <td title="${safeAccount}">${safeAccount}</td>
-          <td title="${safeGrid}">${safeGrid}</td>
-          <td title="${safeDomain}"><span class="domain-tag">${safeDomain}</span></td>
-          <td title="${safeBizAddr}">${safeBizAddr || '—'}</td>
-          <td><span class="tag ${statusClass}">${safeStatus}</span></td>
-          <td style="text-align:center"><span class="code-cell ${cs}" title="${getCodeLabel(cs)}">${QR_ICON_SVG}</span></td>
-          <td title="${safeDate}">${safeDate}</td>
+          ${cells}
           <td class="operation-col">
             <div class="table-action-group">
               <button class="btn-link" data-name="${safeName}" onclick="showEditModal(this.dataset.name)">编辑</button>
               <button class="btn-link" data-name="${safeName}" onclick="showDetailModal(this.dataset.name)">详情</button>
-              <button class="btn-link" data-name="${safeName}" onclick="toggleEntStatus(this.dataset.name)">${statusAction}</button>
               <button class="btn-link" data-name="${safeName}" onclick="deleteEnt(this.dataset.name)">逻辑删除</button>
             </div>
           </td>
         </tr>`;
       }).join('');
 
-      var checkAll = document.getElementById('checkAllEnt');
-      if (checkAll) checkAll.checked = false;
+      if (window.__govEntSelApi) window.__govEntSelApi.refresh();
 
-      // 更新统计卡片（联动 4 卡）
-      var cards = document.querySelectorAll('.stat-card');
-      var total = filteredData.length;
-      var active = filteredData.filter(function(e){ return e.status === '启用'; }).length;
-      var pending = document.querySelectorAll('#auditModal tbody tr').length;
-      var disabled = filteredData.filter(function(e){ return e.status === '停用'; }).length;
-      if (cards[0]) cards[0].querySelector('.stat-value').textContent = total;
-      if (cards[1]) cards[1].querySelector('.stat-value').textContent = active;
-      if (cards[2]) cards[2].querySelector('.stat-value').textContent = pending;
-      if (cards[3]) cards[3].querySelector('.stat-value').textContent = disabled;
       if (pg) pg.setTotal(filteredData.length);
-    }
-
-    function toggleAllEnt(checkbox) {
-      document.querySelectorAll('.ent-check').forEach(function(item) {
-        item.checked = checkbox.checked;
-      });
     }
 
     // 区划树默认展开到街道节点
@@ -1636,13 +1869,10 @@
       document.querySelectorAll('.tree-children').forEach(function(c) { c.classList.remove('show'); });
     }
 
-    // 初始化
+    // 初始化（2.0：左树移除，区划/领域进查询条件——与超管端同套页面形态）
     loadDomainManageData();
     enrichIndustryNames();
     renderBasicDomainSelects();
-    document.getElementById('tabDistrict').addEventListener('click', function() { currentTab = 'district'; switchTab('district'); renderTree(); expandDistrictToStreets(); });
-    document.getElementById('tabIndustry').addEventListener('click', function() { currentTab = 'industry'; switchTab('industry'); renderTree(); });
-    renderTree();
     // 初始化分页（先初始数据计算total）
     var initialFiltered = [...enterpriseData];
     pg = new Pagination('paginationBar', {
@@ -1655,6 +1885,160 @@
     });
     renderTable();
     renderBreadcrumb();
+
+    /* —— 2.0 归属网格四级级联（筛选场景，复用新增/编辑弹窗同款 editDistrictTree 数据源） —— */
+    function renderFltRegionPanel() {
+      if (typeof editDistrictTree === 'undefined' || !editDistrictTree[0]) return;
+      var districtCol = document.getElementById('fltRegionColDistrict');
+      var streetCol = document.getElementById('fltRegionColStreet');
+      var communityCol = document.getElementById('fltRegionColCommunity');
+      var gridCol = document.getElementById('fltRegionColGrid');
+      var search = document.getElementById('fltRegionSearch');
+      var keyword = search ? search.value.trim() : '';
+
+      districtCol.innerHTML = '<div class="flt-col-head">区</div><div class="flt-col-item active">' + (editDistrictTree[0].name || '南山区') + '</div>';
+
+      var streets = editDistrictTree[0].children || [];
+      if (keyword) streets = streets.filter(function(s) { return s.name.indexOf(keyword) >= 0 || (s.children || []).some(function(c) { return c.name.indexOf(keyword) >= 0; }); });
+      if (!fltRegionState.streetCode || !streets.some(function(s) { return String(s.id) === String(fltRegionState.streetCode); })) {
+        if (streets.length) { fltRegionState.street = streets[0].name; fltRegionState.streetCode = streets[0].id; fltRegionState.community = ''; fltRegionState.communityId = ''; fltRegionState.grid = ''; }
+      }
+      streetCol.innerHTML = '<div class="flt-col-head">街道</div>' + streets.map(function(s) {
+        var active = String(s.id) === String(fltRegionState.streetCode);
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickStreet(' + s.id + ',\'' + s.name.replace(/'/g, "\\'") + '\')">' + s.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配街道</div>';
+
+      var selectedStreet = (editDistrictTree[0].children || []).find(function(s) { return String(s.id) === String(fltRegionState.streetCode); });
+      var communities = selectedStreet ? (selectedStreet.children || []) : [];
+      if (keyword) communities = communities.filter(function(c) { return c.name.indexOf(keyword) >= 0; });
+      communityCol.innerHTML = '<div class="flt-col-head">社区</div>' + (fltRegionState.streetCode ? (communities.map(function(c) {
+        var active = String(c.id) === String(fltRegionState.communityId);
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickCommunity(' + c.id + ',\'' + c.name.replace(/'/g, "\\'") + '\')">' + c.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配社区</div>') : '<div class="flt-col-empty">请先选街道</div>');
+
+      var commNode = selectedStreet ? (selectedStreet.children || []).find(function(c) { return String(c.id) === String(fltRegionState.communityId); }) : null;
+      var grids = commNode ? (commNode.children || []) : [];
+      if (keyword) grids = grids.filter(function(g) { return g.name.indexOf(keyword) >= 0; });
+      gridCol.innerHTML = '<div class="flt-col-head">网格</div>' + (fltRegionState.communityId ? (grids.map(function(g) {
+        var active = g.name === fltRegionState.grid;
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickGrid(\'' + g.name.replace(/'/g, "\\'") + '\')">' + g.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无网格数据</div>') : '<div class="flt-col-empty">请先选社区</div>');
+    }
+
+    function setFltRegionLabel() {
+      var label = document.getElementById('fltRegionLabel');
+      if (!label) return;
+      if (!fltRegionState.street) { label.textContent = '全部区域'; return; }
+      var parts = ['南山区', fltRegionState.street];
+      if (fltRegionState.community) parts.push(fltRegionState.community);
+      if (fltRegionState.grid) parts.push(fltRegionState.grid);
+      label.textContent = parts.join(' / ');
+    }
+
+    window.toggleFltRegionPopover = function(ev) {
+      ev.stopPropagation();
+      var pop = document.getElementById('fltRegionPopover');
+      if (pop.classList.contains('open')) { pop.classList.remove('open'); }
+      else { pop.classList.add('open'); renderFltRegionPanel(); }
+    };
+    window.onFltRegionSearch = function() { renderFltRegionPanel(); };
+    window.onFltRegionPickStreet = function(id, name) {
+      fltRegionState.street = name; fltRegionState.streetCode = id;
+      fltRegionState.community = ''; fltRegionState.communityId = ''; fltRegionState.grid = '';
+      setFltRegionLabel(); renderFltRegionPanel(); entApplyFilters();
+    };
+    window.onFltRegionPickCommunity = function(id, name) {
+      fltRegionState.community = name; fltRegionState.communityId = id; fltRegionState.grid = '';
+      setFltRegionLabel(); renderFltRegionPanel(); entApplyFilters();
+    };
+    window.onFltRegionPickGrid = function(name) {
+      fltRegionState.grid = name;
+      setFltRegionLabel();
+      document.getElementById('fltRegionPopover').classList.remove('open');
+      entApplyFilters();
+    };
+    document.addEventListener('click', function(ev) {
+      var pop = document.getElementById('fltRegionPopover');
+      var trigger = document.getElementById('fltRegionTrigger');
+      if (pop && pop.classList.contains('open') && !pop.contains(ev.target) && trigger && !trigger.contains(ev.target)) {
+        pop.classList.remove('open');
+      }
+    });
+    document.getElementById('fltRegionClear').addEventListener('click', function() {
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
+      setFltRegionLabel();
+      document.getElementById('fltRegionPopover').classList.remove('open');
+      entApplyFilters();
+    });
+
+    /* 安全场景标签：二级级联组件（filter scope），选后即筛 */
+    if (window.EntScene) EntScene.render('filter');
+    (function() {
+      var label = document.getElementById('filterDomainLabel');
+      if (!label || !window.MutationObserver) return;
+      new MutationObserver(function() { entApplyFilters(); }).observe(label, { childList: true, characterData: true, subtree: true });
+    })();
+
+    /* —— 2.0 导出范式接线：跨页勾选 / 列设置 / 导出入口 / 即时查询 —— */
+    function openGovEntExport() {
+      if (window.ExportCenter) ExportCenter.setSelectedCount(window.__govEntSelApi ? window.__govEntSelApi.count() : 0);
+      ExportCenter.openExportDialog();
+    }
+
+    function initGovEntKit() {
+      if (!window.ExportTableKit) return;
+      window.__govEntSelApi = ExportTableKit.selection({
+        tableWrap: '#govEntTable',
+        barHost: '.list-panel .table-wrap',
+        onExportSelected: openGovEntExport,
+        onChange: function(n) { if (window.ExportCenter) ExportCenter.setSelectedCount(n); }
+      });
+      ExportTableKit.columnSettings({
+        host: '#govEntColsHost',
+        columns: [
+          { key:'name', title:'企业名称' }, { key:'code', title:'统一社会信用代码' },
+          { key:'leader', title:'法定代表人' }, { key:'phone', title:'联系电话' },
+          { key:'domain', title:'安全场景标签' },
+          { key:'status', title:'启用状态' }, { key:'region', title:'归属网格' },
+          { key:'bizAddr', title:'经营详细地址' }, { key:'placeCount', title:'场所数量' },
+          { key:'hazardCount', title:'危险源数量' }, { key:'checklistCount', title:'检查表数量' },
+          { key:'industryDept', title:'行业监管单位' }, { key:'professionalDept', title:'专业监管单位' },
+          { key:'localDept', title:'属地监管单位' }, { key:'codeColor', title:'码色状态' }
+        ],
+        onChange: function(visible) { govEntColsVisible = visible; renderTable(); }
+      });
+      var btnExport = document.getElementById('btnGovEntExport');
+      if (btnExport) btnExport.addEventListener('click', openGovEntExport);
+      /* 即时查询（2.0 六项）：级联/下拉变更即查、文本 Enter 查；查询/重置按钮接通 */
+      function entApplyFilters() {
+        currentPage = 1;
+        renderTable();
+      }
+      window.entApplyFilters = entApplyFilters;
+      document.getElementById('entNameFilter').addEventListener('keydown', function(ev) { if (ev.key === 'Enter') entApplyFilters(); });
+      document.getElementById('entCreditFilter').addEventListener('keydown', function(ev) { if (ev.key === 'Enter') entApplyFilters(); });
+      document.getElementById('entStatusFilter').addEventListener('change', entApplyFilters);
+      document.getElementById('entCodeFilter').addEventListener('change', entApplyFilters);
+      document.getElementById('entBtnQuery').addEventListener('click', entApplyFilters);
+      document.getElementById('entBtnReset').addEventListener('click', function() {
+        ['entNameFilter', 'entCreditFilter', 'entStatusFilter', 'entCodeFilter'].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        if (window.EntScene) EntScene.reset('filter');
+        fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
+        setFltRegionLabel();
+        currentPage = 1;
+        renderTable();
+        if (typeof showToast === 'function') showToast('筛选条件已重置');
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initGovEntKit);
+    } else {
+      initGovEntKit();
+    }
     
     // 渲染面包屑导航
     function renderBreadcrumb() {
@@ -1981,16 +2365,16 @@
       }
     }
 
-    function toggleEntStatus(name) {
+    function toggleEntStatus(name, checked) {
       var ent = findEnterpriseByName(name);
-      var nextStatus = ent && ent.status === '停用' ? '启用' : '停用';
-      if (confirm('确定要' + nextStatus + '企业"' + name + '"吗？')) {
-        showToast('企业已' + nextStatus + '。');
-      }
+      if (!ent) return;
+      ent.status = checked === false ? '停用' : '启用';
+      showToast('企业已' + ent.status + '。');
+      renderTable();
     }
 
     function disableEnt(name) {
-      toggleEntStatus(name);
+      toggleEntStatus(name, false);
     }
 
     function deleteEnt(name) {
@@ -2150,19 +2534,7 @@ function goArchive(type) {
   }
 }
 
-function doFilter() {
-  renderTable();
-}
-
-function resetFilter() {
-  var fst2 = document.getElementById('filterStatus');
-  var fg = document.getElementById('filterGrid');
-  var fk = document.getElementById('filterKeyword');
-  if (fst2) fst2.value = '全部';
-  if (fg) fg.value = '全部';
-  if (fk) fk.value = '';
-  renderTable();
-}
+/* 2.0：旧「查询/重置」由 entBtnQuery/entBtnReset + entApplyFilters 接管 */
 
 /* ========== 编辑弹窗级联选择器逻辑（复用企业端） ========== */
 var editActiveCascade = null;
@@ -2554,95 +2926,59 @@ window.submitEdit = function() {
 (function() { 'use strict'; var CONFIG = { moduleId: 'gov-ent-manage', moduleName: '企业基本信息' }; var state = { initialized: false }; function init() { if (state.initialized) return; console.log('[' + CONFIG.moduleId + '] 模块初始化'); state.initialized = true; } if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); } window.destroyModule = function() { console.log('[' + CONFIG.moduleId + '] 模块销毁'); state.initialized = false; }; })();
 </script>
 <script src="../../js/vendor/exceljs.min.js"></script>
-<script src="../../js/shared/gov-export-data.js"></script>
-<script src="../../js/shared/export-center.js"></script>
+<script src="../../js/vendor/qrcode.min.js"></script>
+<script src="../../js/vendor/jszip.min.js"></script>
+<script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
+<script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+<script src="../../js/shared/export-center.js?v=20261212h"></script>
+<script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
 <script>
 (function () {
   'use strict';
   var D = window.GovExportData;
-  var SCENE_TAGS = ['超高层建筑', '医药化工', '充电场所', '人员密集场所', '燃气使用'];
-  var STREETS = ['南山街道', '粤海街道', '沙河街道', '南头街道', '招商街道'];
 
-  function codeLabel(ent) {
-    var color = ent.codeColor || 'green';
-    if (color === 'green') return '绿码';
-    if (color === 'yellow') return '黄码';
-    if (color === 'red') return '红码';
-    return '灰码';
-  }
-
-  function sceneTag(ent) {
-    return D.pick(ent.code + 'scene', SCENE_TAGS);
-  }
-
-  function baseRows() {
-    var data = (window.enterpriseData || []).slice();
-    var node = window.selectedNode;
-    var tab = window.currentTab;
-    if (node) {
-      if (tab === 'district') {
-        data = data.filter(function (ent) { return ent.gridId && ent.gridId.indexOf(node.id) === 0; });
-      } else {
-        data = data.filter(function (ent) { return ent.domainId && ent.domainId.indexOf(node.id) === 0; });
-      }
+  /* ========== 导出（2.0 范式：补充筛选已废止，导出范围=列表当前查询条件；勾选优先导已选） ========== */
+  function exportSelection() {
+    var selApi = window.__govEntSelApi;
+    var keys = selApi ? selApi.getSelectedKeys() : [];
+    var allRows = (typeof filteredData !== 'undefined' && filteredData && filteredData.length) ? filteredData : (window.enterpriseData || []);
+    if (keys && keys.length) {
+      return allRows.filter(function (ent) { return keys.indexOf(ent.code) >= 0; });
     }
-    var status = document.getElementById('filterStatus').value;
-    var grid = document.getElementById('filterGrid').value;
-    var keyword = document.getElementById('filterKeyword').value.trim().toLowerCase();
-    return data.filter(function (ent) {
-      if (status !== '全部' && ent.status !== status) return false;
-      if (grid !== '全部' && String(ent.grid || '').indexOf(grid) < 0) return false;
-      if (keyword && String(ent.name + ' ' + ent.code).toLowerCase().indexOf(keyword) < 0) return false;
-      return true;
+    return allRows;
+  }
+
+  /* —— 企业二维码导出（QrcodeCardKit 按样例版式逐企业出图，真实码点，JSZip 打包下载） —— */
+  function getGovEntQrcodeObjects() {
+    var rows = exportSelection();
+    return rows.map(function (e) {
+      return {
+        name: e.name || '未命名企业',
+        objectType: 'enterprise',
+        url: 'https://demo.safety-platform.cn/scan?type=enterprise&id=' + encodeURIComponent(e.code || e.name)
+      };
     });
   }
 
-  function exportRows(filters) {
-    return baseRows().filter(function (ent) {
-      var region = D.regionParts(ent.grid);
-      if (filters.name && String(ent.name || '').indexOf(filters.name) < 0) return false;
-      if (filters.code && String(ent.code || '').indexOf(filters.code) < 0) return false;
-      if (filters.street && region.street !== filters.street) return false;
-      if (filters.status && ent.status !== filters.status) return false;
-      if (filters.codeState && codeLabel(ent) !== filters.codeState) return false;
-      if (filters.tag && sceneTag(ent) !== filters.tag) return false;
-      return true;
-    });
-  }
-
-  var HEADERS = ['企业名称', '统一社会信用代码', '法定代表人', '联系电话', '领域大类', '领域小类', '启用状态',
-    '所属街道', '所属社区', '所属网格', '经营详细地址', '场所数量', '危险源数量', '检查表数量',
-    '行业监管单位', '专业监管单位', '属地监管单位', '码色状态'];
-
-  function rowValues(ent) {
-    var region = D.regionParts(ent.grid);
-    return [
-      ent.name, ent.code, ent.leader || '—', ent.phone || '—',
-      D.bigDomain(ent.domain), ent.domain || '—', ent.status,
-      region.street, region.community, region.grid, ent.bizAddr || '—',
-      D.count(ent.code, 'place'), D.count(ent.code, 'hazard'), D.count(ent.code, 'checklist'),
-      ent.industryDept || '—', ent.professionalDept || '—', ent.localDept || '—',
-      codeLabel(ent)
-    ];
-  }
-
-  function scopeSummary(filters) {
+  function scopeSummary() {
+    /* 范围条跟随列表查询条件（与列表行数一致） */
+    var f = (typeof collectGovEntFilters === 'function') ? collectGovEntFilters() : {};
     var parts = [];
-    var node = window.selectedNode;
-    if (node && node.name) parts.push('范围：' + node.name);
-    var status = document.getElementById('filterStatus').value;
-    var grid = document.getElementById('filterGrid').value;
-    var keyword = document.getElementById('filterKeyword').value.trim();
-    if (status !== '全部') parts.push('状态=' + status);
-    if (grid !== '全部') parts.push('归属=' + grid);
-    if (keyword) parts.push('关键词「' + keyword + '」');
-    if (filters.name) parts.push('单位含「' + filters.name + '」');
-    if (filters.code) parts.push('信用代码含「' + filters.code + '」');
-    if (filters.street) parts.push('街道=' + filters.street);
-    if (filters.status) parts.push('状态=' + filters.status);
-    if (filters.codeState) parts.push('码色=' + filters.codeState);
-    if (filters.tag) parts.push('场景标签=' + filters.tag);
-    return parts.length ? parts.join('；') : '辖区全部企业';
+    if (f.name) parts.push('企业名称含「' + f.name + '」');
+    if (f.creditCodes && f.creditCodes.length) parts.push('信用代码批量 ' + f.creditCodes.length + ' 个');
+    if (f.street) parts.push('街道=' + f.street);
+    if (f.community) parts.push('社区=' + f.community);
+    if (f.gridCell) parts.push('网格=' + f.gridCell);
+    if (f.status) parts.push('启用状态=' + f.status);
+    if (f.codeState) parts.push('码色=' + f.codeState);
+    if (f.domainIds && f.domainIds.length) {
+      var names = f.domainIds.map(function(id) {
+        var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+        return d ? d.name : id;
+      });
+      parts.push('安全场景标签=' + names.join('/'));
+    }
+    return parts.length ? '已按 ' + parts.join('、') + ' 查询' : '辖区全部企业';
   }
 
   if (!window.ExportCenter) return;
@@ -2653,23 +2989,34 @@ window.submitEdit = function() {
     filePrefix: '企业清单',
     entryButtonId: 'btnEcEntry',
     showPhotoSwitch: false,
-    filters: [
-      { id: 'name', label: '单位名称', type: 'text', placeholder: '按包含匹配' },
-      { id: 'code', label: '统一社会信用代码', type: 'text', placeholder: '支持部分匹配' },
-      { id: 'street', label: '所属街道', options: STREETS },
-      { id: 'status', label: '启用状态', options: ['启用', '停用'] },
-      { id: 'codeState', label: '码色状态', options: ['绿码', '黄码', '红码', '灰码'] },
-      { id: 'tag', label: '安全场景标签', options: SCENE_TAGS }
+    exportOptions: [
+      { value: 'list', ico: 'list', name: '导出企业清单', desc: '导出企业名称、统一社会信用代码、监管单位等信息（Excel）' },
+      { value: 'qrcode', ico: 'qrcode', name: '导出企业二维码', desc: '每个企业一张二维码卡片图，打包为压缩包（zip）下载' }
     ],
+    getQrcodeObjects: getGovEntQrcodeObjects,
     scopeSummary: scopeSummary,
     emptyText: '暂无可导出企业',
-    getData: function (filters) {
-      var rows = exportRows(filters);
-      return {
-        headers: HEADERS.slice(),
-        values: rows.map(rowValues),
-        photoSvgs: rows.map(function () { return HEADERS.map(function () { return null; }); })
-      };
+    getData: function () {
+      var rows = exportSelection();
+      var GD = window.GovExportData || {};
+      var headers = ['企业名称','统一社会信用代码','法定代表人','联系电话','领域大类','领域小类','启用状态','所属街道','所属社区','所属网格','经营详细地址','场所数量','危险源数量','检查表数量','行业监管单位','专业监管单位','属地监管单位','码色状态'];
+      var values = rows.map(function(e) {
+        var parts = (e.grid || '').split('-');
+        var cc = e.status === '停用' ? 'gray' : (e.codeColor || 'green');
+        var csLabel = { green:'绿码', yellow:'黄码', red:'红码', gray:'灰码' }[cc] || '绿码';
+        var counts = (typeof entCountsOf === 'function') ? entCountsOf(e) : { place: 0, hazard: 0, checklist: 0 };
+        var sup = (typeof entSupervisorsOf === 'function') ? entSupervisorsOf(e) : { industry: '—', professional: '—', local: '—' };
+        return [
+          e.name || '', e.code || '', e.leader || '—', e.phone || '—',
+          (GD.bigDomain ? GD.bigDomain(e.domain) : '') || '—', e.domain || '—',
+          e.status || '', parts[1] || '—', parts[2] || '—', parts[3] || '—',
+          e.bizAddr || '—',
+          counts.place, counts.hazard, counts.checklist,
+          sup.industry, sup.professional, sup.local,
+          csLabel
+        ];
+      });
+      return { headers: headers, values: values, photoSvgs: [] };
     }
   });
 })();

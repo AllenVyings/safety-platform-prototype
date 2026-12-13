@@ -101,8 +101,21 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   text-align: left; padding: 12px 16px; font-size: var(--font-size-sm); font-weight: 600;
   color: var(--text-primary); border-bottom: 1px solid var(--border-light); white-space: nowrap;
 }
-.cr-table thead th:first-child { width: 60px; text-align: center; }
-.cr-table thead th:nth-child(2) { width: 50px; text-align: center; }
+.cr-table thead th:first-child { width: 48px; text-align: center; }
+.cr-table thead th:nth-child(2) { width: 64px; text-align: center; }
+/* —— 2.0 导出范式：三列冻结（勾选/序号/企业名称，页面自实现 sticky，left 对齐实际列宽） —— */
+.cr-table thead th { z-index: 12; }
+.cr-table thead th.col-check, .cr-table thead th.col-index, .cr-table thead th.col-name { z-index: 14; }
+.cr-table thead th.col-check, .cr-table tbody td.col-check { left: 0; }
+.cr-table thead th.col-index, .cr-table tbody td.col-index { left: 48px; }
+.cr-table thead th.col-name, .cr-table tbody td.col-name { left: 112px; width: 200px; min-width: 200px; max-width: 200px; }
+.cr-table tbody td.col-check, .cr-table tbody td.col-index, .cr-table tbody td.col-name { position: sticky; z-index: 1; }
+/* 冻结列同步整行状态底色，避免出现「白补丁」 */
+.cr-table tbody tr:hover td.col-check, .cr-table tbody tr:hover td.col-index, .cr-table tbody tr:hover td.col-name { background: var(--bg-hover); }
+.cr-table tbody tr.etk-row-picked td.col-check, .cr-table tbody tr.etk-row-picked td.col-index, .cr-table tbody tr.etk-row-picked td.col-name { background: #eaf3ff !important; }
+.cr-table tbody tr.etk-row-picked:hover td.col-check, .cr-table tbody tr.etk-row-picked:hover td.col-index, .cr-table tbody tr.etk-row-picked:hover td.col-name { background: #e3eeff !important; }
+.cr-table tbody td.col-check { text-align: center; }
+.cr-table tbody td.col-index { text-align: center; color: var(--text-secondary); }
 .cr-table tbody td {
   padding: 12px 16px; height: 48px; box-sizing: border-box; font-size: var(--font-size-sm);
   color: var(--text-primary); border-bottom: 1px solid var(--border-light); vertical-align: middle;
@@ -120,6 +133,25 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 /* ========== 复选框样式 ========== */
 .cr-checkbox { width: 16px; height: 16px; cursor: pointer; }
 .cr-checkbox-all { width: 16px; height: 16px; cursor: pointer; }
+
+/* —— 2.0 导出范式：下载清单 + 导出 双按钮 —— */
+.ec-entry-btn, .ec-export-btn {
+  height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+  position: relative; transition: background .15s, border-color .15s, filter .15s;
+}
+.ec-entry-btn { border: 1px solid #9cc3fb; color: #1677ff; background: #fff; }
+.ec-entry-btn:hover { background: #f2f8ff; border-color: #6aa8ff; }
+.ec-entry-btn svg { width: 13px; height: 13px; }
+.ec-entry-btn .ec-badge { margin-left: 0; }
+.ec-export-btn {
+  border: none; color: #fff;
+  background: linear-gradient(100deg, #2b7bff, #1558ee);
+  box-shadow: 0 2px 6px rgba(22,102,245,.22);
+}
+.ec-export-btn:hover { filter: brightness(1.06); }
+.ec-export-btn:active { transform: translateY(1px); }
+.ec-export-btn svg { width: 13px; height: 13px; }
 
 /* ========== 标签 ========== */
 .tag { display: inline-block; padding: 2px 8px; border-radius: var(--radius-sm); font-size: var(--font-size-xs); }
@@ -239,25 +271,30 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
             <span class="cr-list-sub" id="listSubtitle">共 0 条检查记录</span>
           </div>
           <div class="cr-list-actions">
-            <button class="btn btn-default" type="button" id="btnEcEntry">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              导出记录
+            <button class="ec-entry-btn" id="btnEcEntry" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+              下载清单
             </button>
+            <button class="ec-export-btn" id="btnCheckExport" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              导出
+            </button>
+            <span id="checkColsHost"></span>
           </div>
         </div>
         <div class="cr-table-scroll">
           <table class="cr-table">
             <thead>
               <tr>
-                <th><input type="checkbox" class="cr-checkbox-all" id="checkAll" onclick="toggleAllCheckboxes(this)"></th>
-                <th>序号</th>
-                <th>检查时间</th>
-                <th>企业名称</th>
-                <th>管控对象</th>
-                <th>检查表名称</th>
-                <th>检查人</th>
-                <th>检查分类</th>
-                <th>隐患数</th>
+                <th class="col-check"><input type="checkbox" class="cr-checkbox-all" id="etk-chk-all"></th>
+                <th class="col-index">序号</th>
+                <th data-col="checkTime">检查时间</th>
+                <th class="col-name" data-col="enterprise">企业名称</th>
+                <th data-col="object">管控对象</th>
+                <th data-col="checklist">检查表名称</th>
+                <th data-col="checker">检查人</th>
+                <th data-col="checkType">检查分类</th>
+                <th data-col="hazardCount">隐患数</th>
                 <th class="cr-action-col">操作</th>
               </tr>
             </thead>
@@ -284,10 +321,11 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 
   <script src="../../js/pagination.js"></script>
   <script src="../../js/vendor/exceljs.min.js"></script>
-  <script src="../../js/domain-data.js?v=20261208"></script>
-  <script src="../../js/shared/gov-export-data.js"></script>
+  <script src="../../js/domain-data.js?v=20261212b"></script>
+  <script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
   <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
-  <script src="../../js/shared/export-center.js"></script>
+  <script src="../../js/shared/export-center.js?v=20261212h"></script>
+  <script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
   <script>
     (function () {
       'use strict';
@@ -322,13 +360,13 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           { id:'HD2026040201', desc:'电动车充电区消防器材过期，灭火器压力不足', level:'一般隐患', type:'设备设施', status:'待整改' }
         ]},
         { id:'CR2026040101', enterprise:'深圳港物流有限公司', object:'深圳港物流有限公司', objectType:'企业', domain:'医药化工', domainKey:'chem-storage', checkType:'政府巡查', checkTime:'2026-04-01 14:00', checklist:'医药化工安全检查表', hazards:[
-          { id:'HD2026040101', desc:'危化品仓库通风设备故障，部分排风扇无法启动', level:'重大隐患', type:'设备设施', status:'待复核' }
+          { id:'HD2026040101', desc:'危化品仓库通风设备故障，部分排风扇无法启动', level:'重大事故隐患', type:'设备设施', status:'待复核' }
         ]},
         { id:'CR2026032801', enterprise:'安达运输公司', object:'安达运输公司', objectType:'企业', domain:'劝导路口', domainKey:'charging', checkType:'企业自查', checkTime:'2026-03-28 11:00', checklist:'交通安全劝导检查表', hazards:[
-          { id:'HD2026032801', desc:'停车场安全标识缺失，多处限速和禁停标识损坏', level:'一般隐患', type:'安全管理', status:'已整改' }
+          { id:'HD2026032801', desc:'停车场安全标识缺失，多处限速和禁停标识损坏', level:'一般隐患', type:'安全管理', status:'已完成' }
         ]},
         { id:'CR2026040501', enterprise:'南山区中心农贸市场', object:'南山区中心农贸市场', objectType:'重点场所', domain:'商业综合体', domainKey:'market', checkType:'政府巡查', checkTime:'2026-04-05 10:00', checklist:'消防安全检查表', hazards:[
-          { id:'HD2026040501', desc:'市场内消防栓被遮挡，部分灭火器过期未更换', level:'重大隐患', type:'消防安全', status:'待整改' }
+          { id:'HD2026040501', desc:'市场内消防栓被遮挡，部分灭火器过期未更换', level:'重大事故隐患', type:'消防安全', status:'待整改' }
         ]},
         { id:'CR2026040401', enterprise:'中石化南山加油站', object:'中石化南山加油站', objectType:'重点场所', domain:'加油站', domainKey:'gas-station', checkType:'企业自查', checkTime:'2026-04-04 15:00', checklist:'加油站安全检查表', hazards:[
           { id:'HD2026040401', desc:'加油站卸油区静电接地装置失效', level:'一般隐患', type:'设备设施', status:'待复核' }
@@ -337,24 +375,24 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           { id:'HD2026040601', desc:'车间机械设备防护罩缺失，操作人员有受伤风险', level:'一般隐患', type:'设备设施', status:'待整改' }
         ]},
         { id:'CR2026040701', enterprise:'南山消防安全重点单位', object:'南山消防安全重点单位', objectType:'重点场所', domain:'超高层建筑', domainKey:'fire', checkType:'政府巡查', checkTime:'2026-04-07 10:30', checklist:'高层建筑消防检查表', hazards:[
-          { id:'HD2026040701', desc:'消防控制室值班记录不完整，值班人员脱岗', level:'一般隐患', type:'安全管理', status:'已整改' }
+          { id:'HD2026040701', desc:'消防控制室值班记录不完整，值班人员脱岗', level:'一般隐患', type:'安全管理', status:'已完成' }
         ]},
         { id:'CR2026040801', enterprise:'深圳湾科技生态园项目', object:'深圳湾科技生态园项目', objectType:'项目', domain:'房屋建设工程', domainKey:'building', checkType:'政府巡查', checkTime:'2026-04-08 09:40', checklist:'建筑施工安全检查表', hazards:[
-          { id:'HD2026040801', desc:'施工升降机限位装置失效，存在坠落风险', level:'重大隐患', type:'设备设施', status:'待复核' }
+          { id:'HD2026040801', desc:'施工升降机限位装置失效，存在坠落风险', level:'重大事故隐患', type:'设备设施', status:'待复核' }
         ]},
         { id:'CR2026040901', enterprise:'南头城燃气站', object:'南头城燃气站', objectType:'重点场所', domain:'"三小"场所（小餐饮（燃气））', domainKey:'gas', checkType:'企业自查', checkTime:'2026-04-09 14:20', checklist:'燃气安全检查表', hazards:[
-          { id:'HD2026040901', desc:'燃气储罐区可燃气体报警器未按期检定', level:'重大隐患', type:'设备设施', status:'已整改' }
+          { id:'HD2026040901', desc:'燃气储罐区可燃气体报警器未按期检定', level:'重大事故隐患', type:'设备设施', status:'已完成' }
         ]},
         { id:'CR2026041101', enterprise:'南山区危险品运输公司', object:'南山区危险品运输公司', objectType:'企业', domain:'医药化工', domainKey:'chem-storage', checkType:'政府巡查', checkTime:'2026-04-11 10:10', checklist:'医药化工安全检查表', hazards:[
-          { id:'HD2026041101', desc:'危化品运输车辆停放区未设置防静电接地设施', level:'一般隐患', type:'电气', status:'已整改' }
+          { id:'HD2026041101', desc:'危化品运输车辆停放区未设置防静电接地设施', level:'一般隐患', type:'电气', status:'已完成' }
         ]},
         { id:'CR2026041201', enterprise:'南山工业园', object:'南山工业园', objectType:'企业', domain:'"三小"场所（小生产加工企业）', domainKey:'trade', checkType:'企业自查', checkTime:'2026-04-12 09:50', checklist:'生产安全检查表', hazards:[
-          { id:'HD2026041201', desc:'有限空间作业未落实审批和监护制度', level:'重大隐患', type:'作业行为', status:'待复核' }
+          { id:'HD2026041201', desc:'有限空间作业未落实审批和监护制度', level:'重大事故隐患', type:'作业行为', status:'待复核' }
         ]},
         { id:'CR2026040602', enterprise:'深圳港物流有限公司', object:'深圳港物流有限公司', objectType:'企业', domain:'危险边坡', domainKey:'chem-storage', checkType:'政府巡查', checkTime:'2026-04-06 15:30', checklist:'边坡安全巡查表', hazards:[] },
         { id:'CR2026040802', enterprise:'创安电子科技有限公司', object:'创安电子科技有限公司', objectType:'企业', domain:'电动自行车充电场所', domainKey:'charging', checkType:'企业自查', checkTime:'2026-04-08 10:20', checklist:'充电设施每日巡检表', hazards:[
           { id:'HD2026041301', desc:'充电桩接地保护失效，存在触电风险', level:'一般隐患', type:'电气', status:'待整改' },
-          { id:'HD2026041302', desc:'充电区域未配置消防沙箱和灭火毯', level:'重大隐患', type:'消防安全', status:'待复核' }
+          { id:'HD2026041302', desc:'充电区域未配置消防沙箱和灭火毯', level:'重大事故隐患', type:'消防安全', status:'待复核' }
         ]},
         { id:'CR2026041002', enterprise:'粤海街道商业广场', object:'粤海街道商业广场', objectType:'重点场所', domain:'商业综合体', domainKey:'market', checkType:'政府巡查', checkTime:'2026-04-10 11:15', checklist:'消防安全检查表', hazards:[
           { id:'HD2026041401', desc:'商场疏散通道被商户货物占用，宽度不足', level:'一般隐患', type:'消防安全', status:'已超期' }
@@ -378,20 +416,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
       function buildHazard(raw, check) {
         var hazard = Object.assign({}, raw);
         var seed = raw.id;
-        var hasReform = raw.status === '待复核' || raw.status === '已整改' || raw.status === '已超期';
-        var hasReview = raw.status === '已整改' || raw.status === '已超期';
+        var hasReform = raw.status === '待复核' || raw.status === '已完成' || raw.status === '已超期';
+        var hasReview = raw.status === '已完成' || raw.status === '已超期';
         var baseDate = check.checkTime.slice(0, 10);
         hazard.type = raw.type || D.pick(seed + 't', HAZARD_TYPES);
         hazard.hasReform = hasReform;
         hazard.hasReview = hasReview;
         hazard.overdue = raw.status === '已超期' ? '已超期' : '未超期';
-        hazard.method = raw.level === '重大隐患' ? '立即整改' : D.pick(seed + 'm', ['立即整改', '限期整改（3天）', '限期整改（7天）']);
+        hazard.method = raw.level === '重大事故隐患' ? '立即整改' : D.pick(seed + 'm', ['立即整改', '限期整改（3天）', '限期整改（7天）']);
         hazard.rectifyPerson = hasReform ? D.pick(seed + 'p', ENT_USERS) : '—';
         hazard.rectifyTime = hasReform ? D.addDays(baseDate, D.int(seed, 1, 3)) + ' ' + pad2(D.int(seed + 'h', 9, 17)) + ':' + pad2(D.int(seed + 'mi', 0, 59)) : '—';
         hazard.rectifyFeedback = hasReform ? '已按检查要求完成整改，现场复查符合要求。' : '—';
         hazard.rectifyBasis = '《中华人民共和国安全生产法》第三十六条';
         hazard.reviewer = hasReform ? (check.checkType === '企业自查' ? ENT_REVIEWER : D.pick(seed + 'rv', GOV_REVIEWERS)) : '—';
-        hazard.reviewResult = raw.status === '已整改' ? '同意' : (raw.status === '已超期' ? '不同意' : '—');
+        hazard.reviewResult = raw.status === '已完成' ? '同意' : (raw.status === '已超期' ? '不同意' : '—');
         hazard.reviewOpinion = hazard.reviewResult === '同意'
           ? '已按要求整改，隐患消除，同意闭环。'
           : (hazard.reviewResult === '不同意' ? '现场整改不到位，退回重新整改。' : '—');
@@ -521,22 +559,44 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
       }
 
       function levelClass(level) {
-        return level === '重大隐患' ? 'tag-red' : 'tag-yellow';
+        return level === '重大事故隐患' ? 'tag-red' : 'tag-yellow';
       }
 
       function statusClass(status) {
         if (status === '待整改') return 'tag-blue';
         if (status === '待复核') return 'tag-orange';
-        if (status === '已整改') return 'tag-green';
+        if (status === '已完成') return 'tag-green';
         if (status === '已超期') return 'tag-red';
         return 'tag-gray';
       }
 
+      /* ========== 2.0 导出范式：列设置 ========== */
+      var CHECK_COLS = [
+        { key: 'checkTime', title: '检查时间' },
+        { key: 'object', title: '管控对象' },
+        { key: 'checklist', title: '检查表名称' },
+        { key: 'checker', title: '检查人' },
+        { key: 'checkType', title: '检查分类' },
+        { key: 'hazardCount', title: '隐患数' }
+      ];
+      var checkColsVisible = {}; /* key -> false 隐藏，缺省全显 */
+
+      function colOn(key) { return checkColsVisible[key] !== false; }
+
+      function syncHeadCols() {
+        CHECK_COLS.forEach(function (col) {
+          var th = document.querySelector('.cr-table thead th[data-col="' + col.key + '"]');
+          if (th) th.style.display = colOn(col.key) ? '' : 'none';
+        });
+      }
+
       function renderTable() {
         var tbody = document.getElementById('recordTableBody');
+        syncHeadCols();
         var data = state.filtered;
         if (!data.length) {
           tbody.innerHTML = '<tr class="cr-empty-row"><td colspan="10">暂无检查记录</td></tr>';
+          if (window.__checkSelApi) window.__checkSelApi.refresh();
           return;
         }
         var start = (state.currentPage - 1) * state.pageSize;
@@ -546,19 +606,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           var count = record.hazards.length;
           var rowNum = start + index + 1;
           html += '<tr>' +
-            '<td><input type="checkbox" class="cr-checkbox" data-id="' + esc(record.id) + '"></td>' +
-            '<td>' + rowNum + '</td>' +
-            '<td>' + esc(record.checkTime) + '</td>' +
-            '<td><span class="cr-cell-clip" title="' + esc(record.enterprise) + '">' + esc(record.enterprise) + '</span></td>' +
-            '<td><span class="cr-cell-clip" title="' + esc(record.object) + '">' + esc(record.object) + '</span></td>' +
-            '<td><span class="cr-cell-clip" title="' + esc(record.checklist) + '">' + esc(record.checklist) + '</span></td>' +
-            '<td>' + esc(record.checker) + '</td>' +
-            '<td><span class="tag ' + typeClass(record.checkType) + '">' + esc(record.checkType) + '</span></td>' +
-            '<td><span class="hz-count' + (count ? '' : ' zero') + '">' + count + '</span></td>' +
+            '<td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="' + esc(record.id) + '"></td>' +
+            '<td class="col-index">' + rowNum + '</td>' +
+            (colOn('checkTime') ? '<td>' + esc(record.checkTime) + '</td>' : '') +
+            '<td class="col-name"><span class="cr-cell-clip" title="' + esc(record.enterprise) + '">' + esc(record.enterprise) + '</span></td>' +
+            (colOn('object') ? '<td><span class="cr-cell-clip" title="' + esc(record.object) + '">' + esc(record.object) + '</span></td>' : '') +
+            (colOn('checklist') ? '<td><span class="cr-cell-clip" title="' + esc(record.checklist) + '">' + esc(record.checklist) + '</span></td>' : '') +
+            (colOn('checker') ? '<td title="' + esc(record.checker) + '">' + esc(record.checker) + '</td>' : '') +
+            (colOn('checkType') ? '<td><span class="tag ' + typeClass(record.checkType) + '">' + esc(record.checkType) + '</span></td>' : '') +
+            (colOn('hazardCount') ? '<td><span class="hz-count' + (count ? '' : ' zero') + '">' + count + '</span></td>' : '') +
             '<td class="cr-action-col"><button class="btn-link" type="button" data-view="' + esc(record.id) + '">查看</button></td>' +
           '</tr>';
         });
         tbody.innerHTML = html;
+        if (window.__checkSelApi) window.__checkSelApi.refresh();
       }
 
       var pg = null;
@@ -666,34 +727,14 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         applyFilter(false);
       }
 
-      /* ========== 导出 ========== */
-      var EXPORT_FILTER_DEFS = [
-        { id: 'checkType', label: '检查分类', options: ['政府巡查', '企业自查'] },
-        { id: 'domainBig', label: '领域大类', options: ['公共场所类', '建设工程类', '危险化学品类', '交通运输类', '其他类'] },
-        { id: 'street', label: '所属街道', options: ['南山街道', '粤海街道', '沙河街道', '南头街道', '招商街道'] },
-        { id: 'enterprise', label: '企业名称', type: 'text', placeholder: '按包含匹配' },
-        { id: 'creditCode', label: '统一社会信用代码', type: 'text', placeholder: '支持部分匹配' },
-        { id: 'object', label: '管控对象名称', type: 'text', placeholder: '按包含匹配' },
-        { id: 'checker', label: '检查人', type: 'text', placeholder: '姓名 / 单位' },
-        { id: 'checkDate', label: '检查时间', type: 'dateRange' },
-        { id: 'codeState', label: '安全码状态', options: ['绿码', '黄码', '红码', '灰码'] }
-      ];
-
-      function exportFilterRecords(filters) {
-        return getFilteredData().filter(function (record) {
-          if (filters.checkType && record.checkType !== filters.checkType) return false;
-          if (filters.domainBig && record.domainBig !== filters.domainBig) return false;
-          if (filters.street && record.region.street !== filters.street) return false;
-          if (filters.enterprise && record.enterprise.indexOf(filters.enterprise) < 0) return false;
-          if (filters.creditCode && record.creditCode.indexOf(filters.creditCode) < 0) return false;
-          if (filters.object && record.object.indexOf(filters.object) < 0) return false;
-          if (filters.checker && record.checker.indexOf(filters.checker) < 0) return false;
-          if (filters.codeState && record.codeState !== filters.codeState) return false;
-          var date = record.checkTime.slice(0, 10);
-          if (filters.checkDateStart && date < filters.checkDateStart) return false;
-          if (filters.checkDateEnd && date > filters.checkDateEnd) return false;
-          return true;
-        });
+      /* ========== 导出（2.0 范式：补充筛选已废止，导出范围=列表当前查询条件；勾选优先导已选） ========== */
+      function exportSelection() {
+        var selApi = window.__checkSelApi;
+        var keys = selApi ? selApi.getSelectedKeys() : [];
+        if (keys && keys.length) {
+          return state.filtered.filter(function (record) { return keys.indexOf(record.id) >= 0; });
+        }
+        return state.filtered;
       }
 
       function exportHeaders(withPhotos) {
@@ -729,7 +770,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         return values;
       }
 
-      function exportScopeSummary(filters) {
+      function exportScopeSummary() {
         var page = readPageFilters();
         var parts = [];
         if (page.checkType !== '全部') parts.push('检查分类=' + page.checkType);
@@ -737,15 +778,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         if (page.domain.type === 'domain') parts.push('领域小类=' + page.domain.name);
         if (page.dateStart || page.dateEnd) parts.push('检查时间 ' + (page.dateStart || '…') + ' 至 ' + (page.dateEnd || '…'));
         if (page.keyword) parts.push('关键词「' + page.keyword + '」');
-        if (filters.checkType) parts.push('检查分类=' + filters.checkType);
-        if (filters.domainBig) parts.push('领域大类=' + filters.domainBig);
-        if (filters.street) parts.push('所属街道=' + filters.street);
-        if (filters.enterprise) parts.push('企业含「' + filters.enterprise + '」');
-        if (filters.creditCode) parts.push('信用代码含「' + filters.creditCode + '」');
-        if (filters.object) parts.push('对象含「' + filters.object + '」');
-        if (filters.checker) parts.push('检查人含「' + filters.checker + '」');
-        if (filters.codeState) parts.push('码色=' + filters.codeState);
-        if (filters.checkDateStart || filters.checkDateEnd) parts.push('检查时间 ' + (filters.checkDateStart || '…') + ' 至 ' + (filters.checkDateEnd || '…'));
         return parts.length ? parts.join('；') : '全部检查记录';
       }
 
@@ -757,12 +789,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           exportTitle: '导出检查记录',
           filePrefix: '检查记录',
           entryButtonId: 'btnEcEntry',
-          filters: EXPORT_FILTER_DEFS,
-          scopeSummary: exportScopeSummary,
-          photoTip: '开启后内嵌检查照片 / 整改照片列',
           emptyText: '暂无可导出检查记录',
-          getData: function (filters, withPhotos) {
-            var records = exportFilterRecords(filters);
+          scopeSummary: exportScopeSummary,
+          getData: function (_filters, withPhotos) {
+            var records = exportSelection();
             var headers = exportHeaders(withPhotos);
             var values = [];
             var photoSvgs = [];
@@ -781,6 +811,33 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
               });
             });
             return { headers: headers, values: values, photoSvgs: photoSvgs };
+          }
+        });
+      }
+
+      /* ========== 2.0 导出范式接线：跨页勾选 / 列设置 / 导出入口 ========== */
+      function openCheckExport() {
+        if (!window.ExportCenter) return;
+        if (window.__checkSelApi) ExportCenter.setSelectedCount(window.__checkSelApi.count());
+        ExportCenter.openExportDialog();
+      }
+
+      function initExportKit() {
+        if (!window.ExportTableKit) return;
+        window.__checkSelApi = ExportTableKit.selection({
+          tableWrap: '.cr-table-scroll',
+          barHost: '.cr-table-scroll',
+          onExportSelected: openCheckExport,
+          onChange: function (n) {
+            if (window.ExportCenter) ExportCenter.setSelectedCount(n);
+          }
+        });
+        ExportTableKit.columnSettings({
+          host: '#checkColsHost',
+          columns: CHECK_COLS,
+          onChange: function (visible) {
+            checkColsVisible = visible;
+            renderTable();
           }
         });
       }
@@ -806,6 +863,14 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           document.getElementById('filterKeyword').value = '';
           applyFilter(true);
         });
+        /* 2.0 即时查询：下拉/日期 change 即查，文本 Enter 即查 */
+        document.getElementById('filterCheckType').addEventListener('change', function () { applyFilter(true); });
+        document.getElementById('filterDateStart').addEventListener('change', function () { applyFilter(true); });
+        document.getElementById('filterDateEnd').addEventListener('change', function () { applyFilter(true); });
+        document.getElementById('filterKeyword').addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') applyFilter(true);
+        });
+        document.getElementById('btnCheckExport').addEventListener('click', openCheckExport);
         document.getElementById('recordTableBody').addEventListener('click', function (event) {
           var view = event.target.closest('[data-view]');
           if (view) openDetail(view.getAttribute('data-view'));
@@ -932,6 +997,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           }
           dpSyncTrigger();
           dpOpenPanel(false);
+          applyFilter(true); /* 2.0 即时查询：领域小类选定即查 */
         });
         document.addEventListener('click', function (event) {
           if (!dp.contains(event.target)) dpOpenPanel(false);
@@ -955,13 +1021,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         } catch (err) { /* iframe 跨域忽略 */ }
       }
 
-      function toggleAllCheckboxes(checkbox) {
-        var checkboxes = document.querySelectorAll('.cr-checkbox');
-        for (var i = 0; i < checkboxes.length; i++) {
-          checkboxes[i].checked = checkbox.checked;
-        }
-      }
-
       function init() {
         if (state.initialized) return;
         state.initialized = true;
@@ -978,6 +1037,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
         bind();
         applyFilter(true);
         initExport();
+        initExportKit();
         pushBreadcrumb();
       }
 

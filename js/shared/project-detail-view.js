@@ -107,7 +107,7 @@
       + row('项目编号', text(record.projectNo))
       + row('项目状态', '<span class="scene-tag ' + status.cls + '">' + esc(status.name) + '</span>');
     if (!op) {
-      basic += row('项目小类', text(record.projectType)) + row('所属督导组', text(record.supervisionGroupName));
+      basic += row('项目小类', text(record.projectType)) + row('所属执法监督组', text(record.supervisionGroupName));
     }
     basic += row('所属区划', text(region), true);
     basic += row('详细地址', '<div class="address-row"><span class="address-text">' + text(record.address) + '</span><button type="button" class="icon-btn" id="pdPin" title="地图选点">' + PIN_SVG + '</button></div>', true);

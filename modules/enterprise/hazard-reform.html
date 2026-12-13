@@ -245,11 +245,14 @@ html,body{height:100%;margin:0;overflow:hidden}
 /* 导出记录任务中心：批量导出内嵌顶部，列表固定列宽、文件名省略 */
 .modal-overlay#modal-export-tasks{z-index:1100}
 .modal-overlay#modal-task-delete{z-index:1200}
-#modal-export-tasks .modal-dialog{width:760px}
+#modal-export-tasks .modal-dialog{width:760px;height:860px;max-height:92vh}
+#modal-export-tasks .modal-body{display:flex;flex-direction:column;overflow:hidden}
+.ex-task-scroll{flex:1;min-height:0;overflow:auto}
+.ex-tasks-pager{flex:none;padding-top:12px}
 .ex-task-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:14px}
 .ex-task-table{width:100%;border-collapse:collapse;font-size:var(--font-size-sm);table-layout:fixed}
 .ex-task-table th{background:var(--bg-table-header);text-align:left;padding:10px 12px;font-weight:600;color:var(--text-primary);white-space:nowrap}
-.ex-task-table td{padding:12px;border-bottom:1px solid var(--border-light);vertical-align:middle;color:var(--text-primary)}
+.ex-task-table td{padding:7px 12px;border-bottom:1px solid var(--border-light);vertical-align:middle;color:var(--text-primary)}
 .ex-task-table th:nth-child(2),.ex-task-table td:nth-child(2){width:64px}
 .ex-task-table th:nth-child(3),.ex-task-table td:nth-child(3){width:132px}
 .ex-task-table th:nth-child(4),.ex-task-table td:nth-child(4){width:104px}
@@ -257,10 +260,10 @@ html,body{height:100%;margin:0;overflow:hidden}
 .ex-task-table td:nth-child(n+2){white-space:nowrap}
 .ex-task-table .tag{white-space:nowrap}
 .ex-task-table .task-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ex-task-table .task-scope{color:var(--text-secondary);font-size:var(--font-size-xs);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-task-table .task-scope{color:var(--text-secondary);font-size:var(--font-size-xs);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-task-table .task-progress{color:var(--text-tertiary);font-size:var(--font-size-xs)}
 .task-actions{display:flex;gap:12px;white-space:nowrap}
-.ex-task-empty{text-align:center;color:var(--text-tertiary);padding:40px 12px}
+.ex-task-empty{display:flex;align-items:center;justify-content:center;min-height:530px;text-align:center;color:var(--text-tertiary);padding:0 16px}
 /* 删除任务确认弹窗 */
 .modal-dialog.confirm-dialog{width:400px;max-width:calc(100vw - 48px);display:flex;flex-direction:column;overflow:hidden;background:#fff;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .confirm-dialog .modal-body{padding:20px 24px}
@@ -300,7 +303,7 @@ html,body{height:100%;margin:0;overflow:hidden}
               <option value="待整改">待整改</option>
               <option value="整改中">整改中</option>
               <option value="待验收">待验收</option>
-              <option value="已整改">已整改</option>
+              <option value="已完成">已完成</option>
               <option value="已逾期">已逾期</option>
             </select>
           </div>
@@ -484,7 +487,8 @@ html,body{height:100%;margin:0;overflow:hidden}
       <div class="ex-task-toolbar">
         <button class="btn btn-primary" type="button" id="btnExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>批量导出</button>
       </div>
-      <div id="taskListBody"></div>
+      <div class="ex-task-scroll"><div id="taskListBody"></div></div>
+      <div class="pagination ex-tasks-pager" id="exTasksPager"></div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-primary" type="button" id="btnFootCloseTasks">关闭</button>
@@ -510,7 +514,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 
 <script src="../../js/enterprise-profile.js"></script>
 <script src="../../js/enterprise-org.js"></script>
-<script src="../../js/domain-data.js?v=20261208"></script>
+<script src="../../js/domain-data.js?v=20261212b"></script>
 <script src="../../js/shared/district-data.js?v=20261208"></script>
 <script src="../../js/key-place-data.js?v=20261029-2"></script>
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
@@ -531,7 +535,7 @@ html,body{height:100%;margin:0;overflow:hidden}
     '待整改': 'tag-pending',
     '整改中': 'tag-doing',
     '待验收': 'tag-review',
-    '已整改': 'tag-done',
+    '已完成': 'tag-done',
     '已逾期': 'tag-overdue'
   };
   /* 与 hazard-list ENT_USERS 同源：本企业用户管理（§6.3.4）启用用户；停用用户不可作为转交对象 */
@@ -601,9 +605,9 @@ html,body{height:100%;margin:0;overflow:hidden}
   var basicHazards = getUnifiedHazardRecordsWithOverrides(); // 从统一源读取+移动端整改状态覆盖（Phase 4 数据统一改造）
   var projectHazards = [
     { id: 'ph1', objectId: 'project', objectName: '南山科技园二期建设项目', desc: '施工区消防通道被材料占用', hazardType: '现场环境', level: '一般隐患', method: '立即整改', person: '李四', status: '待整改', overdue: false, foundAt: '2026-10-28', deadline: '2026-11-05', source: '日常自查' },
-    { id: 'ph2', objectId: 'p-place-work', objectName: '1号施工区域', desc: '临边防护缺失', hazardType: '现场环境', level: '重大隐患', method: '立即整改', person: '王五', status: '整改中', overdue: false, foundAt: '2026-10-20', deadline: '2026-11-01', source: '政府检查' },
-    { id: 'ph3', objectId: 'p-hazard-crane', objectName: '塔吊作业区', desc: '塔吊限位器异常', hazardType: '设备设施', level: '重大隐患', method: '立即整改', person: '李四', status: '待验收', overdue: false, foundAt: '2026-10-16', deadline: '2026-10-28', source: '专项检查' },
-    { id: 'ph4', objectId: 'p-place-office', objectName: '办公室', desc: '灭火器过期', hazardType: '设备设施', level: '一般隐患', method: '限期整改', person: '王五', status: '已整改', overdue: false, foundAt: '2026-10-10', deadline: '2026-10-20', source: '日常自查' },
+    { id: 'ph2', objectId: 'p-place-work', objectName: '1号施工区域', desc: '临边防护缺失', hazardType: '现场环境', level: '重大事故隐患', method: '立即整改', person: '王五', status: '整改中', overdue: false, foundAt: '2026-10-20', deadline: '2026-11-01', source: '政府巡查' },
+    { id: 'ph3', objectId: 'p-hazard-crane', objectName: '塔吊作业区', desc: '塔吊限位器异常', hazardType: '设备设施', level: '重大事故隐患', method: '立即整改', person: '李四', status: '待验收', overdue: false, foundAt: '2026-10-16', deadline: '2026-10-28', source: '专项检查' },
+    { id: 'ph4', objectId: 'p-place-office', objectName: '办公室', desc: '灭火器过期', hazardType: '设备设施', level: '一般隐患', method: '限期整改', person: '王五', status: '已完成', overdue: false, foundAt: '2026-10-10', deadline: '2026-10-20', source: '日常自查' },
     { id: 'ph5', objectId: 'p-place-dorm', objectName: '宿舍', desc: '宿舍私拉电线', hazardType: '人员行为', level: '一般隐患', method: '立即整改', person: '赵六', status: '已逾期', overdue: true, foundAt: '2026-09-18', deadline: '2026-09-30', source: '日常自查' }
   ];
 
@@ -722,7 +726,7 @@ html,body{height:100%;margin:0;overflow:hidden}
   }
 
   function isDone(status) {
-    return status === '已整改';
+    return status === '已完成';
   }
 
   function renderStats(rows) {
@@ -761,7 +765,7 @@ html,body{height:100%;margin:0;overflow:hidden}
   }
 
   function levelTag(level) {
-    return '<span class="tag ' + (level === '重大隐患' ? 'tag-red' : 'tag-orange') + '">' + esc(level) + '</span>';
+    return '<span class="tag ' + (level === '重大事故隐患' ? 'tag-red' : 'tag-orange') + '">' + esc(level) + '</span>';
   }
 
   function reporterOf(row) {
@@ -772,7 +776,7 @@ html,body{height:100%;margin:0;overflow:hidden}
     return row.reviewer || (row.person === '李四' ? '王五' : '李四');
   }
 
-  /* 当前节点：待整改/整改中/已逾期→隐患整改；待验收→整改复核；已整改已闭环不可流转（§6.3.7.3.10） */
+  /* 当前节点：待整改/整改中/已逾期→隐患整改；待验收→整改复核；已完成已闭环不可流转（§6.3.7.3.10） */
   function currentNodeOf(row) {
     if (row.status === '待验收') return { node: '整改复核', person: reviewerOf(row) };
     if (row.status === '待整改' || row.status === '整改中' || row.status === '已逾期') return { node: '隐患整改', person: row.person };
@@ -941,10 +945,10 @@ html,body{height:100%;margin:0;overflow:hidden}
   function buildDetail(row) {
     var status = row.status;
     var rejected = !!row.reviewRejected;
-    var closed = status === '已整改';
-    /* 有历史整改：进行中/待验收/已整改，或复核不通过退回后仍保留上一轮 */
+    var closed = status === '已完成';
+    /* 有历史整改：进行中/待验收/已完成，或复核不通过退回后仍保留上一轮 */
     var showReform = status === '整改中' || status === '待验收' || closed || rejected;
-    /* 有历史复核：待验收/已整改，或复核不通过退回后仍保留复核记录 */
+    /* 有历史复核：待验收/已完成，或复核不通过退回后仍保留复核记录 */
     var showReview = status === '待验收' || closed || rejected;
     var reporter = reporterOf(row);
     var reportTime = row.reportTime || (row.foundAt + ' 10:49:25');
@@ -1322,7 +1326,7 @@ html,body{height:100%;margin:0;overflow:hidden}
   }
 
   function exportLevel(level) {
-    return level === '重大隐患' ? '重大事故隐患' : level;
+    return level === '重大事故隐患' ? '重大事故隐患' : level;
   }
 
   function exportMethod(row) {
@@ -1355,7 +1359,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 
   function exportRowValues(row, withPhotos) {
     var region = regionParts();
-    var closed = row.status === '已整改';
+    var closed = row.status === '已完成';
     var rejected = !!row.reviewRejected;
     var showReform = row.status === '整改中' || row.status === '待验收' || closed || rejected;
     var showReview = row.status === '待验收' || closed || rejected;
@@ -1476,15 +1480,41 @@ html,body{height:100%;margin:0;overflow:hidden}
     return '<span class="tag tag-pending">失败</span>';
   }
 
+  var TASKS_PAGE_SIZE = 10;
+  var taskPager = null;
+  var taskPage = 1;
+
+  function ensureTaskPager() {
+    if (!taskPager) {
+      taskPager = new Pagination('exTasksPager', {
+        total: 0,
+        size: TASKS_PAGE_SIZE,
+        onChange: function (page) { taskPage = page; renderTaskList(); }
+      });
+    }
+    return taskPager;
+  }
+
   function renderTaskList() {
     var tasks = loadTasks();
     var box = document.getElementById('taskListBody');
-    if (!tasks.length) {
-      box.innerHTML = '<div class="ex-task-empty">暂无导出任务</div>';
-      return;
+    var pager = ensureTaskPager();
+    var total = tasks.length;
+    var maxPage = Math.ceil(total / pager.size) || 1;
+    if (taskPage > maxPage) taskPage = maxPage;
+    if (taskPage < 1) taskPage = 1;
+    var pageTasks = tasks.slice((taskPage - 1) * pager.size, taskPage * pager.size);
+    if (pager.total !== total) {
+      pager.page = taskPage;
+      pager.setTotal(total);
     }
     var html = '<table class="ex-task-table"><thead><tr><th>文件名</th><th>条数</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead><tbody>';
-    tasks.forEach(function(t) {
+    if (!pageTasks.length) {
+      html += '<tr><td colspan="5"><div class="ex-task-empty">暂无导出任务</div></td></tr></tbody></table>';
+      box.innerHTML = html;
+      return;
+    }
+    pageTasks.forEach(function(t) {
       var action = '';
       if (t.status === 'completed') action += '<button class="btn-link" type="button" data-task-download="' + esc(t.id) + '">下载</button>';
       else if (t.status === 'failed') action += '<button class="btn-link" type="button" data-task-retry="' + esc(t.id) + '">重试</button>';
@@ -1497,6 +1527,7 @@ html,body{height:100%;margin:0;overflow:hidden}
   }
 
   function openTaskList() {
+    taskPage = 1;
     renderTaskList();
     document.getElementById('modal-export-tasks').classList.add('show');
   }
@@ -1830,7 +1861,7 @@ html,body{height:100%;margin:0;overflow:hidden}
     if (!list.length && typeof DOMAIN_TABLE_DATA !== 'undefined') list = DOMAIN_TABLE_DATA;
     var store = loadKeyPlaceData(list);
     var entName = root.name;
-    var statuses = ['待整改', '整改中', '待验收', '已整改', '已逾期'];
+    var statuses = ['待整改', '整改中', '待验收', '已完成', '已逾期'];
     var foundAts = ['2026-10-27', '2026-10-22', '2026-10-18', '2026-10-11', '2026-09-28'];
     var deadlines = ['2026-11-03', '2026-11-01', '2026-10-30', '2026-10-20', '2026-10-05'];
     var seq = 0;
@@ -1849,14 +1880,14 @@ html,body{height:100%;margin:0;overflow:hidden}
           objectName: place.place_name,
           desc: place.place_name + '现场存在待闭环隐患',
           hazardType: seq % 2 ? '设备设施' : '现场环境',
-          level: seq % 3 === 0 ? '重大隐患' : '一般隐患',
+          level: seq % 3 === 0 ? '重大事故隐患' : '一般隐患',
           method: seq % 2 ? '限期整改' : '立即整改',
           person: seq % 2 ? '王五' : '李四',
           status: status,
           overdue: status === '已逾期',
           foundAt: foundAts[seq % foundAts.length],
           deadline: deadlines[seq % deadlines.length],
-          source: seq % 2 ? '日常自查' : '政府检查'
+          source: seq % 2 ? '日常自查' : '政府巡查'
         });
         seq += 1;
       });

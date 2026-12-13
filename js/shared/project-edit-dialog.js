@@ -18,7 +18,7 @@
   var STATUS_CODE_OP = { '正常运营': '1', '暂停运营': '2', '关闭': '3' };
   var CODE_STATUS_BUILD = { '1': '未开工', '2': '在建', '3': '停工', '4': '竣工' };
   var CODE_STATUS_OP = { '1': '正常运营', '2': '暂停运营', '3': '关闭' };
-  var GROUPS = ['第一督导组', '第二督导组', '第三督导组', '第四督导组', '第五督导组'];
+  var GROUPS = ['第一执法监督组', '第二执法监督组', '第三执法监督组', '第四执法监督组', '第五执法监督组'];
   var PIN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#1677ff" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
 
   var catalog = null;
@@ -153,7 +153,7 @@
       '<div class="form-group"><label class="form-label">项目名称<span class="required">*</span></label><input class="form-input" id="peName" type="text"></div>' +
       '<div class="form-group"><label class="form-label">项目编号<span class="required">*</span></label><input class="form-input" id="peNo" type="text" placeholder="施工许可证号"></div>' +
       '<div class="form-group pe-construction" id="peSubtypeWrap"><label class="form-label">项目小类<span class="required">*</span></label><select class="form-select" id="peSubtype"><option value="">请先选择安全场景标签库</option></select></div>' +
-      '<div class="form-group pe-construction" id="peGroupWrap"><label class="form-label">所属督导组</label><select class="form-select" id="peGroup"><option value="">请选择（选填）</option></select></div>' +
+      '<div class="form-group pe-construction" id="peGroupWrap"><label class="form-label">所属执法监督组</label><select class="form-select" id="peGroup"><option value="">请选择（选填）</option></select></div>' +
       '<div class="form-group full" style="position:relative"><label class="form-label">所属区划<span class="required">*</span></label><button type="button" class="pe-trigger" id="peRegionBtn"><span id="peRegionLabel">请选择区 / 街道 / 社区</span><span>▼</span></button>' +
       '<div class="pe-pop" id="peRegionPop" style="width:640px;max-width:80vw"><input class="form-input" id="peRegionSearch" placeholder="搜索区/街道/社区/网格" style="margin-bottom:8px"><div class="pe-cols"><div class="pe-col" id="peColDistrict"></div><div class="pe-col" id="peColStreet"></div><div class="pe-col" id="peColCommunity"></div><div class="pe-col" id="peColGrid"></div></div><div class="pe-hint">区、街道、社区必填，网格选填。选到社区即可。</div></div></div>' +
       '<div class="form-group full"><label class="form-label">详细地址<span class="required">*</span></label><div class="pe-inline"><input class="form-input" id="peAddress" placeholder="街道门牌号"><button type="button" class="pe-pick" id="peMapBtn" title="地图选点">' + PIN_SVG + '</button></div></div>' +

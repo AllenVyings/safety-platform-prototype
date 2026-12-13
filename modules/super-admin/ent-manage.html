@@ -177,6 +177,42 @@
       box-sizing: border-box;
       background: var(--bg-primary);
     }
+    /* —— 2.0 筛选：归属网格四级级联（复用新增/编辑弹窗同款组件形态） —— */
+    .flt-region-trigger {
+      width: 240px; height: 32px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: #fff; font-size: var(--font-size-sm); font-family: inherit;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; color: var(--text-primary); box-sizing: border-box; text-align: left;
+    }
+    .flt-region-trigger #fltRegionLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flt-region-popover {
+      position: absolute; z-index: 1100; left: 0; top: calc(100% + 4px);
+      background: var(--bg-primary); border: 1px solid var(--border-figma); border-radius: var(--radius-md);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px; width: 540px; max-width: min(540px, 80vw);
+      max-height: 380px; display: none; flex-direction: column;
+    }
+    .flt-region-popover.open { display: flex; }
+    .flt-region-search {
+      width: 100%; height: 30px; padding: 0 10px; margin-bottom: 8px;
+      border: 1px solid var(--border-figma); border-radius: var(--radius-sm);
+      font-size: var(--font-size-sm); box-sizing: border-box; outline: none;
+    }
+    .flt-region-clear-row { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+    .flt-region-col {
+      flex: 1; min-width: 0; border: 1px solid var(--border-light); border-radius: var(--radius-sm);
+      overflow-y: auto; max-height: 240px; background: var(--bg-primary);
+    }
+    .flt-region-col .flt-col-head {
+      padding: 6px 10px; font-size: var(--font-size-xs); font-weight: 600;
+      color: var(--text-secondary); background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border-light); position: sticky; top: 0;
+    }
+    .flt-region-col .flt-col-item {
+      padding: 6px 10px; font-size: var(--font-size-sm); cursor: pointer; color: var(--text-primary);
+    }
+    .flt-region-col .flt-col-item.active { color: var(--primary); font-weight: 500; background: var(--primary-light); }
+    .flt-region-col .flt-col-empty { padding: 6px 10px; font-size: var(--font-size-sm); color: var(--text-tertiary); }
     .filter-card .filter-bar select { padding-right: 24px; }
     .filter-card .filter-bar select:focus,
     .filter-card .filter-bar input:focus {
@@ -220,6 +256,31 @@
       flex-wrap: nowrap;
       margin: 0 0 30px;
       flex-shrink: 0;
+    }
+    /* —— 2.0 导出范式：下载清单 + 导出 双按钮 —— */
+    .ec-entry-btn, .ec-export-btn {
+      height: 28px; padding: 0 12px; border-radius: 5px; font-size: 12px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit;
+      position: relative; transition: background .15s, border-color .15s, filter .15s;
+    }
+    .ec-entry-btn { border: 1px solid #9cc3fb; color: #1677ff; background: #fff; }
+    .ec-entry-btn:hover { background: #f2f8ff; border-color: #6aa8ff; }
+    .ec-entry-btn svg { width: 13px; height: 13px; }
+    .ec-entry-btn .ec-badge { margin-left: 0; }
+    .ec-export-btn {
+      border: none; color: #fff;
+      background: linear-gradient(100deg, #2b7bff, #1558ee);
+      box-shadow: 0 2px 6px rgba(22,102,245,.22);
+    }
+    .ec-export-btn:hover { filter: brightness(1.06); }
+    .ec-export-btn:active { transform: translateY(1px); }
+    .ec-export-btn svg { width: 13px; height: 13px; }
+    /* 宽表横向滚动基础 */
+    .list-panel .table-wrap { overflow-x: auto; }
+    .list-panel .table-wrap table { min-width: max-content; width: 100%; }
+    .list-panel .table-wrap td {
+      white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis;
+      background: var(--bg-primary); /* 全表 td 实色化：与冻结列同底色，消除 sticky 实色/透明接缝（缩放/DPI 下可见的竖向分界） */
     }
     .list-panel .table-wrap {
       flex: 0 1 auto;
@@ -284,6 +345,64 @@
       width: 1%;
       padding: 0 30px;
       text-align: center;
+    }
+    /* —— 左侧冻结第三列（企业名称，主键列）：参照操作列冻结方式 —— */
+    .list-panel .table-wrap td.col-check,
+    .list-panel .table-wrap td.col-index,
+    .list-panel .table-wrap td.col-name {
+      position: sticky; /* 冻结列钉住（此前缺此属性，横向滚动时整列随表滚走导致穿模） */
+      background: var(--bg-primary); /* td 不透明白底，与列表白底一致，横向滚动不穿模 */
+    }
+    .list-panel .table-wrap th.col-check,
+    .list-panel .table-wrap th.col-index,
+    .list-panel .table-wrap th.col-name {
+      position: sticky; /* th 背景不覆盖，沿用 thead th 的 --bg-table-header 与中间表头同色 */
+    }
+    .list-panel .table-wrap thead th.col-check,
+    .list-panel .table-wrap thead th.col-index,
+    .list-panel .table-wrap thead th.col-name {
+      z-index: 14; /* 冻结表头高于中间滚动表头 */
+    }
+    .list-panel .table-wrap td.col-check,
+    .list-panel .table-wrap td.col-index,
+    .list-panel .table-wrap td.col-name {
+      z-index: 1;
+    }
+    .list-panel .table-wrap th.col-name,
+    .list-panel .table-wrap td.col-name {
+      left: 112px; /* 勾选框 48 + 序号 64，与既有冻结列宽对齐 */
+      width: 200px;
+      min-width: 200px;
+      max-width: 200px;
+      /* 分隔线处理与操作列一致：不加投影 */
+    }
+    /* 冻结列同步整行状态底色（斑马纹/hover/勾选高亮），避免冻结格出现「白补丁」 */
+    .list-panel .table-wrap tbody tr:nth-child(even) td.col-check,
+    .list-panel .table-wrap tbody tr:nth-child(even) td.col-index,
+    .list-panel .table-wrap tbody tr:nth-child(even) td.col-name {
+      background: var(--bg-table-stripe);
+    }
+    .list-panel .table-wrap tbody tr:hover td.col-check,
+    .list-panel .table-wrap tbody tr:hover td.col-index,
+    .list-panel .table-wrap tbody tr:hover td.col-name {
+      background: var(--bg-hover);
+    }
+    .list-panel .table-wrap tbody tr.etk-row-picked td.col-check,
+    .list-panel .table-wrap tbody tr.etk-row-picked td.col-index,
+    .list-panel .table-wrap tbody tr.etk-row-picked td.col-name {
+      background: #eaf3ff !important; /* 与 kit .etk-row-picked 同色（须同等 !important 才不被冻结白底压制） */
+    }
+    .list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-check,
+    .list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-index,
+    .list-panel .table-wrap tbody tr.etk-row-picked:hover td.col-name {
+      background: #e3eeff !important; /* 勾选 + 悬停加深态同步 */
+    }
+    /* 中间列同步斑马纹与 hover（td 实色化后 tr 背景透不出来；hover 须在斑马之后声明以保同特异性后者胜） */
+    .list-panel .table-wrap tbody tr:nth-child(even) td {
+      background: var(--bg-table-stripe);
+    }
+    .list-panel .table-wrap tbody tr:hover td {
+      background: var(--bg-hover);
     }
     .list-panel .table-wrap .enterprise-name {
       color: var(--primary);
@@ -426,6 +545,12 @@
     .ent-domain-col { flex: 1; min-width: 0; border: 1px solid var(--border-light); border-radius: var(--radius-sm); overflow-y: auto; max-height: 280px; }
     .ent-domain-col-head { padding: 6px 10px; font-size: var(--font-size-xs); font-weight: 600; color: var(--text-secondary); background: var(--bg-tertiary); border-bottom: 1px solid var(--border-light); position: sticky; top: 0; display: flex; align-items: center; gap: 6px; }
     .ent-domain-item { padding: 6px 10px; font-size: var(--font-size-sm); cursor: pointer; color: var(--text-primary); display: flex; align-items: center; gap: 6px; }
+    /* 筛选区（filter-bar 内）复用时还原组件 checkbox——filter-bar input 全局规则会把它拉成 240px 宽挤掉文字 */
+    .filter-card .filter-bar .ent-domain-item input[type="checkbox"] {
+      width: 16px; height: 16px; flex: 0 0 16px; margin: 0; padding: 0;
+      border: 1px solid var(--border); border-radius: 3px; background: #fff;
+      accent-color: var(--primary); box-sizing: border-box;
+    }
     .ent-domain-item.active { background: var(--primary-light); color: var(--primary); font-weight: 500; }
     .ent-domain-item input { pointer-events: none; margin: 0; flex-shrink: 0; }
     .ent-domain-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -534,46 +659,75 @@
 </head>
 <body>
   <script src="../../js/shared/district-data.js?v=20261208"></script>
-  <script src="../../js/domain-data.js?v=20261208"></script>
+  <script src="../../js/domain-data.js?v=20261212b"></script>
   <script>var ENT_PORTAL = 'super';</script>
-  <script src="../../js/ent-scene-tags.js?v=191"></script>
+  <script src="../../js/ent-scene-tags.js?v=20261213a"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261212b"></script>
+  <script src="../../js/checklist-data.js?v=20261212b"></script>
   <script src="../../js/shared/industry-icons.js"></script>
   <script src="../../js/pagination.js"></script>
+  <script src="../../js/vendor/exceljs.min.js"></script>
+  <script src="../../js/vendor/qrcode.min.js"></script>
+  <script src="../../js/vendor/jszip.min.js"></script>
+  <script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
+  <script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
+  <script src="../../js/shared/export-center.js?v=20261212h"></script>
+  <script src="../../js/shared/export-table-kit.js?v=20261212b"></script>
   <div class="module-page page-container" data-module="super-admin/ent-manage">
     <!-- 面包屑导航 -->
     <div class="breadcrumb" id="breadcrumb"></div>
 
     <div class="main-layout">
-      <!-- 左侧树状列表 -->
-      <div class="tree-panel">
-        <div class="tree-header">
-          <div class="tree-header-title">企业导航</div>
-        </div>
-        <div class="tree-search">
-          <input type="text" placeholder="搜索企业名称..." id="treeSearchInput">
-        </div>
-        <div class="tree-tabs">
-          <button class="tree-tab active" id="tabDistrict">区划</button>
-          <button class="tree-tab" id="tabIndustry">领域</button>
-        </div>
-        <div class="tree-content" id="treeContent"></div>
-      </div>
-      
-      <!-- 右侧内容区：筛选 → 列表 -->
+      <!-- 右侧内容区：筛选 → 列表（2.0：左树移除，区划/领域进查询条件） -->
       <div class="right-content">
         <div class="filter-card">
           <div class="filter-bar">
             <div class="filter-item">
-              <label>状态：</label>
-              <select><option>全部</option><option>启用</option><option>停用</option></select>
+              <label>企业名称：</label>
+              <input type="text" id="entNameFilter" placeholder="请输入">
             </div>
             <div class="filter-item">
-              <label>关键词：</label>
-              <input type="text" placeholder="搜索企业名称、统一社会信用代码">
+              <label>统一社会信用代码：</label>
+              <input type="text" id="entCreditFilter" placeholder="请输入">
+            </div>
+            <div class="filter-item">
+              <label>码色状态：</label>
+              <select id="entCodeFilter"><option value="">全部</option><option>红码</option><option>黄码</option><option>绿码</option><option>灰码</option></select>
+            </div>
+            <div class="filter-item">
+              <label>安全场景标签：</label>
+              <div class="ent-domain-field" style="width: 240px;">
+                <button type="button" class="ent-domain-trigger" id="filterDomainTrigger" onclick="EntScene.toggle('filter', event)"><span class="ent-domain-value placeholder" id="filterDomainLabel">请选择领域小类</span><span class="ent-domain-caret">▼</span></button>
+                <div class="ent-domain-popover" id="filterDomainPopover" onclick="event.stopPropagation()">
+                  <input type="text" style="width: 100%; height: 30px; flex: none; padding: 0 10px; border: 1px solid var(--border-figma, var(--border)); border-radius: var(--radius-sm); font-size: var(--font-size-sm); margin-bottom: 10px; box-sizing: border-box;" id="filterDomainSearch" placeholder="搜索领域小类名称" oninput="EntScene.search('filter')">
+                  <div class="ent-domain-cols">
+                    <div class="ent-domain-col" id="filterDomainColIndustry"></div>
+                    <div class="ent-domain-col" id="filterDomainColDomain"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="filter-item">
+              <label>启用状态：</label>
+              <select id="entStatusFilter"><option value="">全部</option><option>启用</option><option>停用</option></select>
+            </div>
+            <div class="filter-item" style="position: relative;">
+              <label>归属网格：</label>
+              <button type="button" class="flt-region-trigger" id="fltRegionTrigger" onclick="toggleFltRegionPopover(event)"><span id="fltRegionLabel">全部区域</span><span style="color: var(--text-tertiary); font-size: 11px;">▼</span></button>
+              <div class="flt-region-popover" id="fltRegionPopover" onclick="event.stopPropagation()">
+                <input type="text" style="width: 100%; height: 30px; flex: none; padding: 0 10px; border: 1px solid var(--border-figma); border-radius: var(--radius-sm); font-size: var(--font-size-sm); margin-bottom: 10px; box-sizing: border-box; outline: none;" id="fltRegionSearch" placeholder="搜索街道/社区/网格..." oninput="onFltRegionSearch()">
+                <div class="flt-region-clear-row"><button type="button" class="etk-link" id="fltRegionClear">清空筛选</button></div>
+                <div style="display: flex; gap: 6px; min-height: 200px;">
+                  <div class="flt-region-col" id="fltRegionColDistrict"></div>
+                  <div class="flt-region-col" id="fltRegionColStreet"></div>
+                  <div class="flt-region-col" id="fltRegionColCommunity"></div>
+                  <div class="flt-region-col" id="fltRegionColGrid"></div>
+                </div>
+              </div>
             </div>
             <div class="filter-actions">
-              <button class="btn btn-primary">查询</button>
-              <button class="btn btn-default">重置</button>
+              <button class="btn btn-primary" id="entBtnQuery">查询</button>
+              <button class="btn btn-default" id="entBtnReset">重置</button>
             </div>
           </div>
         </div>
@@ -584,23 +738,37 @@
             <button class="btn btn-primary btn-sm" onclick="showAddModal()">+ 新增企业</button>
             <button class="btn btn-default btn-sm btn-with-badge" onclick="showAuditList()">审批列表<span class="btn-badge">3</span></button>
             <button class="btn btn-default btn-sm" onclick="openBatchImport()">批量导入</button>
-            <button class="btn btn-default btn-sm" onclick="alert('批量导出（演示）')">批量导出</button>
+            <button class="ec-entry-btn" id="btnEcEntry" type="button" title="查看后台打包任务与历史下载记录">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+              下载清单
+            </button>
+            <button class="ec-export-btn" id="btnEntExport" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0l-4-4m4 4l4-4"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+              导出
+            </button>
+            <span id="entColsHost" style="display:inline-flex"></span>
           </div>
           <div class="table-wrap">
-            <table>
+            <table id="entTable">
               <thead>
                 <tr>
-                  <th class="col-check"><input type="checkbox" id="checkAllEnt" onchange="toggleAllEnt(this)"></th>
+                  <th class="col-check"><input type="checkbox" id="etk-chk-all" title="全选本页"></th>
                   <th class="col-index">序号</th>
-                  <th>企业名称</th>
-                  <th>统一社会信用代码</th>
-                  <th>管理员账号</th>
-                  <th>归属网格</th>
-                  <th>主领域小类</th>
-                  <th>经营地址</th>
-                  <th>状态</th>
-                  <th>安全码</th>
-                  <th>注册时间</th>
+                  <th data-col="name" class="col-name">企业名称</th>
+                  <th data-col="code">统一社会信用代码</th>
+                  <th data-col="codeColor">码色状态</th>
+                  <th data-col="domain">安全场景标签</th>
+                  <th data-col="status">启用状态</th>
+                  <th data-col="region">归属网格</th>
+                  <th data-col="bizAddr">经营详细地址</th>
+                  <th data-col="leader">法定代表人</th>
+                  <th data-col="phone">联系电话</th>
+                  <th data-col="placeCount">场所数量</th>
+                  <th data-col="hazardCount">危险源数量</th>
+                  <th data-col="checklistCount">检查表数量</th>
+                  <th data-col="industryDept">行业监管单位</th>
+                  <th data-col="professionalDept">专业监管单位</th>
+                  <th data-col="localDept">属地监管单位</th>
                   <th class="operation-col">操作</th>
                 </tr>
               </thead>
@@ -1361,9 +1529,6 @@
             "hasUsers": true,
             "leader": "李锂",
             "phone": "13900000000",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "粤海街道办",
             "domainId": "CHEM_002",
             "codeColor": "yellow"
       },
@@ -1380,9 +1545,6 @@
             "hasUsers": false,
             "leader": "王建国",
             "phone": "15890779946",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "南头街道办",
             "domainId": "COMM_002",
             "codeColor": "yellow"
       },
@@ -1399,9 +1561,6 @@
             "hasUsers": true,
             "leader": "李海峰",
             "phone": "18134126396",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南山街道办",
             "domainId": "COMM_003",
             "codeColor": "green"
       },
@@ -1418,9 +1577,6 @@
             "hasUsers": true,
             "leader": "张伟",
             "phone": "13702632297",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "沙河街道办",
             "domainId": "COMM_006",
             "codeColor": "red"
       },
@@ -1437,9 +1593,6 @@
             "hasUsers": true,
             "leader": "刘丽华",
             "phone": "15582334538",
-            "industryDept": "南山区文化广电旅游体育局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_007",
             "codeColor": "yellow"
       },
@@ -1456,9 +1609,6 @@
             "hasUsers": true,
             "leader": "陈志强",
             "phone": "18465341213",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "招商街道办",
             "domainId": "COMM_008",
             "codeColor": "green"
       },
@@ -1475,9 +1625,6 @@
             "hasUsers": true,
             "leader": "杨秀英",
             "phone": "13507943839",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_009"
       },
       {
@@ -1493,9 +1640,6 @@
             "hasUsers": true,
             "leader": "黄明",
             "phone": "13883543540",
-            "industryDept": "南山区交通运输局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "桃源街道办",
             "domainId": "COMM_010"
       },
       {
@@ -1511,9 +1655,6 @@
             "hasUsers": false,
             "leader": "赵小红",
             "phone": "17990566476",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_011"
       },
       {
@@ -1529,9 +1670,6 @@
             "hasUsers": true,
             "leader": "周强",
             "phone": "15930075810",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "前海合作区办",
             "domainId": "COMM_012"
       },
       {
@@ -1547,9 +1685,6 @@
             "hasUsers": true,
             "leader": "吴芳",
             "phone": "17586845604",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南头街道办",
             "domainId": "COMM_013"
       },
       {
@@ -1565,9 +1700,6 @@
             "hasUsers": true,
             "leader": "王建国",
             "phone": "17853573823",
-            "industryDept": "南山区文化广电旅游体育局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南山街道办",
             "domainId": "COMM_014"
       },
       {
@@ -1583,9 +1715,6 @@
             "hasUsers": true,
             "leader": "李海峰",
             "phone": "15275452091",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_015"
       },
       {
@@ -1601,9 +1730,6 @@
             "hasUsers": true,
             "leader": "张伟",
             "phone": "17924970419",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_016"
       },
       {
@@ -1619,9 +1745,6 @@
             "hasUsers": true,
             "leader": "刘丽华",
             "phone": "17171069472",
-            "industryDept": "南山区交通运输局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "招商街道办",
             "domainId": "COMM_017"
       },
       {
@@ -1637,9 +1760,6 @@
             "hasUsers": false,
             "leader": "陈志强",
             "phone": "18524806516",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "粤海街道办",
             "domainId": "COMM_018"
       },
       {
@@ -1655,9 +1775,6 @@
             "hasUsers": true,
             "leader": "杨秀英",
             "phone": "19678722458",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "桃源街道办",
             "domainId": "CHEM_001"
       },
       {
@@ -1673,9 +1790,6 @@
             "hasUsers": false,
             "leader": "黄明",
             "phone": "17335493870",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "西丽街道办",
             "domainId": "CHEM_002"
       },
       {
@@ -1691,9 +1805,6 @@
             "hasUsers": true,
             "leader": "赵小红",
             "phone": "13264112119",
-            "industryDept": "南山区文化广电旅游体育局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南头街道办",
             "domainId": "COMM_012"
       },
       {
@@ -1709,9 +1820,6 @@
             "hasUsers": true,
             "leader": "周强",
             "phone": "18509760584",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南头街道办",
             "domainId": "COMM_002"
       },
       {
@@ -1727,9 +1835,6 @@
             "hasUsers": true,
             "leader": "吴芳",
             "phone": "13831980933",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "南头街道办",
             "domainId": "COMM_018"
       },
       {
@@ -1745,9 +1850,6 @@
             "hasUsers": true,
             "leader": "王建国",
             "phone": "18269820594",
-            "industryDept": "南山区交通运输局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "南山街道办",
             "domainId": "COMM_012"
       },
       {
@@ -1763,9 +1865,6 @@
             "hasUsers": false,
             "leader": "李海峰",
             "phone": "15645119047",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南山街道办",
             "domainId": "COMM_007"
       },
       {
@@ -1781,9 +1880,6 @@
             "hasUsers": true,
             "leader": "张伟",
             "phone": "15264109919",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南山街道办",
             "domainId": "COMM_010"
       },
       {
@@ -1799,9 +1895,6 @@
             "hasUsers": true,
             "leader": "刘丽华",
             "phone": "13743111853",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_010"
       },
       {
@@ -1817,9 +1910,6 @@
             "hasUsers": true,
             "leader": "陈志强",
             "phone": "17357109965",
-            "industryDept": "南山区文化广电旅游体育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_002"
       },
       {
@@ -1835,9 +1925,6 @@
             "hasUsers": true,
             "leader": "杨秀英",
             "phone": "18976198296",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_015"
       },
       {
@@ -1853,9 +1940,6 @@
             "hasUsers": true,
             "leader": "黄明",
             "phone": "18690347116",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_009"
       },
       {
@@ -1871,9 +1955,6 @@
             "hasUsers": true,
             "leader": "赵小红",
             "phone": "15679064766",
-            "industryDept": "南山区交通运输局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_010"
       },
       {
@@ -1889,9 +1970,6 @@
             "hasUsers": false,
             "leader": "周强",
             "phone": "19584779555",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_008"
       },
       {
@@ -1907,9 +1985,6 @@
             "hasUsers": true,
             "leader": "吴芳",
             "phone": "19694768704",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "招商街道办",
             "domainId": "COMM_009"
       },
       {
@@ -1925,9 +2000,6 @@
             "hasUsers": true,
             "leader": "王建国",
             "phone": "13345824373",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "招商街道办",
             "domainId": "COMM_006"
       },
       {
@@ -1943,9 +2015,6 @@
             "hasUsers": true,
             "leader": "李海峰",
             "phone": "17818309417",
-            "industryDept": "南山区文化广电旅游体育局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "招商街道办",
             "domainId": "COMM_011"
       },
       {
@@ -1961,9 +2030,6 @@
             "hasUsers": true,
             "leader": "张伟",
             "phone": "18360916298",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_017"
       },
       {
@@ -1979,9 +2045,6 @@
             "hasUsers": true,
             "leader": "刘丽华",
             "phone": "18480424119",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_013"
       },
       {
@@ -1997,9 +2060,6 @@
             "hasUsers": true,
             "leader": "陈志强",
             "phone": "13165082363",
-            "industryDept": "南山区交通运输局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "粤海街道办",
             "domainId": "COMM_010"
       },
       {
@@ -2015,9 +2075,6 @@
             "hasUsers": false,
             "leader": "杨秀英",
             "phone": "15304235259",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_003"
       },
       {
@@ -2033,9 +2090,6 @@
             "hasUsers": true,
             "leader": "黄明",
             "phone": "18368227631",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "桃源街道办",
             "domainId": "CHEM_001"
       },
       {
@@ -2051,9 +2105,6 @@
             "hasUsers": true,
             "leader": "赵小红",
             "phone": "19997677788",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_017"
       },
       {
@@ -2069,9 +2120,6 @@
             "hasUsers": true,
             "leader": "周强",
             "phone": "18329509408",
-            "industryDept": "南山区文化广电旅游体育局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "西丽街道办",
             "domainId": "COMM_008"
       },
       {
@@ -2087,9 +2135,6 @@
             "hasUsers": true,
             "leader": "吴芳",
             "phone": "17941889393",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_011"
       },
       {
@@ -2105,9 +2150,6 @@
             "hasUsers": true,
             "leader": "王建国",
             "phone": "18266211829",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_009"
       },
       {
@@ -2123,9 +2165,6 @@
             "hasUsers": true,
             "leader": "李海峰",
             "phone": "19165452690",
-            "industryDept": "南山区交通运输局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "前海合作区办",
             "domainId": "COMM_002"
       },
       {
@@ -2141,9 +2180,6 @@
             "hasUsers": false,
             "leader": "张伟",
             "phone": "19269042105",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "前海合作区办",
             "domainId": "COMM_010"
       },
       {
@@ -2159,9 +2195,6 @@
             "hasUsers": true,
             "leader": "刘丽华",
             "phone": "19172972420",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "前海合作区办",
             "domainId": "COMM_016"
       },
       {
@@ -2177,9 +2210,6 @@
             "hasUsers": false,
             "leader": "王伟",
             "phone": "15366751099",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "南头街道办",
             "domainId": "COMM_002"
       },
       {
@@ -2195,9 +2225,6 @@
             "hasUsers": true,
             "leader": "李芳",
             "phone": "19196460984",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南头街道办",
             "domainId": "COMM_003"
       },
       {
@@ -2213,9 +2240,6 @@
             "hasUsers": true,
             "leader": "张强",
             "phone": "15951062813",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南头街道办",
             "domainId": "COMM_006"
       },
       {
@@ -2231,9 +2255,6 @@
             "hasUsers": true,
             "leader": "刘丽",
             "phone": "18809279383",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "南头街道办",
             "domainId": "COMM_007"
       },
       {
@@ -2249,9 +2270,6 @@
             "hasUsers": true,
             "leader": "陈明",
             "phone": "19827328574",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "南头街道办",
             "domainId": "COMM_008"
       },
       {
@@ -2267,9 +2285,6 @@
             "hasUsers": true,
             "leader": "杨军",
             "phone": "17699096333",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南头街道办",
             "domainId": "COMM_009"
       },
       {
@@ -2285,9 +2300,6 @@
             "hasUsers": true,
             "leader": "黄秀英",
             "phone": "19186775979",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南头街道办",
             "domainId": "COMM_010"
       },
       {
@@ -2303,9 +2315,6 @@
             "hasUsers": true,
             "leader": "赵建国",
             "phone": "13483889467",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "南山街道办",
             "domainId": "COMM_011"
       },
       {
@@ -2321,9 +2330,6 @@
             "hasUsers": true,
             "leader": "周海峰",
             "phone": "18739324688",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "南山街道办",
             "domainId": "COMM_012"
       },
       {
@@ -2339,9 +2345,6 @@
             "hasUsers": true,
             "leader": "吴小红",
             "phone": "13125022318",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南山街道办",
             "domainId": "COMM_013"
       },
       {
@@ -2357,9 +2360,6 @@
             "hasUsers": true,
             "leader": "徐志强",
             "phone": "18778620616",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南山街道办",
             "domainId": "COMM_014"
       },
       {
@@ -2375,9 +2375,6 @@
             "hasUsers": false,
             "leader": "孙淑珍",
             "phone": "18454010198",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "南山街道办",
             "domainId": "COMM_015"
       },
       {
@@ -2393,9 +2390,6 @@
             "hasUsers": true,
             "leader": "马文",
             "phone": "13787660419",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "南山街道办",
             "domainId": "COMM_016"
       },
       {
@@ -2411,9 +2405,6 @@
             "hasUsers": true,
             "leader": "朱华",
             "phone": "15479899005",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "南山街道办",
             "domainId": "COMM_017"
       },
       {
@@ -2429,9 +2420,6 @@
             "hasUsers": true,
             "leader": "胡国",
             "phone": "15752872139",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "南山街道办",
             "domainId": "COMM_018"
       },
       {
@@ -2447,9 +2435,6 @@
             "hasUsers": true,
             "leader": "郭辉",
             "phone": "17286976105",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "南山街道办",
             "domainId": "CHEM_001"
       },
       {
@@ -2465,9 +2450,6 @@
             "hasUsers": false,
             "leader": "何敏",
             "phone": "19442637958",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "沙河街道办",
             "domainId": "CHEM_002"
       },
       {
@@ -2483,9 +2465,6 @@
             "hasUsers": true,
             "leader": "林洁",
             "phone": "17299664370",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_002"
       },
       {
@@ -2501,9 +2480,6 @@
             "hasUsers": true,
             "leader": "罗鹏",
             "phone": "13462318017",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "沙河街道办",
             "domainId": "COMM_003"
       },
       {
@@ -2519,9 +2495,6 @@
             "hasUsers": true,
             "leader": "高磊",
             "phone": "18514399900",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_006"
       },
       {
@@ -2537,9 +2510,6 @@
             "hasUsers": true,
             "leader": "王伟",
             "phone": "13500500978",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_007"
       },
       {
@@ -2555,9 +2525,6 @@
             "hasUsers": true,
             "leader": "李芳",
             "phone": "15801543876",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_008"
       },
       {
@@ -2573,9 +2540,6 @@
             "hasUsers": false,
             "leader": "张强",
             "phone": "15511838588",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "沙河街道办",
             "domainId": "COMM_009"
       },
       {
@@ -2591,9 +2555,6 @@
             "hasUsers": true,
             "leader": "刘丽",
             "phone": "18552162517",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_010"
       },
       {
@@ -2609,9 +2570,6 @@
             "hasUsers": true,
             "leader": "陈明",
             "phone": "17946327773",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "沙河街道办",
             "domainId": "COMM_011"
       },
       {
@@ -2627,9 +2585,6 @@
             "hasUsers": true,
             "leader": "杨军",
             "phone": "17539517380",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_012"
       },
       {
@@ -2645,9 +2600,6 @@
             "hasUsers": true,
             "leader": "黄秀英",
             "phone": "19815951395",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_013"
       },
       {
@@ -2663,9 +2615,6 @@
             "hasUsers": true,
             "leader": "赵建国",
             "phone": "15470851735",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_014"
       },
       {
@@ -2681,9 +2630,6 @@
             "hasUsers": true,
             "leader": "周海峰",
             "phone": "15814050576",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_015"
       },
       {
@@ -2699,9 +2645,6 @@
             "hasUsers": true,
             "leader": "吴小红",
             "phone": "15538350634",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_016"
       },
       {
@@ -2717,9 +2660,6 @@
             "hasUsers": true,
             "leader": "徐志强",
             "phone": "19670960537",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_017"
       },
       {
@@ -2735,9 +2675,6 @@
             "hasUsers": true,
             "leader": "孙淑珍",
             "phone": "15648806583",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "蛇口街道办",
             "domainId": "COMM_018"
       },
       {
@@ -2753,9 +2690,6 @@
             "hasUsers": true,
             "leader": "马文",
             "phone": "19670190251",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "蛇口街道办",
             "domainId": "CHEM_001"
       },
       {
@@ -2771,9 +2705,6 @@
             "hasUsers": false,
             "leader": "朱华",
             "phone": "17181144246",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "招商街道办",
             "domainId": "CHEM_002"
       },
       {
@@ -2789,9 +2720,6 @@
             "hasUsers": true,
             "leader": "胡国",
             "phone": "19772591519",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "招商街道办",
             "domainId": "COMM_002"
       },
       {
@@ -2807,9 +2735,6 @@
             "hasUsers": true,
             "leader": "郭辉",
             "phone": "18527828713",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "招商街道办",
             "domainId": "COMM_003"
       },
       {
@@ -2825,9 +2750,6 @@
             "hasUsers": true,
             "leader": "何敏",
             "phone": "15579477785",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "招商街道办",
             "domainId": "COMM_006"
       },
       {
@@ -2843,9 +2765,6 @@
             "hasUsers": true,
             "leader": "林洁",
             "phone": "17322921164",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "招商街道办",
             "domainId": "COMM_007"
       },
       {
@@ -2861,9 +2780,6 @@
             "hasUsers": true,
             "leader": "罗鹏",
             "phone": "18715036668",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "招商街道办",
             "domainId": "COMM_008"
       },
       {
@@ -2879,9 +2795,6 @@
             "hasUsers": true,
             "leader": "高磊",
             "phone": "15593783878",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_009"
       },
       {
@@ -2897,9 +2810,6 @@
             "hasUsers": true,
             "leader": "王伟",
             "phone": "18177464240",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_010"
       },
       {
@@ -2915,9 +2825,6 @@
             "hasUsers": true,
             "leader": "李芳",
             "phone": "19395657711",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_011"
       },
       {
@@ -2933,9 +2840,6 @@
             "hasUsers": true,
             "leader": "张强",
             "phone": "15246192537",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "粤海街道办",
             "domainId": "COMM_012"
       },
       {
@@ -2951,9 +2855,6 @@
             "hasUsers": true,
             "leader": "刘丽",
             "phone": "19346913225",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_013"
       },
       {
@@ -2969,9 +2870,6 @@
             "hasUsers": false,
             "leader": "陈明",
             "phone": "18346531310",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_014"
       },
       {
@@ -2987,9 +2885,6 @@
             "hasUsers": true,
             "leader": "杨军",
             "phone": "17805274535",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_015"
       },
       {
@@ -3005,9 +2900,6 @@
             "hasUsers": true,
             "leader": "黄秀英",
             "phone": "19286444583",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "粤海街道办",
             "domainId": "COMM_016"
       },
       {
@@ -3023,9 +2915,6 @@
             "hasUsers": true,
             "leader": "赵建国",
             "phone": "13878192149",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_017"
       },
       {
@@ -3041,9 +2930,6 @@
             "hasUsers": true,
             "leader": "周海峰",
             "phone": "13915167217",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "粤海街道办",
             "domainId": "COMM_018"
       },
       {
@@ -3059,9 +2945,6 @@
             "hasUsers": true,
             "leader": "吴小红",
             "phone": "15760334051",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "粤海街道办",
             "domainId": "CHEM_001"
       },
       {
@@ -3077,9 +2960,6 @@
             "hasUsers": false,
             "leader": "徐志强",
             "phone": "17969116815",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "桃源街道办",
             "domainId": "CHEM_002"
       },
       {
@@ -3095,9 +2975,6 @@
             "hasUsers": true,
             "leader": "孙淑珍",
             "phone": "13257373770",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_002"
       },
       {
@@ -3113,9 +2990,6 @@
             "hasUsers": true,
             "leader": "马文",
             "phone": "18832422838",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_003"
       },
       {
@@ -3131,9 +3005,6 @@
             "hasUsers": true,
             "leader": "朱华",
             "phone": "19186091377",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_006"
       },
       {
@@ -3149,9 +3020,6 @@
             "hasUsers": true,
             "leader": "胡国",
             "phone": "17436506774",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "桃源街道办",
             "domainId": "COMM_007"
       },
       {
@@ -3167,9 +3035,6 @@
             "hasUsers": false,
             "leader": "郭辉",
             "phone": "15242535202",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_008"
       },
       {
@@ -3185,9 +3050,6 @@
             "hasUsers": true,
             "leader": "何敏",
             "phone": "17232719732",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "桃源街道办",
             "domainId": "COMM_009"
       },
       {
@@ -3203,9 +3065,6 @@
             "hasUsers": true,
             "leader": "林洁",
             "phone": "17276044853",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_010"
       },
       {
@@ -3221,9 +3080,6 @@
             "hasUsers": true,
             "leader": "罗鹏",
             "phone": "13504430839",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "西丽街道办",
             "domainId": "COMM_011"
       },
       {
@@ -3239,9 +3095,6 @@
             "hasUsers": true,
             "leader": "高磊",
             "phone": "13920017659",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_012"
       },
       {
@@ -3257,9 +3110,6 @@
             "hasUsers": true,
             "leader": "王伟",
             "phone": "15286997089",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_013"
       },
       {
@@ -3275,9 +3125,6 @@
             "hasUsers": true,
             "leader": "李芳",
             "phone": "17275916950",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_014"
       },
       {
@@ -3293,9 +3140,6 @@
             "hasUsers": true,
             "leader": "张强",
             "phone": "15241471120",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "西丽街道办",
             "domainId": "COMM_015"
       },
       {
@@ -3311,9 +3155,6 @@
             "hasUsers": true,
             "leader": "刘丽",
             "phone": "17296748293",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_016"
       },
       {
@@ -3329,9 +3170,6 @@
             "hasUsers": true,
             "leader": "陈明",
             "phone": "18579152218",
-            "industryDept": "南山区教育局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_017"
       },
       {
@@ -3347,9 +3185,6 @@
             "hasUsers": true,
             "leader": "杨军",
             "phone": "18241828677",
-            "industryDept": "南山区工业和信息化局",
-            "professionalDept": "南山区住房和建设局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_018"
       },
       {
@@ -3365,9 +3200,6 @@
             "hasUsers": false,
             "leader": "黄秀英",
             "phone": "15349774749",
-            "industryDept": "南山区住房和建设局",
-            "professionalDept": "南山区消防救援大队",
-            "localDept": "西丽街道办",
             "domainId": "CHEM_001"
       },
       {
@@ -3383,9 +3215,6 @@
             "hasUsers": false,
             "leader": "赵建国",
             "phone": "19316548063",
-            "industryDept": "南山区应急管理局",
-            "professionalDept": "南山区生态环境分局",
-            "localDept": "西丽街道办",
             "domainId": "CHEM_002"
       },
       {
@@ -3401,9 +3230,6 @@
             "hasUsers": true,
             "leader": "周海峰",
             "phone": "17280219930",
-            "industryDept": "南山区卫生健康局",
-            "professionalDept": "南山区应急管理局",
-            "localDept": "西丽街道办",
             "domainId": "COMM_002"
       }
     ];
@@ -3551,6 +3377,11 @@
     }
 
     function getEnterpriseDomains(ent) {
+      /* 2.0 多标签：优先读 domainIds 数组（保存时由 EntScene 写入），回退单值 domainId */
+      if (ent && Array.isArray(ent.domainIds) && ent.domainIds.length) {
+        var list = ent.domainIds.map(function(id) { return getDomainById(id); }).filter(Boolean);
+        if (list.length) return list;
+      }
       var domain = getDomainById(ent && ent.domainId);
       if (domain) return [domain];
       if (ent && ent.domain) return [{ id: ent.domainId || ent.domain, name: ent.domain }];
@@ -3559,64 +3390,190 @@
 
     // 安全码 QR 图标（stroke-based，颜色由 .code-cell 父级控制）
     var QR_ICON_SVG="<svg class='qrcode-icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7' height='7'/><rect x='14' y='3' width='7' height='7'/><rect x='3' y='14' width='7' height='7'/><line x1='14' y1='14' x2='14' y2='14'/><line x1='21' y1='14' x2='21' y2='14'/><line x1='14' y1='21' x2='14' y2='21'/><line x1='21' y1='21' x2='21' y2='21'/><line x1='17' y1='14' x2='17' y2='17'/><line x1='14' y1='17' x2='17' y2='17'/><line x1='17' y1='20' x2='20' y2='20'/><line x1='20' y1='17' x2='20' y2='20'/></svg>";
-    function getCodeLabel(code){return code==='red'?'红码':code==='yellow'?'黄码':'绿码';}
+    function getCodeLabel(code){return code==='red'?'红码':code==='yellow'?'黄码':code==='gray'?'灰码':'绿码';}
 
     // 渲染企业列表
+    /* —— 2.0 导出范式：列设置可见集（默认全显）—— */
+    var entColsVisible = null; /* null = 全显 */
+    function colOn(key) { return !entColsVisible || entColsVisible[key] !== false; }
+
+    /* —— 2.0 六项筛选取值（页面查询区）—— */
+    function collectEntFilters() {
+      var region = (typeof fltRegionState !== 'undefined') ? fltRegionState : { street: '', community: '', grid: '' };
+      return {
+        name: (document.getElementById('entNameFilter').value || '').trim(),
+        creditCodes: (document.getElementById('entCreditFilter').value || '').trim()
+          .split(/[，,]/).map(function(s) { return s.trim(); }).filter(Boolean),
+        street: region.street,
+        community: region.community,
+        gridCell: region.grid,
+        status: document.getElementById('entStatusFilter').value,
+        codeState: document.getElementById('entCodeFilter').value,
+        domainIds: (window.EntScene && typeof DOMAIN_TABLE_DATA !== 'undefined')
+          ? EntScene.snapshot('filter').selectedIds : []
+      };
+    }
+
+    var ENT_CS_MAP = { '红码': 'red', '黄码': 'yellow', '绿码': 'green', '灰码': 'gray' };
+    function entCodeOf(e) { return e.status === '停用' ? 'gray' : (e.codeColor || 'green'); } /* 灰＝停用（2.0 定案，结果态） */
+
+    /* 监管单位实时带出：按企业 domainIds 从领域小类管理配置合并（跨身份按单位去重，与领域小类管理模块 UI 一致）；属地按归属网格街道带出 */
+    function entSupervisorsOf(e) {
+      /* 展示优先级：编辑保存值（含取消态，applyToEnterprise 写入）> 领域小类配置实时计算 */
+      var hasSaved = e.industryDept || e.professionalDept || e.localDept;
+      if (hasSaved) {
+        return {
+          industry: e.industryDept || '—',
+          professional: e.professionalDept || '—',
+          local: e.localDept || '—'
+        };
+      }
+      var ids = (Array.isArray(e.domainIds) && e.domainIds.length) ? e.domainIds : [e.domainId];
+      var groups = { industry: [], professional: [] };
+      var seen = {};
+      ids.forEach(function(id) {
+        var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+        if (!d) return;
+        (d.supervisors || []).forEach(function(sp) {
+          if (sp.type !== 'industry' && sp.type !== 'professional') return;
+          if (seen[sp.orgId]) return;
+          seen[sp.orgId] = true;
+          groups[sp.type].push(sp.name);
+        });
+      });
+      var parts = (e.gridId || e.grid || '').split('/');
+      var street = parts[1] || '';
+      var local = '—';
+      if (street && typeof getLocalSupervisorByStreetName === 'function') {
+        var unit = getLocalSupervisorByStreetName(street);
+        if (unit) local = unit.name || unit;
+      }
+      return {
+        industry: groups.industry.length ? groups.industry.join('、') : '—',
+        professional: groups.professional.length ? groups.professional.join('、') : '—',
+        local: local
+      };
+    }
+
+    /* 数量三列：演示主体（天道医药）读多端同源真实数据（移动端企业码/企业端管控对象一致），其余企业回退确定性派生 */
+    function entCountsOf(e) {
+      var isDemoSubject = (e.name || '').indexOf('天道医药') >= 0;
+      if (isDemoSubject && typeof UNIFIED_PLACES !== 'undefined' && typeof CHECKLIST_TABLES !== 'undefined') {
+        return {
+          place: UNIFIED_PLACES.length,           /* 5 个自建场所（与移动端企业码/企业端管控对象一致） */
+          hazard: (typeof UNIFIED_HAZARDS !== 'undefined') ? UNIFIED_HAZARDS.length : 0,  /* 2 个危险源 */
+          checklist: CHECKLIST_TABLES.length      /* 企业检查库检查表数（与移动端检查表选择/企业端检查库一致） */
+        };
+      }
+      var seed = e.code || e.name;
+      return {
+        place: window.GovExportData ? GovExportData.count(seed, 'place') : 0,
+        hazard: window.GovExportData ? GovExportData.count(seed, 'hazard') : 0,
+        checklist: window.GovExportData ? GovExportData.count(seed, 'checklist') : 0
+      };
+    }
+
+    function matchEntFilters(e, f) {
+      if (f.name && e.name.indexOf(f.name) < 0) return false;
+      if (f.creditCodes.length && f.creditCodes.indexOf(e.code) < 0) return false;
+      var parts = (e.gridId || e.grid || '').split('/');
+      if (f.street && parts[1] !== f.street) return false;
+      if (f.community && parts[2] !== f.community) return false;
+      if (f.gridCell && (parts[3] || '') !== f.gridCell) return false;
+      if (f.status && e.status !== f.status) return false;
+      if (f.codeState && entCodeOf(e) !== (ENT_CS_MAP[f.codeState] || f.codeState)) return false;
+      if (f.domainIds.length) {
+        /* 安全场景标签按领域小类 id 匹配：筛选项与企业多标签（domainIds）求交集，兼容单值旧口径 */
+        var hit = f.domainIds.some(function(id) {
+          if (Array.isArray(e.domainIds) && e.domainIds.indexOf(id) >= 0) return true;
+          var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+          return (d && d.name === e.domain) || e.domainId === id;
+        });
+        if (!hit) return false;
+      }
+      return true;
+    }
+
     function renderTable() {
       filteredData = [...enterpriseData];
 
-      // 根据选中的树节点筛选
-      if (selectedNode) {
-        if (currentTab === 'district') {
-          // 区划筛选：筛选该区划下的企业
-          var nodePath = getDistrictFullPath(Number(selectedNode.id));
-          filteredData = filteredData.filter(function(e) { return nodePath && e.gridId.indexOf(nodePath) === 0; });
-        } else {
-          // 领域筛选：筛选该领域下的企业
-          filteredData = filteredData.filter(function(e) { return e.domainId.startsWith(selectedNode.id); });
-        }
+      // 2.0 六项筛选（页面查询区 ∩ 全部生效）
+      if (typeof collectEntFilters === 'function') {
+        var f = collectEntFilters();
+        filteredData = filteredData.filter(function(e) { return matchEntFilters(e, f); });
       }
 
       // 分页
       var start = (currentPage - 1) * pageSize;
       var pageData = filteredData.slice(start, start + pageSize);
 
-      // 渲染表格
+      // 渲染表格（2.0 宽表：列设置显隐 + 勾选跨页 data-key）
       var tbody = document.getElementById('entTableBody');
+      /* 同步 thead 列显隐（列设置） */
+      document.querySelectorAll('#entTable thead th[data-col]').forEach(function(th) {
+        th.style.display = colOn(th.getAttribute('data-col')) ? '' : 'none';
+      });
+      var visibleCount = ['name','code','leader','phone','domain','status','region','bizAddr','placeCount','hazardCount','checklistCount','industryDept','professionalDept','localDept','codeColor'].filter(colOn).length;
+      var totalCols = visibleCount + 3; /* + 勾选框/序号/操作 固定列 */
       if (pageData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; color: var(--text-tertiary); padding: 40px;">暂无数据</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align: center; color: var(--text-tertiary); padding: 40px;">暂无数据</td></tr>`;
         if (pg) pg.setTotal(filteredData.length);
+        if (window.__entSelApi) window.__entSelApi.refresh();
         return;
       }
 
       tbody.innerHTML = pageData.map(function(e, idx) {
-        var safeName = escapeHtml(e.name);
-        var safeCode = escapeHtml(e.code);
-        var safeAccount = escapeHtml(e.account);
-        var safeGrid = escapeHtml(e.grid);
-        var safeDomain = escapeHtml(e.domain || '—');
-        var safeBizAddr = escapeHtml(e.bizAddr || '');
-        var safeDate = escapeHtml(e.date);
-        var codeColor = e.codeColor || (e.status === '停用' ? 'yellow' : 'green');
-        var codeLabel = getCodeLabel(codeColor);
+        var safe = function(v) { return escapeHtml(v == null ? '' : v); };
+        var safeName = safe(e.name);
+        var safeCode = safe(e.code);
+        /* 归属网格：区划信息合并单字段显示（区 / 街道 / 社区 / 网格，网格空则省略） */
+        var regionParts = (e.gridId || e.grid || '').split('/');
+        var regionPath = regionParts.filter(Boolean).join(' / ') || '—';
+        var bigDomain = (window.GovExportData ? GovExportData.bigDomain(e.domain) : '') || '—';
+        var seed = e.code || e.name;
+        var entCounts = entCountsOf(e);
+        var placeCount = entCounts.place;
+        var hazardCount = entCounts.hazard;
+        var checklistCount = entCounts.checklist;
+        var sup = entSupervisorsOf(e);
+        var codeColor = e.status === '停用' ? 'gray' : (e.codeColor || 'green'); /* 2.0 定案：灰＝停用/失效（结果态） */
+        if (codeColor === 'green') codeColor = 'green';
+        var codeLabel = getCodeLabel(codeColor === 'gray' ? 'gray' : codeColor);
+        var cells = '';
+        /* 18 个可显隐列（2.0 §1.3 企业清单全集） */
+        var colDefs = [
+          ['name', '<td class="col-name" title="' + safeName + '"><span class="enterprise-name" data-name="' + safeName + '" onclick="showDetailModal(this.dataset.name)">' + safeName + '</span></td>'],
+          ['code', '<td title="' + safeCode + '">' + safeCode + '</td>'],
+          ['codeColor', '<td><span class="code-cell ' + codeColor + '" title="' + codeLabel + '">' + QR_ICON_SVG + '</span></td>'],
+          ['domain', (function() {
+            /* 多标签：渲染企业全部领域小类标签（domainIds），回退单值；title 气泡显示全部名称 */
+            var ids = (Array.isArray(e.domainIds) && e.domainIds.length) ? e.domainIds : [e.domainId];
+            var tags = ids.map(function(id) {
+              var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+              return d ? d.name : null;
+            }).filter(Boolean);
+            if (!tags.length && e.domain) tags.push(e.domain);
+            if (!tags.length) return '<td>—</td>';
+            return '<td title="' + safe(tags.join('、')) + '">' + tags.map(function(t) { return '<span class="domain-tag">' + safe(t) + '</span>'; }).join(' ') + '</td>';
+          })()],
+          ['status', '<td><label class="form-switch"><input type="checkbox" data-name="' + safeName + '" ' + (e.status === '启用' ? 'checked' : '') + ' onchange="toggleEntStatus(this.dataset.name, this.checked)"><span class="switch-track"></span></label></td>'],
+          ['region', '<td title="' + safe(regionPath) + '">' + safe(regionPath) + '</td>'],
+          ['bizAddr', '<td title="' + safe(e.bizAddr || '') + '">' + (e.bizAddr ? safe(e.bizAddr) : '—') + '</td>'],
+          ['leader', '<td title="' + safe(e.leader || '—') + '">' + safe(e.leader || '—') + '</td>'],
+          ['phone', '<td title="' + safe(e.phone || '—') + '">' + safe(e.phone || '—') + '</td>'],
+          ['placeCount', '<td style="text-align:center">' + placeCount + '</td>'],
+          ['hazardCount', '<td style="text-align:center">' + hazardCount + '</td>'],
+          ['checklistCount', '<td style="text-align:center">' + checklistCount + '</td>'],
+          ['industryDept', '<td title="' + safe(sup.industry) + '">' + safe(sup.industry) + '</td>'],
+          ['professionalDept', '<td title="' + safe(sup.professional) + '">' + safe(sup.professional) + '</td>'],
+          ['localDept', '<td title="' + safe(sup.local) + '">' + safe(sup.local) + '</td>']
+        ];
+        colDefs.forEach(function(def) { if (colOn(def[0])) cells += def[1]; });
         return `
         <tr>
-          <td class="col-check"><input type="checkbox" class="ent-check" value="${safeCode}" onchange="syncEntCheckAll()"></td>
+          <td class="col-check"><input type="checkbox" class="etk-row-chk" data-key="${safeCode}"></td>
           <td class="col-index">${start + idx + 1}</td>
-          <td title="${safeName}"><span class="enterprise-name" data-name="${safeName}" onclick="showDetailModal(this.dataset.name)">${safeName}</span></td>
-          <td title="${safeCode}">${safeCode}</td>
-          <td title="${safeAccount}">${safeAccount}</td>
-          <td title="${safeGrid}">${safeGrid}</td>
-          <td title="${safeDomain}"><span class="domain-tag">${safeDomain}</span></td>
-          <td title="${safeBizAddr}">${safeBizAddr || '—'}</td>
-          <td>
-            <label class="form-switch">
-              <input type="checkbox" data-name="${safeName}" ${e.status === '启用' ? 'checked' : ''} onchange="toggleEntStatus(this.dataset.name, this.checked)">
-              <span class="switch-track"></span>
-            </label>
-          </td>
-          <td><span class="code-cell ${codeColor}" title="${codeLabel}">${QR_ICON_SVG}</span></td>
-          <td title="${safeDate}">${safeDate}</td>
+          ${cells}
           <td class="operation-col">
             <div class="table-action-group">
               <button class="btn-link" data-name="${safeName}" onclick="showEditModal(this.dataset.name)">编辑</button>
@@ -3627,36 +3584,8 @@
         </tr>`;
       }).join('');
 
-      var checkAll = document.getElementById('checkAllEnt');
-      if (checkAll) {
-        checkAll.checked = false;
-        checkAll.indeterminate = false;
-      }
-
+      if (window.__entSelApi) window.__entSelApi.refresh();
       if (pg) pg.setTotal(filteredData.length);
-    }
-
-    function toggleAllEnt(checkbox) {
-      checkbox.indeterminate = false;
-      document.querySelectorAll('.ent-check').forEach(function(item) {
-        item.checked = checkbox.checked;
-      });
-    }
-
-    function syncEntCheckAll() {
-      var all = document.querySelectorAll('.ent-check');
-      var checked = document.querySelectorAll('.ent-check:checked');
-      var checkAll = document.getElementById('checkAllEnt');
-      if (!checkAll) return;
-      if (!all.length) {
-        checkAll.checked = false;
-        checkAll.indeterminate = false;
-        return;
-      }
-      var allChecked = checked.length === all.length;
-      var noneChecked = checked.length === 0;
-      checkAll.checked = allChecked;
-      checkAll.indeterminate = !allChecked && !noneChecked;
     }
 
     // 区划树默认展开到街道节点
@@ -3681,12 +3610,249 @@
       document.querySelectorAll('.tree-children').forEach(function(c) { c.classList.remove('show'); });
     }
 
-    // 初始化
+    // ======================= 2.0 导出范式接入（试点：超管端企业清单） =======================
+
+    /* —— 归属网格四级级联（复用新增/编辑弹窗同款组件形态，共用 editDistrictTree 数据源；筛选场景含「清空筛选」）—— */
+    var fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
+
+    function renderFltRegionPanel() {
+      if (typeof editDistrictTree === 'undefined' || !editDistrictTree[0]) return;
+      var districtCol = document.getElementById('fltRegionColDistrict');
+      var streetCol = document.getElementById('fltRegionColStreet');
+      var communityCol = document.getElementById('fltRegionColCommunity');
+      var gridCol = document.getElementById('fltRegionColGrid');
+      var search = document.getElementById('fltRegionSearch');
+      var keyword = search ? search.value.trim() : '';
+
+      districtCol.innerHTML = '<div class="flt-col-head">区</div><div class="flt-col-item active">' + (editDistrictTree[0].name || '南山区') + '</div>';
+
+      var streets = editDistrictTree[0].children || [];
+      if (keyword) streets = streets.filter(function(s) { return s.name.indexOf(keyword) >= 0 || (s.children || []).some(function(c) { return c.name.indexOf(keyword) >= 0; }); });
+      if (!fltRegionState.streetCode || !streets.some(function(s) { return String(s.id) === String(fltRegionState.streetCode); })) {
+        if (streets.length) { fltRegionState.street = streets[0].name; fltRegionState.streetCode = streets[0].id; fltRegionState.community = ''; fltRegionState.communityId = ''; fltRegionState.grid = ''; }
+      }
+      streetCol.innerHTML = '<div class="flt-col-head">街道</div>' + streets.map(function(s) {
+        var active = String(s.id) === String(fltRegionState.streetCode);
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickStreet(' + s.id + ',\'' + s.name.replace(/'/g, "\\'") + '\')">' + s.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配街道</div>';
+
+      var selectedStreet = (editDistrictTree[0].children || []).find(function(s) { return String(s.id) === String(fltRegionState.streetCode); });
+      var communities = selectedStreet ? (selectedStreet.children || []) : [];
+      if (keyword) communities = communities.filter(function(c) { return c.name.indexOf(keyword) >= 0; });
+      communityCol.innerHTML = '<div class="flt-col-head">社区</div>' + (fltRegionState.streetCode ? (communities.map(function(c) {
+        var active = String(c.id) === String(fltRegionState.communityId);
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickCommunity(' + c.id + ',\'' + c.name.replace(/'/g, "\\'") + '\')">' + c.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无匹配社区</div>') : '<div class="flt-col-empty">请先选街道</div>');
+
+      var commNode = selectedStreet ? (selectedStreet.children || []).find(function(c) { return String(c.id) === String(fltRegionState.communityId); }) : null;
+      var grids = commNode ? (commNode.children || []) : [];
+      if (keyword) grids = grids.filter(function(g) { return g.name.indexOf(keyword) >= 0; });
+      gridCol.innerHTML = '<div class="flt-col-head">网格</div>' + (fltRegionState.communityId ? (grids.map(function(g) {
+        var active = g.name === fltRegionState.grid;
+        return '<div class="flt-col-item' + (active ? ' active' : '') + '" onclick="onFltRegionPickGrid(\'' + g.name.replace(/'/g, "\\'") + '\')">' + g.name + '</div>';
+      }).join('') || '<div class="flt-col-empty">无网格数据</div>') : '<div class="flt-col-empty">请先选社区</div>');
+    }
+
+    function setFltRegionLabel() {
+      var label = document.getElementById('fltRegionLabel');
+      if (!label) return;
+      if (!fltRegionState.street) { label.textContent = '全部区域'; return; }
+      var parts = ['南山区', fltRegionState.street];
+      if (fltRegionState.community) parts.push(fltRegionState.community);
+      if (fltRegionState.grid) parts.push(fltRegionState.grid);
+      label.textContent = parts.join(' / ');
+    }
+
+    window.toggleFltRegionPopover = function(ev) {
+      ev.stopPropagation();
+      var pop = document.getElementById('fltRegionPopover');
+      if (pop.classList.contains('open')) { pop.classList.remove('open'); }
+      else { pop.classList.add('open'); renderFltRegionPanel(); }
+    };
+    window.onFltRegionSearch = function() { renderFltRegionPanel(); };
+    window.onFltRegionPickStreet = function(id, name) {
+      fltRegionState.street = name; fltRegionState.streetCode = id;
+      fltRegionState.community = ''; fltRegionState.communityId = ''; fltRegionState.grid = '';
+      setFltRegionLabel(); renderFltRegionPanel(); entApplyFilters();
+    };
+    window.onFltRegionPickCommunity = function(id, name) {
+      fltRegionState.community = name; fltRegionState.communityId = id; fltRegionState.grid = '';
+      setFltRegionLabel(); renderFltRegionPanel(); entApplyFilters();
+    };
+    window.onFltRegionPickGrid = function(name) {
+      fltRegionState.grid = name;
+      setFltRegionLabel();
+      document.getElementById('fltRegionPopover').classList.remove('open');
+      entApplyFilters();
+    };
+    document.addEventListener('click', function(e) {
+      var pop = document.getElementById('fltRegionPopover');
+      var trigger = document.getElementById('fltRegionTrigger');
+      if (pop && pop.classList.contains('open') && !pop.contains(e.target) && trigger && !trigger.contains(e.target)) {
+        pop.classList.remove('open');
+      }
+    });
+    document.getElementById('fltRegionClear').addEventListener('click', function() {
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
+      setFltRegionLabel();
+      document.getElementById('fltRegionPopover').classList.remove('open');
+      entApplyFilters();
+    });
+
+    /* 安全场景标签：复用新增弹窗同款二级级联组件（行业大类→领域小类，filter scope） */
+    if (window.EntScene) EntScene.render('filter');
+    /* 组件无选气回调钩子——MutationObserver 观察触发器标签变化实现「选后即筛」 */
+    (function() {
+      var label = document.getElementById('filterDomainLabel');
+      if (!label || !window.MutationObserver) return;
+      new MutationObserver(function() { entApplyFilters(); }).observe(label, { childList: true, characterData: true, subtree: true });
+    })();
+
+
+    /* 勾选跨页 + 操作条（操作条插到表格容器之前） */
+    window.__entSelApi = ExportTableKit.selection({
+      tableWrap: '#entTable',
+      barHost: '.list-panel .table-wrap',
+      onExportSelected: function() { openEntExport(); },
+      onChange: function(n) { if (window.ExportCenter) ExportCenter.setSelectedCount(n); }
+    });
+
+    /* 列设置(18) */
+    ExportTableKit.columnSettings({
+      host: '#entColsHost',
+      columns: [
+        { key:'name', title:'企业名称' }, { key:'code', title:'统一社会信用代码' },
+        { key:'leader', title:'法定代表人' }, { key:'phone', title:'联系电话' },
+        { key:'domain', title:'安全场景标签' },
+        { key:'status', title:'启用状态' }, { key:'region', title:'归属网格' },
+        { key:'bizAddr', title:'经营详细地址' }, { key:'placeCount', title:'场所数量' },
+        { key:'hazardCount', title:'危险源数量' }, { key:'checklistCount', title:'检查表数量' },
+        { key:'industryDept', title:'行业监管单位' }, { key:'professionalDept', title:'专业监管单位' },
+        { key:'localDept', title:'属地监管单位' }, { key:'codeColor', title:'码色状态' }
+      ],
+      onChange: function(visible) { entColsVisible = visible; renderTable(); }
+    });
+
+    /* 三列冻结采用页面既有冻结体系（col-check left:0 / col-index left:48 / col-name left:112，见 CSS col-name 段），
+       不再用 kit nth-child 注入——其 left 值与实际列宽错位曾导致横向滚动穿模 */
+
+    /* —— 企业二维码导出（QrcodeCardKit 按样例版式逐企业出图，真实码点，JSZip 打包下载） ——
+       勾选优先：勾 K 家=zip 内 K 张卡片图；未勾选=当前筛选范围全部企业 */
+    function getEntQrcodeObjects() {
+      var selectedKeys = window.__entSelApi ? window.__entSelApi.getSelectedKeys() : [];
+      var rows = selectedKeys.length
+        ? enterpriseData.filter(function (e) { return selectedKeys.indexOf(e.code) >= 0; })
+        : ((typeof filteredData !== 'undefined' && filteredData && filteredData.length) ? filteredData : enterpriseData);
+      return rows.map(function (e) {
+        return {
+          name: e.name || '未命名企业',
+          objectType: 'enterprise',
+          url: 'https://demo.safety-platform.cn/scan?type=enterprise&id=' + encodeURIComponent(e.code || e.name)
+        };
+      });
+    }
+
+    /* 导出中心（超管端独立任务存储） */
+    ExportCenter.init({
+      moduleKey: 'super-ent-manage',
+      moduleName: '企业清单',
+      exportTitle: '导出企业清单',
+      filePrefix: '企业清单',
+      entryButtonId: 'btnEcEntry',
+      storageKey: 'sa_super_export_tasks',
+      showPhotoSwitch: false,
+      exportOptions: [
+        { value: 'list', ico: 'list', name: '导出企业清单', desc: '导出企业名称、统一社会信用代码、监管单位等信息（Excel）' },
+        { value: 'qrcode', ico: 'qrcode', name: '导出企业二维码', desc: '每个企业一张二维码卡片图，打包为压缩包（zip）下载' }
+      ],
+      getQrcodeObjects: getEntQrcodeObjects,
+      emptyText: '暂无可导出记录',
+      /* 补充筛选已废止（2026-12-12 定案）：导出范围=列表当前查询条件，弹窗不设筛选控件 */
+      scopeSummary: function() {
+        /* 范围条跟随列表查询条件（与列表行数一致） */
+        var f = (typeof collectEntFilters === 'function') ? collectEntFilters() : {};
+        var parts = [];
+        if (f.name) parts.push('企业名称含「' + f.name + '」');
+        if (f.creditCodes && f.creditCodes.length) parts.push('信用代码批量 ' + f.creditCodes.length + ' 个');
+        if (f.street) parts.push('街道=' + f.street);
+        if (f.community) parts.push('社区=' + f.community);
+        if (f.gridCell) parts.push('网格=' + f.gridCell);
+        if (f.status) parts.push('启用状态=' + f.status);
+        if (f.codeState) parts.push('码色=' + f.codeState);
+        if (f.domainIds && f.domainIds.length) {
+          var names = f.domainIds.map(function(id) {
+            var d = (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA.find(function(x) { return x.id === id; }) : null;
+            return d ? d.name : id;
+          });
+          parts.push('安全场景标签=' + names.join('/'));
+        }
+        return parts.length ? '已按 ' + parts.join('、') + ' 查询' : '全部企业';
+      },
+      getData: function() {
+        /* 导出范围=列表当前查询条件结果（与列表行数一致）；已勾选时按勾选导出（与范围条「已勾选 K 条」文案一致） */
+        var allRows = (typeof filteredData !== 'undefined' && filteredData && filteredData.length) ? filteredData : enterpriseData;
+        var selKeys = window.__entSelApi ? window.__entSelApi.getSelectedKeys() : [];
+        var rows = (selKeys && selKeys.length)
+          ? allRows.filter(function (e) { return selKeys.indexOf(e.code) >= 0; })
+          : allRows;
+        var GD = window.GovExportData || {};
+        var headers = ['企业名称','统一社会信用代码','法定代表人','联系电话','领域大类','领域小类','启用状态','所属街道','所属社区','所属网格','经营详细地址','场所数量','危险源数量','检查表数量','行业监管单位','专业监管单位','属地监管单位','码色状态'];
+        var values = rows.map(function(e) {
+          var parts = (e.grid || '').split('-');
+          var cc = e.codeColor || (e.status === '停用' ? 'gray' : 'green');
+          var csLabel = { green:'绿码', yellow:'黄码', red:'红码', gray:'灰码' }[cc] || '绿码';
+          return [
+            e.name || '', e.code || '', e.leader || '—', e.phone || '—',
+            (GD.bigDomain ? GD.bigDomain(e.domain) : '') || '—', e.domain || '—',
+            e.status || '', parts[1] || '—', parts[2] || '—', parts[3] || '—',
+            e.bizAddr || '—',
+            (function(ec) { return ec.place; })(entCountsOf(e)),
+            (function(ec) { return ec.hazard; })(entCountsOf(e)),
+            (function(ec) { return ec.checklist; })(entCountsOf(e)),
+            (function(es) { return es.industry; })(entSupervisorsOf(e)),
+            (function(es) { return es.professional; })(entSupervisorsOf(e)),
+            (function(es) { return es.local; })(entSupervisorsOf(e)),
+            csLabel
+          ];
+        });
+        return { headers: headers, values: values, photoSvgs: [] };
+      }
+    });
+
+    /* 导出按钮：勾选优先 → 注入勾选数 → 打开导出确认弹窗 */
+    function openEntExport() {
+      if (window.ExportCenter) ExportCenter.setSelectedCount(window.__entSelApi.count());
+      ExportCenter.openExportDialog();
+    }
+    document.getElementById('btnEntExport').addEventListener('click', openEntExport);
+
+    /* 即时查询（2.0 六项）：级联/下拉变更即查、文本 Enter 查；查询/重置按钮接通 */
+    function entApplyFilters() {
+      currentPage = 1;
+      renderTable();
+    }
+    document.getElementById('entNameFilter').addEventListener('keydown', function(e) { if (e.key === 'Enter') entApplyFilters(); });
+    document.getElementById('entCreditFilter').addEventListener('keydown', function(e) { if (e.key === 'Enter') entApplyFilters(); });
+    document.getElementById('entStatusFilter').addEventListener('change', entApplyFilters);
+    document.getElementById('entCodeFilter').addEventListener('change', entApplyFilters);
+    document.getElementById('entBtnQuery').addEventListener('click', entApplyFilters);
+    document.getElementById('entBtnReset').addEventListener('click', function() {
+      ['entNameFilter', 'entCreditFilter', 'entStatusFilter', 'entCodeFilter'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (window.EntScene) EntScene.reset('filter'); /* 安全场景标签清空（label 回「请选择领域小类」） */
+      /* 归属网格级联清空 */
+      fltRegionState = { street: '', streetCode: '', community: '', communityId: '', grid: '' };
+      setFltRegionLabel();
+      currentPage = 1;
+      renderTable();
+      if (typeof showToast === 'function') showToast('筛选条件已重置');
+    });
+
+    // 初始化（2.0：左树移除，区划/领域进查询条件；树相关调用已清理）
     loadDomainManageData();
     renderBasicDomainSelects();
-    document.getElementById('tabDistrict').addEventListener('click', function() { currentTab = 'district'; switchTab('district'); renderTree(); expandDistrictToStreets(); });
-    document.getElementById('tabIndustry').addEventListener('click', function() { currentTab = 'industry'; switchTab('industry'); renderTree(); });
-    renderTree();
     // 初始化分页（先初始数据计算total）
     var initialFiltered = [...enterpriseData];
     pg = new Pagination('paginationBar', {
@@ -3729,16 +3895,6 @@
       
       breadcrumb.innerHTML = html;
     }
-
-    // 默认展开区划树到街道节点
-    setTimeout(function() {
-      if (currentTab === 'district') {
-        expandDistrictToStreets();
-      } else {
-        var firstToggle = document.querySelector('.tree-toggle:not(.leaf)');
-        if (firstToggle) toggleTreeNode(firstToggle.dataset.id);
-      }
-    }, 150);
 
     // 弹窗操作
     function resetAddForm() {
@@ -3803,9 +3959,11 @@
         if (statusEl) statusEl.innerHTML = renderStatusTag(ent.status);
         var domains = getEnterpriseDomains(ent);
         renderDetailTags('detailTags', domains);
-        setText('detailIndustry', ent.industryDept || '按领域小类自动带出');
-        setText('detailProfessional', ent.professionalDept || '按领域小类自动带出');
-        setText('detailLocal', ent.localDept || '按归属网格自动带出');
+        /* 监管单位实时带出（按领域小类配置，与编辑弹窗/列表同源） */
+        var sup = entSupervisorsOf(ent);
+        setText('detailIndustry', sup.industry);
+        setText('detailProfessional', sup.professional);
+        setText('detailLocal', sup.local);
       }
       document.getElementById('detailModal').classList.add('show');
     }
@@ -4592,7 +4750,11 @@ window.openEditFromDetail = function() {
 function initEditDomainState(ent) {
   var domains = getEnterpriseDomains(ent);
   var ids = domains.map(function(d) { return d.id; }).filter(Boolean);
-  if (window.EntScene) EntScene.load('edit', ids);
+  if (window.EntScene) {
+    EntScene.load('edit', ids);
+    /* 恢复企业级取消标记（load 会重置 unchecked，须在其后恢复） */
+    if (EntScene.loadUnchecked) EntScene.loadUnchecked('edit', ent && ent.supervisorUnchecked);
+  }
   syncEditDomainState();
 }
 
@@ -4646,10 +4808,12 @@ window.submitEdit = function() {
     // 状态
     var statusSwitch = document.getElementById('editStatusSwitch');
     if (statusSwitch) ent.status = statusSwitch.checked ? '启用' : '停用';
-    // 归属网格
+    // 归属网格（grid 显示串与 gridId 结构化路径同步写入，列表优先读 gridId）
     var gridLabel = document.getElementById('editRegionLabel').textContent;
+    var gridCode = document.getElementById('editRegionCode');
     if (gridLabel && gridLabel !== '请选择归属区划') {
       ent.grid = gridLabel.replace(/ /g, '');
+      if (gridCode && gridCode.value) ent.gridId = gridCode.value;
     }
     if (window.EntScene) EntScene.applyToEnterprise(ent, 'edit');
   }
