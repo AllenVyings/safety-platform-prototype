@@ -825,43 +825,43 @@ var ANNOTATIONS_CONFIG = {
   'super-admin/ent-manage': [
     {
       id: 'sa-ent-001',
-      selector: '#breadcrumb',
+      selector: '.page-container',
       position: 'top-right',
-      title: '页面布局与双树',
+      title: '页面布局（形态基线）',
       category: '交互说明',
       categoryColor: 'info',
-      description: '左树右表双栏布局。左侧导航树提供区划树与领域树两个 Tab，默认展示区划树并展开到街道节点；右侧自上而下为统计卡区、筛选区、列表工具栏、表格、分页区。两棵树 count 口径统一为企业数量。',
-      prdRef: '6.1.3.3.1 列表页'
-    },
-    {
-      id: 'sa-ent-002',
-      selector: '.stat-cards',
-      position: 'top-right',
-      title: '统计卡区',
-      category: '验收标准',
-      categoryColor: 'danger',
-      description: '顶部 4 列 grid 布局，展示企业总数、启用数、审批数、停用数。每个统计卡左侧带色条指示器（总计=主色、启用=成功色、审批=警告色、停用=灰色），数字 28px/700 突出，无 emoji 图标。',
-      prdRef: '6.1.3.3.1 统计卡区'
+      description: '单列布局（2026-12-13 形态基线：左侧导航树与统计卡片已移除），自上而下为筛选卡 → 列表卡；区划/领域筛选进查询条件（归属网格四级级联、安全场景标签二级级联），列表总数由分页条承接。',
+      prdRef: '超管端/企业信息管理-PRD §3.1（V1.5 形态基线）'
     },
     {
       id: 'sa-ent-003',
       selector: '.filter-card',
       position: 'top-right',
-      title: '筛选区',
+      title: '筛选区（六项）',
       category: '交互说明',
       categoryColor: 'info',
-      description: '字段名+中文全角冒号+控件结构，查询控件宽度统一 240px、高度 32px。默认提供查询+重置两个按钮，查询为主按钮、重置为次按钮。',
-      prdRef: '6.1.3.3.1 筛选区 / 通用查询字段规范'
+      description: '六项筛选：企业名称、统一社会信用代码（文本）、码色状态、启用状态（下拉）、安全场景标签（二级级联多选带面板搜索）、归属网格（四级区划级联带面板搜索）。字段名+全角冒号+控件 240×32；下拉变更立即查询、文本 Enter 查询；查询主按钮、重置次按钮（重置清空全部条件）。',
+      prdRef: '超管端/企业信息管理-PRD §3.1 筛选条件（V1.5 六项）'
     },
     {
       id: 'sa-ent-004',
-      selector: '.table-card',
+      selector: '.list-panel',
       position: 'top-right',
-      title: '企业列表',
+      title: '企业列表（18 列宽表）',
       category: '业务规则',
       categoryColor: 'warning',
-      description: '列顺序：复选框 / 序号 / 企业名称 / 统一社会信用代码 / 管理员账号 / 归属网格 / 主领域小类 / 经营地址 / 状态 / 注册时间 / 操作。操作列含编辑、详情、停用/启用、逻辑删除。企业状态仅启用/停用，待审核只作为审批单状态。',
-      prdRef: '6.1.3.3.1 列表字段 / 6.0 企业状态规则'
+      description: '18 列宽表（2026-12-13 列序定案）：勾选 / 序号 / 企业名称三列冻结（左），统一社会信用代码、码色状态、安全场景标签（多标签全展示）、启用状态（toggle 即切）、归属网格、经营详细地址、法定代表人、联系电话、场所/危险源/检查表数量三列（读统一演示源真实数据）、行业/专业/属地监管单位三列（保存值优先+跨身份去重）、操作。单元格截断悬浮显示全文。',
+      prdRef: '超管端/企业信息管理-PRD §3.1 列表字段（V1.4 列序定案）'
+    },
+    {
+      id: 'sa-ent-008',
+      selector: '.list-actions',
+      position: 'top-right',
+      title: '标题行按钮组（2.0 导出范式）',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '标题下一行右对齐按钮组：「+ 新增企业」主按钮、「审批列表」（角标=待审批数）、「批量导入」、「下载清单」（带后台打包角标，打开导出任务中心）、「导出」（发起导出弹窗：企业清单 xlsx / 企业二维码 zip 双选项卡）、「列设置(15)」（业务列显隐，勾选/序号/操作恒显）。',
+      prdRef: '超管端/企业信息管理-PRD §3.1 操作栏 + 通用导出规则 §3.1/§3.2'
     },
     {
       id: 'sa-ent-005',
