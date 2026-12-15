@@ -41,6 +41,8 @@
 
     var saved = null;
     try { saved = localStorage.getItem('prototype-mode'); } catch(e) {}
+    // 模式切换开关已退役（2026-12-15）：历史 localStorage 'dev' 残留强制回演示模式，避免标注徽章无入口关闭
+    if (saved === 'dev') saved = 'demo';
     var mode = pendingMode || saved || 'demo';
     currentMode = mode;
 

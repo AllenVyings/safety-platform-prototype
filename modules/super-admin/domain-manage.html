@@ -459,6 +459,15 @@
       opacity: 1;
       cursor: default;
     }
+    /* 企业类型配置区（业态模式=重点场所模式时显示） */
+    .ent-type-hint { color: var(--text-tertiary); font-weight: 400; }
+    .ent-type-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .ent-type-row { display: flex; align-items: center; gap: 8px; }
+    .ent-type-row .form-input { height: 32px; }
+    .ent-type-row .ent-type-code { width: 180px; flex: none; }
+    .ent-type-row .ent-type-name { flex: 1; min-width: 0; }
+    .ent-type-row .ent-type-del { flex: none; border: none; background: none; color: var(--danger, #ff4d4f); cursor: pointer; font-size: var(--font-size-sm); padding: 4px 8px; }
+    .ent-type-row .ent-type-del:hover { opacity: 0.8; }
     .status-options,
     .dynamic-form-options {
       display: flex;
@@ -2256,7 +2265,7 @@
   </style>
 </head>
 <body>
-  <script src="../../js/domain-data.js?v=20261212b"></script>
+  <script src="../../js/domain-data.js?v=20261214a"></script>
   <script src="../../js/pagination.js"></script>
   <div class="module-page page-container" data-module="super-admin/domain-manage">
     <!-- 统计卡片（在查询字段上方） -->
@@ -2384,13 +2393,7 @@
           </div>
           <div class="form-row">
             <div class="form-item full-width">
-              <label class="form-label">领域小类描述</label>
-              <textarea class="form-textarea" id="domainDesc" maxlength="500" placeholder="对该领域小类的详细描述"></textarea>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-item full-width">
-              <label class="form-label">业态模式 <span class="required">*</span></label>
+              <label class="form-label">业态模式 <span class="required">*</span><span class="mode-readonly-hint" id="modeReadonlyHint" style="display:none; font-weight:400;">（创建后不可修改）</span></label>
               <div class="mode-options">
                 <div class="mode-option selected" onclick="selectMode(this, 'basic')">
                   <div class="mode-name">基础模式</div>
@@ -2412,6 +2415,14 @@
               <input type="hidden" id="domainMode" value="basic">
             </div>
           </div>
+          <!-- 企业类型配置（条件显示：业态模式=重点场所模式；用于「关联企业」行企业类型下拉候选） -->
+          <div class="form-row" id="enterpriseTypesRow" style="display:none">
+            <div class="form-item full-width">
+              <label class="form-label">企业类型 <span class="ent-type-hint">（配置重点场所「关联企业」行的企业类型下拉候选）</span></label>
+              <div class="ent-type-rows" id="entTypeRows"></div>
+              <button type="button" class="btn btn-default btn-sm" onclick="addEntTypeRow()">+ 添加企业类型</button>
+            </div>
+          </div>
           <div class="form-row">
             <div class="form-item">
               <label class="form-label">排序 <span class="required">*</span></label>
@@ -2430,6 +2441,12 @@
                 <label class="dynamic-form-option"><input type="radio" name="dynamicFormEnabled" value="1"> 是</label>
                 <label class="dynamic-form-option"><input type="radio" name="dynamicFormEnabled" value="0" checked> 否</label>
               </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-item full-width">
+              <label class="form-label">领域小类描述</label>
+              <textarea class="form-textarea" id="domainDesc" maxlength="500" placeholder="对该领域小类的详细描述"></textarea>
             </div>
           </div>
         </div>
@@ -2895,6 +2912,9 @@ function showToast(msg, type) {
       document.getElementById('industryCategory').disabled = true;
       const modeOptions = document.querySelector('.mode-options');
       if (modeOptions) modeOptions.classList.add('disabled');
+      // 业态模式只读提示（PRD：创建后不可修改）
+      const modeHint = document.getElementById('modeReadonlyHint');
+      if (modeHint) modeHint.style.display = '';
       const domainData = domainTableData.find(d => d.id === id);
       if (domainData) {
         loadDomainToForm(domainData);
@@ -2927,6 +2947,12 @@ function showToast(msg, type) {
         el.classList.toggle('selected', i === modeIdx);
       });
       document.getElementById('domainMode').value = data.mode || 'basic';
+
+      // 回填企业类型配置区（仅重点场所模式显示，PRD §3.2）
+      updateEntTypeSectionVisibility(data.mode || 'basic');
+      if (data.mode === 'special') {
+        renderEntTypeRows(data.enterprise_types);
+      }
 
       // 其他模式禁用动态表单
       const dfOptions = document.getElementById('dynamicFormEnabled');
@@ -3223,6 +3249,8 @@ function showToast(msg, type) {
       document.querySelectorAll('.mode-option').forEach(el => el.classList.remove('selected'));
       element.classList.add('selected');
       document.getElementById('domainMode').value = mode;
+      // 企业类型配置区：仅重点场所模式显示（PRD §3.2 企业类型配置区）
+      updateEntTypeSectionVisibility(mode);
       const noRadio = document.querySelector('input[name="dynamicFormEnabled"][value="0"]');
       if (currentMode !== mode && noRadio) {
         noRadio.checked = true;
@@ -3238,6 +3266,69 @@ function showToast(msg, type) {
         dfOptions.classList.remove('disabled');
         dfUpdateConfigPanelVisibility();
       }
+    }
+
+    // ============ 企业类型配置（业态模式=重点场所模式；「关联企业」行企业类型下拉候选） ============
+    function entTypeRowHtml(code, name) {
+      return '<div class="ent-type-row">' +
+        '<input type="text" class="form-input ent-type-code" placeholder="编码（如 OPERATOR）" maxlength="30" value="' + escapeHtml(code) + '" oninput="this.value=this.value.toUpperCase()">' +
+        '<input type="text" class="form-input ent-type-name" placeholder="名称（如 运营商）" maxlength="20" value="' + escapeHtml(name) + '">' +
+        '<button type="button" class="ent-type-del" onclick="removeEntTypeRow(this)">删除</button>' +
+        '</div>';
+    }
+
+    function renderEntTypeRows(list) {
+      const wrap = document.getElementById('entTypeRows');
+      if (!wrap) return;
+      const rows = (list && list.length) ? list : [{}]; // 空配置时保留一行空行
+      wrap.innerHTML = rows.map(t => entTypeRowHtml(t.code, t.name)).join('');
+    }
+
+    function addEntTypeRow() {
+      const wrap = document.getElementById('entTypeRows');
+      if (!wrap) return;
+      wrap.insertAdjacentHTML('beforeend', entTypeRowHtml('', ''));
+      // PRD §3.7：新增行后光标自动定位编码列
+      const last = wrap.lastElementChild;
+      if (last) { const codeInput = last.querySelector('.ent-type-code'); if (codeInput) codeInput.focus(); }
+    }
+
+    function removeEntTypeRow(btn) {
+      const row = btn.closest('.ent-type-row');
+      if (!row) return;
+      const wrap = document.getElementById('entTypeRows');
+      row.remove();
+      // 删空时保留一行空行
+      if (wrap && !wrap.querySelector('.ent-type-row')) {
+        wrap.innerHTML = entTypeRowHtml('', '');
+      }
+    }
+
+    function updateEntTypeSectionVisibility(mode) {
+      const rowEl = document.getElementById('enterpriseTypesRow');
+      if (rowEl) rowEl.style.display = (mode === 'special') ? '' : 'none';
+    }
+
+    // 收集企业类型（special 模式保存时调用）；返回 {list} 或 {error}
+    // 校验规则对齐 PRD §3.7：半空行合并提示 / 编码格式 / 编码重复 / 名称重复（2026-12-14 对齐补齐）
+    function collectEntTypes() {
+      const rows = document.querySelectorAll('#entTypeRows .ent-type-row');
+      const list = [];
+      const codeSet = new Set();
+      const nameSet = new Set();
+      for (const row of rows) {
+        const code = row.querySelector('.ent-type-code').value.trim().toUpperCase();
+        const name = row.querySelector('.ent-type-name').value.trim();
+        if (!code && !name) continue; // 整行空跳过
+        if (!code || !name) return { error: '请补全企业类型的编码和名称' };
+        if (!/^[A-Z_]+$/.test(code)) return { error: '编码仅支持大写字母和下划线' };
+        if (codeSet.has(code)) return { error: '类型编码已存在' };
+        if (nameSet.has(name)) return { error: '类型名称已存在' };
+        codeSet.add(code);
+        nameSet.add(name);
+        list.push({ code, name });
+      }
+      return { list };
     }
 
     // 显示监管单位选择弹窗
@@ -6495,6 +6586,22 @@ function showToast(msg, type) {
         return;
       }
 
+      // 企业类型收集（仅重点场所模式；其他模式清空）
+      let enterprise_types = [];
+      if (mode === 'special') {
+        const etResult = collectEntTypes();
+        if (etResult.error) {
+          showToast(etResult.error, 'warning');
+          return;
+        }
+        enterprise_types = etResult.list;
+        // PRD §3.7 至少一条：重点场所模式必须配置至少 1 个企业类型（2026-12-14 拍板 B）
+        if (enterprise_types.length === 0) {
+          showToast('请至少配置一个企业类型', 'warning');
+          return;
+        }
+      }
+
       // 处理排序号重复：如有重复，将冲突项顺延
       const editId = window._currentEditId;
       const conflictIds = [];
@@ -6555,6 +6662,7 @@ function showToast(msg, type) {
             ...domainTableData[idx],
             name, industry, industryName: industryMap[industry] || '',
             mode, status, dynamicFormEnabled, desc, sortOrder, supervisors, checklists,
+            enterprise_types,
             formSections: dynamicFormEnabled ? formSections : [],
             formFields: dynamicFormEnabled ? formFields : []
           };
@@ -6578,6 +6686,7 @@ function showToast(msg, type) {
         domainTableData.push({
           id: newId, name, industry, industryName: industryMap[industry] || '',
           mode, status, dynamicFormEnabled, desc, sortOrder: finalSortOrder, supervisors, checklists,
+          enterprise_types,
           formSections: dynamicFormEnabled ? formSections : [],
           formFields: dynamicFormEnabled ? formFields : []
         });
@@ -6611,6 +6720,11 @@ function showToast(msg, type) {
       const basicModeOption = document.querySelector('.mode-option');
       if (basicModeOption) basicModeOption.classList.add('selected');
       document.getElementById('domainMode').value = 'basic';
+      // 重置企业类型配置区与业态模式只读提示
+      updateEntTypeSectionVisibility('basic');
+      renderEntTypeRows(null);
+      const modeHint = document.getElementById('modeReadonlyHint');
+      if (modeHint) modeHint.style.display = 'none';
       // 清空监管单位表格
       const supBody = document.getElementById('supervisorTableBody');
       if (supBody) supBody.innerHTML = '';

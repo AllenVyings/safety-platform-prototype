@@ -644,6 +644,12 @@
       box-sizing: border-box;
       background: var(--bg-primary);
     }
+    /* 整改企业勾选（2026-12-14 方案A：label 整格可点+勾选行高亮+徽章） */
+    .kp-ent-row-active td { background: #f0f7ff; }
+    .kp-handler-check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .kp-handler-check input { margin: 0; cursor: pointer; }
+    .kp-handler-check span { font-size: 12px; color: var(--text-tertiary); border: 1px solid var(--border-section); border-radius: 10px; padding: 1px 8px; white-space: nowrap; transition: all .15s; }
+    .kp-handler-check input:checked + span { color: #fff; background: var(--primary); border-color: var(--primary); }
     .kp-inline-table td.check-cell {
       text-align: center;
       width: 70px;
@@ -925,12 +931,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      background: transparent; /* 覆盖 framework 全局 .section-title 的白底残留（卡片为 #fafafa，避免色带） */
     }
     .info-section .section-title::before {
       content: '';
       position: absolute;
       left: 0;
-      top: 2px;
+      top: calc(50% - 12.5px); /* 居中于文字行盒：50% - padding-bottom半值(4px) - border半值(0.5px) - 蓝条半高(8px)；原 top:2px 硬编码偏上 1.2px */
       width: 3px;
       height: 16px;
       background: var(--primary);
@@ -1337,7 +1344,7 @@
             </div>
             <!-- 关联企业区域 -->
             <div id="placeEnterpriseSection">
-              <div class="section-title" style="margin:0 0:12px 0; padding:0; font-size:var(--font-size-sm);">关联企业</div>
+              <div class="section-title" style="margin:0 0 12px 0; padding:0; font-size:var(--font-size-sm);">关联企业</div>
               <table class="kp-inline-table" id="fEnterpriseTable">
                 <thead id="fEnterpriseThead"></thead>
                 <tbody id="fEnterpriseTbody"></tbody>
@@ -1517,7 +1524,7 @@
     </div>
   </div>
 
-  <script src="../../js/domain-data.js?v=20261212b"></script>
+  <script src="../../js/domain-data.js?v=20261214a"></script>
   <script src="../../js/gov-user-data.js?v=20261104"></script>
   <script src="../../js/pagination.js"></script>
   <script src="../../js/shared/district-data.js?v=20261208"></script>
@@ -2067,7 +2074,13 @@
     function applyDomainHazardDefaults() {
       var hazardConfig = resolveEffectiveHazardConfig(currentDomainId);
       if (!hazardConfig) {
-        var defaultType = document.getElementById('fHandlerType').value;
+        // 严格单位配置缺失时回退领域主数据 hazardDefault（危险边坡类=政府方），仍无则下方兜底企业方
+        hazardConfig = getSharedHazardConfig(currentDomainId, getCurrentLoginOrgId());
+      }
+      if (!hazardConfig) {
+        // 无「领域监管·隐患责任配置」时默认企业方整改（PRD 分支规则两分支，空类型为未定义中间态）
+        var defaultType = document.getElementById('fHandlerType').value || 'enterprise';
+        document.getElementById('fHandlerType').value = defaultType;
         document.querySelectorAll('input[name="handlerTypeRadio"]').forEach(function(r) {
           r.checked = (r.value === defaultType);
         });
@@ -2076,10 +2089,10 @@
       }
 
       // 整改人
-      document.getElementById('fHandlerType').value = hazardConfig.handlerType || '';
-      // 同步分支 radio 状态
+      document.getElementById('fHandlerType').value = hazardConfig.handlerType || 'enterprise';
+      // 同步分支 radio 状态（与兜底后的值保持一致）
       document.querySelectorAll('input[name="handlerTypeRadio"]').forEach(function(r) {
-        r.checked = (r.value === hazardConfig.handlerType);
+        r.checked = (r.value === document.getElementById('fHandlerType').value);
       });
       renderHazardPersonOptions('handler');
       if (hazardConfig.handlerType === 'government' && hazardConfig.handlerUserIds && hazardConfig.handlerUserIds.length > 0) {
@@ -2189,8 +2202,9 @@
       document.getElementById('fStatus').value = p.status || '1';
       setRegionLabel(currentFormState.region);
 
-      renderEnterpriseRows();
       renderScanConfigList();
+      // 注意：关联企业表格延迟到 fHandlerType 设置后由 renderEnterpriseTable() 统一渲染——
+      // 提前渲染会以上一次弹窗残留的整改人类型走分支（government 分支会清空 is_hazard_handler，导致企业方责任方回显丢失）
 
       // 隐患处置配置：优先使用场所自身配置，否则回退到领域监管配置
       if (p.hazard_handler_type) {
@@ -2497,6 +2511,16 @@
         const e = KEY_PLACE_ENTERPRISE_POOL.find(x => x.id === value);
         row.ent_id = value;
         row.ent_name = e ? e.name : '';
+        // 2026-12-14 方案A：整改企业勾选联动 — 选完企业全表无勾选时自动勾选当前行；清空责任方行企业时提醒
+        if (document.getElementById('fHandlerType').value === 'enterprise') {
+          if (!value && row.is_hazard_handler) {
+            row.is_hazard_handler = false;
+            showToast('已清除该行「整改企业」勾选，请重新勾选 1 家', 'warning');
+          } else if (value && !currentFormState.enterprises.some(x => x.ent_id && x.is_hazard_handler)) {
+            row.is_hazard_handler = true;
+          }
+          renderEnterpriseRows();
+        }
       } else if (field === 'is_hazard_handler') {
         row[field] = value;
         renderHazardPersonOptions('handler');
@@ -2518,7 +2542,7 @@
         thead.innerHTML = '<tr>' +
           '<th style="width:110px;">企业类型</th>' +
           '<th>企业名称</th>' +
-          '<th class="check-cell">隐患整改责任方</th>' +
+          '<th class="check-cell">整改企业 <span style="font-weight:400;color:var(--text-tertiary);font-size:12px;">（勾选 1 家）</span></th>' +
           '<th style="width:60px;">操作</th>' +
           '</tr>';
       } else {
@@ -2563,11 +2587,14 @@
 
         var cell3Html;
         if (isEnterprise) {
+          // 2026-12-14 方案A：label 整格可点 + 「整改企业」徽章（checked 高亮），提升勾选可发现性
           cell3Html = '<td class="check-cell">' +
+            '<label class="kp-handler-check">' +
             '<input type="radio" name="hazardHandlerRadio" value="' + idx + '" ' +
             (row.is_hazard_handler ? 'checked' : '') +
             ' onchange="onHazardHandlerRadioChange(' + idx + ')">' +
-            '</td>';
+            '<span>整改企业</span>' +
+            '</label></td>';
         } else {
           if (row.is_hazard_handler) { row.is_hazard_handler = false; }
           cell3Html = '<td class="check-cell">' +
@@ -2575,7 +2602,7 @@
             '</td>';
         }
 
-        return '<tr>' +
+        return '<tr class="' + (isEnterprise && row.is_hazard_handler ? 'kp-ent-row-active' : '') + '">' +
           '<td><select onchange="onEnterpriseRowChange(' + idx + ',\'type_code\',this.value)">' +
           '<option value="">请选择</option>' + typeOpts + '</select></td>' +
           '<td><select onchange="onEnterpriseRowChange(' + idx + ',\'ent_id\',this.value)">' +
@@ -2616,6 +2643,7 @@
         e.is_hazard_handler = (i === checkedIdx);
       });
       renderHazardPersonOptions('handler');
+      renderEnterpriseRows(); // 2026-12-14 方案A：重渲染以更新勾选行高亮 class
     }
 
     // ========== 隐患整改人下拉（类型变更时调用） ==========
