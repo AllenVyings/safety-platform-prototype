@@ -301,8 +301,12 @@
         var raw = localStorage.getItem('safety_mobile_session');
         var s = null;
         try { s = raw ? JSON.parse(raw) : null; } catch (e) { s = null; }
-        if (!s || s.portalType !== kind) {
-          var data = JSON.parse(JSON.stringify(MOBILE_DEMO_SESSIONS[kind]));
+        var seed = MOBILE_DEMO_SESSIONS[kind];
+        /* 判重双键 portalType + activeDomainId（与 index.html 同批，2026-12-16）：
+           ent/proj 种子共用 portalType='ent'，仅按端别判重会跳过种子残留他端主体数据 */
+        if (!s || s.portalType !== seed.portalType ||
+            (s.activeDomainId || undefined) !== (seed.activeDomainId || undefined)) {
+          var data = JSON.parse(JSON.stringify(seed));
           data.loginTime = Date.now();
           localStorage.setItem('safety_mobile_session', JSON.stringify(data));
         }
