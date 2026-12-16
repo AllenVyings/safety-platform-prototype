@@ -386,7 +386,7 @@
       <!-- 快捷入口 -->
       <div style="margin-top:var(--wc-gap-lg);position:relative;z-index:1;padding:0 var(--wc-page-padding);">
         <div class="ec-quick-grid" id="homeQuickGrid">
-          <div class="ec-quick-item">
+          <div class="ec-quick-item" onclick="onQuickMain()">
             <div class="ec-quick-icon"><img src="../../安全码小程序/quick-info.png" alt=""></div>
             <div class="ec-quick-label">基本信息</div>
           </div>
@@ -1047,6 +1047,16 @@
       }
       window.location.href = 'gov-portal.html';
     }
+    /* ========== 首项快捷入口（按会话模式分流，G4 2026-12-16） ==========
+       project 模式显示「项目信息」→ 下钻 project-info.html；
+       basic（基本信息）/special（场所信息）/other 等模式维持原状无跳转，避免跨模式污染 */
+    function onQuickMain() {
+      try {
+        var cfg = (typeof MobilePageConfig !== 'undefined' && MobilePageConfig.getHomeConfig) ? MobilePageConfig.getHomeConfig() : null;
+        if (cfg && cfg.mode === 'project') safeNavigate('project-info');
+      } catch (e) { /* 静默：配置缺失时维持无响应现状 */ }
+    }
+
     function safeNavigate(page) {
       if (page === 'check-list') {
         var shown = document.getElementById('homeEntityName');
@@ -1067,7 +1077,8 @@
         // 独立打开时，直接跳转到同目录下的页面
         var map = { 'scan':'scan.html','check-list':'check-list.html','hazard-stats':'hazard-stats.html',
           'inspection-stats':'inspection-stats.html','control-list':'control-list.html',
-          'place-code':'place-code.html','hazard-code':'hazard-code.html' };
+          'place-code':'place-code.html','hazard-code':'hazard-code.html',
+          'project-info':'project-info.html' };
         window.location.href = map[page] || (page + '.html');
       }
     }

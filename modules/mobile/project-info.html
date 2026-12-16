@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>项目信息</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       项目信息 · 移动端项目码下钻（G4，2026-12-16，项目码模式-PRD V1.2 §8 G4）
+       入口：enterprise-code.html（project 会话）快捷入口「项目信息」
+       数据源：js/shared/unified-demo-data.js getUnifiedProject()（统一项目数据模型，
+       与超管端/政府端项目管理同源——PRD §4.2）
+       骨架参照 action-detail.html 生产级下钻页（IN_SHELL 外壳返回键承担 +
+       setMobileNavTitle；独立打开自绘返回键）；头部渐变对齐项目码品牌
+       （PAGE_GRADIENTS.ent_project 蓝系同源）。
+       责任体卡按 parties 数据驱动渲染（色板对齐 PC 项目模式四方四色：
+       建设蓝/施工绿/监理黄/分包紫，分包紫预留 partyType=4）。
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--wc-page-bg, #f5f6f8); }
+
+    /* ---- 头部：项目码品牌蓝渐变（PAGE_GRADIENTS.ent_project 同源收敛版） ---- */
+    .pi-head.shell { padding-top: 100px; } /* 外壳内避开导航带（H2，同 action-detail） */
+    .pi-head {
+      flex: none;
+      background-image: linear-gradient(180deg, #1068ff 0%, #3d86ff 42%, #5a9aff 74%, #b8d4fe 100%);
+      padding: 16px 16px 14px;
+      color: #fff;
+    }
+    .pi-topbar { display: flex; align-items: center; gap: 8px; height: 30px; }
+    .pi-back { display: flex; align-items: center; gap: 2px; font-size: 13px; color: rgba(255,255,255,.95); cursor: pointer; padding: 4px 6px 4px 0; flex: none; }
+    .pi-back:active { opacity: .7; }
+    .pi-back svg { width: 18px; height: 18px; }
+    .pi-eyebrow { flex: 1; text-align: center; font-size: 10px; font-weight: 500; letter-spacing: 3px; color: rgba(255,255,255,.6); margin-right: 60px; }
+    .pi-title { margin-top: 8px; font-size: 20px; font-weight: 700; line-height: 1.35; text-shadow: 0 1px 6px rgba(10,40,110,.3); }
+    .pi-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pi-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 4px; background: rgba(255,255,255,.16); color: rgba(255,255,255,.88); white-space: nowrap; }
+    .pi-tag .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+
+    /* ---- 内容区 ---- */
+    .pi-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 0 24px; }
+    .pi-body::-webkit-scrollbar { display: none; }
+    .pi-card { background: var(--wc-card-bg, #fff); border-radius: 14px; margin: 10px 16px 0; padding: 14px; box-shadow: var(--wc-shadow-card-sm, 0 1px 4px rgba(15,40,80,.05)); }
+    .pi-card h3 { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 600; color: #1f2a3a; }
+    .pi-card h3::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: #1068ff; flex: none; }
+    .pi-card h3 .cnt { margin-left: auto; font-size: 12px; font-weight: 600; color: #1068ff; }
+
+    /* 基本信息：label-value 行式 */
+    .pi-rows { margin-top: 6px; }
+    .pi-row { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px dashed #e8ecf2; font-size: 13px; line-height: 1.6; }
+    .pi-row:last-child { border-bottom: none; }
+    .pi-row .lb { flex: none; width: 82px; color: #9aa3b2; }
+    .pi-row .vl { flex: 1; min-width: 0; color: #1f2a3a; font-weight: 500; word-break: break-all; }
+
+    /* 项目描述 */
+    .pi-desc { font-size: 14px; line-height: 1.8; color: #3b4657; margin-top: 10px; text-align: left; }
+
+    /* 责任体卡（数据驱动，色板对齐 PC 项目模式四方四色） */
+    .pi-parties { margin-top: 10px; }
+    .pi-party { display: flex; gap: 10px; background: #f8fafc; border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; overflow: hidden; }
+    .pi-party:last-child { margin-bottom: 0; }
+    .pi-party .bar { flex: none; width: 4px; border-radius: 2px; align-self: stretch; }
+    .pi-party .bd { flex: 1; min-width: 0; }
+    .pi-party .pt { display: flex; align-items: center; gap: 6px; }
+    .pi-party .pt .type { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+    .pi-party .pt .nm { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #1f2a3a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pi-party .meta { margin-top: 5px; font-size: 12px; color: #6b7280; line-height: 1.7; word-break: break-all; }
+    .pi-party .meta b { color: #3b4657; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="m-page">
+    <div class="pi-head" id="piHead"></div>
+    <div class="pi-body" id="piBody"></div>
+  </div>
+
+  <script src="../../js/shared/unified-demo-data.js"></script>
+  <script>
+    /* ========== 外壳判定（同 action-detail 先例） ========== */
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+    if (IN_SHELL) document.getElementById('piHead').classList.add('shell');
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    /* ========== 映射（对齐 PC project-manage 口径） ========== */
+    var CAT_MAP = { '1': '在建项目', '2': '运营项目' };
+    var STATUS_MAP = { '1': '未开工', '2': '在建', '3': '停工', '4': '竣工' };            // 在建项目
+    var OP_STATUS_MAP = { '1': '正常运营', '2': '暂停运营', '3': '关闭' };               // 运营项目
+    var PARTY_COLORS = { 1: '#1068ff', 2: '#12C16E', 3: '#fa8c16', 4: '#722ed1' };      // 建设/施工/监理/分包
+    var PARTY_FALLBACK = '#6b7280';
+    var CODE_COLOR_MAP = { green: '#12C16E', yellow: '#FFD838', red: '#FF071B' };
+
+    /* ========== 数据（统一项目数据模型，读取即消费） ========== */
+    function loadProject() {
+      try {
+        if (typeof getUnifiedProject === 'function') {
+          var p = getUnifiedProject();
+          if (p && p.projectName) return p;
+        }
+      } catch (e) { /* 统一源缺失时走兜底 */ }
+      /* 兜底：统一源加载失败时不渲染空页（异常即停，提示数据不可用） */
+      return null;
+    }
+
+    function statusText(p) {
+      if (String(p.projectCategory) === '2') return OP_STATUS_MAP[String(p.projectStatus)] || '—';
+      return STATUS_MAP[String(p.projectStatus)] || '—';
+    }
+
+    /* ========== 渲染 ========== */
+    function render() {
+      var p = loadProject();
+      var head = document.getElementById('piHead');
+      var body = document.getElementById('piBody');
+
+      if (!p) {
+        head.innerHTML = '<div class="pi-topbar">' + backHTML() + '<span class="pi-eyebrow">项目信息</span></div>';
+        body.innerHTML = '<div class="pi-card"><h3>数据不可用</h3><div class="pi-desc">统一项目数据源（unified-demo-data.js）加载失败，请检查页面引用后重试。</div></div>';
+        return;
+      }
+
+      if (IN_SHELL && typeof window.parent.setMobileNavTitle === 'function') {
+        try { window.parent.setMobileNavTitle('项目信息'); } catch (e) {}
+      }
+
+      var cc = CODE_COLOR_MAP[p.codeColor] || '#12C16E';
+      head.innerHTML =
+        '<div class="pi-topbar">' + backHTML() + '<span class="pi-eyebrow">项目信息</span></div>' +
+        '<div class="pi-title">' + esc(p.projectName) + '</div>' +
+        '<div class="pi-tags">' +
+          '<span class="pi-tag"><span class="dot" style="background:' + cc + '"></span>' + esc(p.codeColor === 'red' ? '红码' : p.codeColor === 'yellow' ? '黄码' : '绿码') + '</span>' +
+          '<span class="pi-tag">' + esc(statusText(p)) + '</span>' +
+          '<span class="pi-tag">' + esc(p.domainName || '') + '</span>' +
+        '</div>';
+
+      var region = [p.regionName, p.streetName, p.communityName, p.gridName].filter(function(x) { return x; }).join(' · ');
+      var rows = [
+        ['项目编号', p.projectNo],
+        ['项目类别', CAT_MAP[String(p.projectCategory)] || '—'],
+        ['项目状态', statusText(p)],
+        ['项目类型', p.projectType],
+        ['领域小类', p.domainName],
+        ['所属区域', region],
+        ['项目地址', p.address],
+        ['安全码编号', p.safetyCode],
+        ['监管机构', p.supervisionGroupName],
+        ['创建时间', p.createTime]
+      ];
+      var rowsHTML = '';
+      for (var i = 0; i < rows.length; i++) {
+        if (!rows[i][1]) continue;
+        rowsHTML += '<div class="pi-row"><span class="lb">' + rows[i][0] + '</span><span class="vl">' + esc(rows[i][1]) + '</span></div>';
+      }
+
+      var partiesHTML = '';
+      var parties = p.parties || [];
+      for (var j = 0; j < parties.length; j++) {
+        var pt = parties[j];
+        var color = PARTY_COLORS[pt.partyType] || PARTY_FALLBACK;
+        partiesHTML +=
+          '<div class="pi-party">' +
+            '<div class="bar" style="background:' + color + '"></div>' +
+            '<div class="bd">' +
+              '<div class="pt"><span class="type" style="color:' + color + ';background:' + color + '1a">' + esc(pt.partyTypeName || '') + '</span>' +
+              '<span class="nm">' + esc(pt.partyName || '') + '</span></div>' +
+              '<div class="meta">统一社会信用代码：<b>' + esc(pt.creditCode || '—') + '</b></div>' +
+              '<div class="meta">联系人：<b>' + esc(pt.contactName || '—') + '</b>　电话：<b>' + esc(pt.contactPhone || '—') + '</b></div>' +
+            '</div>' +
+          '</div>';
+      }
+      if (!parties.length) partiesHTML = '<div class="pi-desc">暂无责任体数据</div>';
+
+      body.innerHTML =
+        '<div class="pi-card"><h3>基本信息</h3><div class="pi-rows">' + rowsHTML + '</div></div>' +
+        (p.description ? '<div class="pi-card"><h3>项目描述</h3><div class="pi-desc">' + esc(p.description) + '</div></div>' : '') +
+        '<div class="pi-card"><h3>责任体<span class="cnt">' + parties.length + ' 方</span></h3><div class="pi-parties">' + partiesHTML + '</div></div>';
+    }
+
+    /* 独立打开 / mobile-index（无导航条）：自绘返回键；外壳内返回由外壳导航键承担 */
+    function backHTML() {
+      return IN_SHELL ? '' :
+        '<span class="pi-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>';
+    }
+    function goBack() {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral('enterprise-code'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('enterprise-code'); return; }
+      }
+      window.location.href = 'enterprise-code.html'; /* project 会话已在 localStorage，读会话渲染项目码品牌 */
+    }
+
+    render();
+  </script>
+</body>
+</html>
