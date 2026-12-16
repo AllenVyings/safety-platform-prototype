@@ -235,6 +235,23 @@
     /* ========== 优化：空状态操作 + 列表底部 ========== */
     .m-empty-action { margin-top: var(--wc-gap-lg); }
     .tl-list-footer { text-align: center; color: var(--wc-text-placeholder); font-size: var(--wc-font-small); padding: var(--wc-gap-lg) 0; }
+    /* ========== 企业/项目任务形态（BR-TSK-01，2026-12-16 任务管理-PRD V1.0） ========== */
+    .ent-tabs { display: flex; padding: 0 16px 8px; }
+    .ent-tab { flex: 1; text-align: center; font-size: 14px; color: #6b7280; padding: 9px 0; cursor: pointer; position: relative; }
+    .ent-tab.active { color: #1068ff; font-weight: 600; }
+    .ent-tab.active::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 0; height: 3px; border-radius: 2px; background: #1068ff; }
+    .ent-task-card { background: var(--wc-card-bg, #fff); border-radius: 10px; margin: 0 12px 10px; padding: 12px 14px; cursor: pointer; }
+    .ent-task-card:active { background: #f7f8fa; }
+    .ent-task-card.is-overdue { background: #fff5f5; }
+    .ent-task-top { display: flex; align-items: flex-start; gap: 8px; }
+    .ent-task-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #1f2a3a; line-height: 1.5; }
+    .ent-badge { flex: none; font-size: 11px; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+    .ent-badge.b-pending { color: #1068ff; background: #eaf1ff; }
+    .ent-badge.b-progress { color: #fa8c16; background: #fff7e6; }
+    .ent-badge.b-overdue { color: #dc2626; background: #fdecea; }
+    .ent-badge.b-done { color: #16a34a; background: #e7f6ec; }
+    .ent-task-meta { margin-top: 6px; font-size: 12px; color: #9aa3b2; line-height: 1.6; }
+    .ent-due-over { color: #dc2626; font-weight: 600; font-style: normal; }
   </style>
 </head>
 <body>
@@ -349,6 +366,133 @@
   </div>
 
   <script>
+    // ===== 会话分流守卫（BR-TSK-01，2026-12-16 任务管理-PRD V1.0）=====
+    // ent/proj 会话 = 企业任务形态（两类任务+统计三数+两页签）；gov 会话 = 政府执行端现状（下方全部既有逻辑不动）
+    (function () {
+      var _sess = null;
+      try { _sess = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null'); } catch (e) {}
+      if (!_sess || _sess.portalType !== 'ent') return; // gov / 未登录 → 走现状
+
+      // proj 会话顶层无 mode 字段（mode 在 identities[0]）——用主体唯一键判定（与会话种子判重同键，2026-12-16）
+      var IS_PROJ = (_sess.mode === 'project') || _sess.activeDomainId === 'CONS_001';
+
+      // 演示数据（同源口径：ent=天道医药对象集 / proj=南山科技园对象集，G2）
+      var ENT_TASKS = [
+        { tab: 'inspect', title: '日常安全巡查表 · 1号生产车间', obj: '1号生产车间', person: '李四',
+          due: '2026-12-16', status: 'pending', statusLabel: '待执行', target: 'check-list' },
+        { tab: 'inspect', title: '月度消防检查表 · 材料仓库', obj: '材料仓库', person: '王五',
+          due: '2026-12-14', status: 'overdue', statusLabel: '已逾期', target: 'check-list' },
+        { tab: 'inspect', title: '电气安全检查表 · 配电室', obj: '配电室', person: '李四',
+          due: '2026-12-20', status: 'pending', statusLabel: '待执行', target: 'check-list' },
+        { tab: 'inspect', title: '月度消防检查表 · 办公楼', obj: '办公楼', person: '赵六',
+          due: '2026-12-10', status: 'done', statusLabel: '已完成', target: 'check-detail' },
+        { tab: 'reform', title: '电动车充电区线路老化，需更换线路并加装防护', obj: '电动车充电区', person: '王五',
+          due: '2026-12-13', status: 'overdue', statusLabel: '待整改', target: 'hazard-detail' },
+        { tab: 'reform', title: '危化品存储柜通风装置故障', obj: '危化品存储柜', person: '李四',
+          due: '2026-12-18', status: 'progress', statusLabel: '整改中', target: 'hazard-detail' },
+        { tab: 'reform', title: '2号生产车间安全出口标识缺失', obj: '2号生产车间', person: '赵六',
+          due: '2026-12-22', status: 'pending', statusLabel: '待整改', target: 'hazard-detail' },
+        { tab: 'reform', title: '办公楼消防通道堆放杂物已清理', obj: '办公楼', person: '王五',
+          due: '2026-12-08', status: 'done', statusLabel: '已完成', target: 'hazard-detail' }
+      ];
+      var PROJ_TASKS = [
+        { tab: 'inspect', title: '施工用电安全检查表 · 1号楼施工区', obj: '1号楼施工区', person: '施工张三',
+          due: '2026-12-16', status: 'pending', statusLabel: '待执行', target: 'check-list' },
+        { tab: 'inspect', title: '高处作业防护检查表 · 2号楼外立面', obj: '2号楼外立面', person: '监理李四',
+          due: '2026-12-19', status: 'pending', statusLabel: '待执行', target: 'check-list' },
+        { tab: 'inspect', title: '基坑支护巡查表 · 地下室区域', obj: '地下室区域', person: '施工张三',
+          due: '2026-12-12', status: 'overdue', statusLabel: '已逾期', target: 'check-list' },
+        { tab: 'inspect', title: '塔吊月检表 · 塔吊作业区', obj: '塔吊作业区', person: '施工张三',
+          due: '2026-12-09', status: 'done', statusLabel: '已完成', target: 'check-detail' },
+        { tab: 'reform', title: '地下室临边防护栏缺损，需补装', obj: '地下室区域', person: '施工张三',
+          due: '2026-12-15', status: 'overdue', statusLabel: '待整改', target: 'hazard-detail' },
+        { tab: 'reform', title: '2号楼外立面安全网破损更换', obj: '2号楼外立面', person: '施工张三',
+          due: '2026-12-21', status: 'progress', statusLabel: '整改中', target: 'hazard-detail' },
+        { tab: 'reform', title: '材料堆场灭火器配置不足', obj: '材料堆场', person: '施工张三',
+          due: '2026-12-24', status: 'pending', statusLabel: '待整改', target: 'hazard-detail' },
+        { tab: 'reform', title: '基坑积水已抽排完毕', obj: '地下室区域', person: '监理李四',
+          due: '2026-12-10', status: 'done', statusLabel: '已完成', target: 'hazard-detail' }
+      ];
+
+      var DATA = IS_PROJ ? PROJ_TASKS : ENT_TASKS;
+      var today = new Date();
+      function daysDiff(ds) {
+        var p = ds.split('-');
+        return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+      }
+      var TASKS = DATA.map(function (t) { t.dd = daysDiff(t.due); return t; });
+
+      var curTab = 'inspect';
+      var curStatus = 'all';
+      var STATUS_FILTERS = [
+        { v: 'all', label: '全部' }, { v: 'pending', label: '待执行/待整改' },
+        { v: 'progress', label: '整改中' }, { v: 'overdue', label: '已逾期' }, { v: 'done', label: '已完成' }
+      ];
+
+      function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+      function renderHead() {
+        var todo = TASKS.filter(function (t) { return t.status !== 'done'; }).length;
+        var dueToday = TASKS.filter(function (t) { return t.status !== 'done' && t.dd === 0; }).length;
+        var overdue = TASKS.filter(function (t) { return t.status !== 'done' && t.dd < 0; }).length;
+        document.querySelector('.tl-header').innerHTML =
+          '<div class="tl-stat-row">' +
+          '<div class="tl-stat"><div class="tl-stat-num">' + todo + '</div><div class="tl-stat-label">待办</div></div>' +
+          '<div class="tl-stat"><div class="tl-stat-num">' + dueToday + '</div><div class="tl-stat-label">今日到期</div></div>' +
+          '<div class="tl-stat is-overdue"><div class="tl-stat-num">' + overdue + '</div><div class="tl-stat-label">已逾期</div></div>' +
+          '</div>';
+      }
+
+      function renderTabs() {
+        var chips = STATUS_FILTERS.map(function (f) {
+          return '<span class="tl-chip' + (curStatus === f.v ? ' active' : '') + '" onclick="setEntStatus(\'' + f.v + '\')">' + esc(f.label) + '</span>';
+        }).join('');
+        document.querySelector('.tl-body').innerHTML =
+          '<div class="ent-tabs">' +
+          '<div class="ent-tab' + (curTab === 'inspect' ? ' active' : '') + '" onclick="setEntTab(\'inspect\')">排查任务</div>' +
+          '<div class="ent-tab' + (curTab === 'reform' ? ' active' : '') + '" onclick="setEntTab(\'reform\')">整改任务</div>' +
+          '</div>' +
+          '<div class="tl-filter-row" style="padding:0 16px 8px;">' + chips + '</div>' +
+          '<div id="entList"></div>';
+        renderList();
+      }
+
+      function renderList() {
+        var list = TASKS.filter(function (t) { return t.tab === curTab; });
+        if (curStatus === 'progress') list = list.filter(function (t) { return t.status === 'progress'; });
+        else if (curStatus !== 'all') list = list.filter(function (t) { return t.status === curStatus; });
+        // 排序：逾期置顶（dd 升序）→ 未完成按到期升序 → 已完成沉底（BR-TSK-04）
+        list.sort(function (a, b) {
+          var w = function (t) { return t.status === 'done' ? 2 : (t.dd < 0 ? 0 : 1); };
+          return w(a) - w(b) || (a.dd - b.dd);
+        });
+        var html = list.map(function (t) {
+          var overdue = t.status !== 'done' && t.dd < 0;
+          return '<div class="ent-task-card' + (overdue ? ' is-overdue' : '') + '" onclick="navTo(\'' + t.target + '\')">' +
+            '<div class="ent-task-top"><div class="ent-task-title">' + esc(t.title) + '</div>' +
+            '<span class="ent-badge b-' + t.status + '">' + esc(t.statusLabel) + '</span></div>' +
+            '<div class="ent-task-meta">' + esc(t.obj) + ' · 负责人 ' + esc(t.person) + ' · ' + (overdue ? '<b class="ent-due-over">已逾期 ' + (-t.dd) + ' 天</b>' : '到期 ' + esc(t.due)) + '</div>' +
+            '</div>';
+        }).join('');
+        if (!list.length) html = '<div class="m-empty"><div class="m-empty-icon">📋</div><div class="m-empty-text">暂无匹配任务</div></div>';
+        document.getElementById('entList').innerHTML = html;
+      }
+
+      window.setEntTab = function (v) { curTab = v; renderTabs(); };
+      window.setEntStatus = function (v) { curStatus = v; renderTabs(); };
+      window.navTo = window.navTo || function (p) {
+        try {
+          if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral(p); return; }
+          if (window.parent && window.parent !== window && typeof window.parent.navigateTo === 'function') { window.parent.navigateTo(p); return; }
+        } catch (e) {}
+        window.location.href = p + '.html';
+      };
+
+      function boot() { renderHead(); renderTabs(); }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+      else boot();
+      return; // ENT/PROJ 形态到此结束，不执行下方 gov 逻辑
+    })();
     // ===== 任务数据 =====
     var tasks = [
       {
@@ -691,18 +835,26 @@
 
     // ===== 点击空白关闭浮层 =====
     document.addEventListener('click', function(e) {
-      if (!e.target.closest('.tl-sort-btn') && !e.target.closest('.tl-sort-popup')) {
-        document.getElementById('sortPopup').classList.remove('show');
+      // ENT/PROJ 形态接管后浮层元素已随 .tl-body 重写消失——判空防 document 级委托踩 null（2026-12-16）
+      var sortPopup = document.getElementById('sortPopup');
+      if (sortPopup && !e.target.closest('.tl-sort-btn') && !e.target.closest('.tl-sort-popup')) {
+        sortPopup.classList.remove('show');
       }
-      if (!e.target.closest('.tl-source-btn') && !e.target.closest('.tl-source-popup')) {
-        document.getElementById('sourcePopup').classList.remove('show');
-        document.getElementById('sourceBtn').classList.remove('active');
+      var sourcePopup = document.getElementById('sourcePopup');
+      var sourceBtn = document.getElementById('sourceBtn');
+      if (sourcePopup && sourceBtn && !e.target.closest('.tl-source-btn') && !e.target.closest('.tl-source-popup')) {
+        sourcePopup.classList.remove('show');
+        sourceBtn.classList.remove('active');
       }
     });
 
     // ===== 初始渲染 =====
-    document.querySelector('.tl-stat[data-status="all"]').classList.add('active');
-    renderTasks();
+    // ENT/PROJ 形态已由守卫接管（entList 存在）时跳过 gov 初始渲染——
+    // IIFE 的 return 挡不住同块后续代码，gov 的 renderTasks 会因统计元素已被重写而 null.classList（2026-12-16）
+    if (!document.getElementById('entList')) {
+      document.querySelector('.tl-stat[data-status="all"]').classList.add('active');
+      renderTasks();
+    }
   </script>
 <script src="../../js/mobile-session.js?v=20261208"></script>
 <script src="../../js/annotations.js?v=20261209"></script>
