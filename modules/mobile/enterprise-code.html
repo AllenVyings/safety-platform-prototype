@@ -100,14 +100,15 @@
     /* 绿码率折线 */
     .gov-trend-title { font-size: 13px; font-weight: 600; color: #444; padding: 10px 0 2px; }
     .gov-trend-svg { display: block; width: 100%; }
-    /* 领域小类统计行（2026-12-08 大块垂直定稿：左名+蓝色大数字 | 右大 donut）；2026-12-09 B 按压态 */
-    .gov-domain-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 18px; }
+    /* 领域小类统计行（2026-12-08 大块垂直定稿：左名+蓝色大数字 | 右大 donut）；2026-12-09 B 按压态；
+       2026-12-16 视觉强化对标真实系统：名称 20px/700、数字 38px、箭头 20px（可点击下钻领域对象列表） */
+    .gov-domain-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 18px; cursor: pointer; }
     .gov-domain-row:active { background: #f7f8fa; }
     .gov-total-row:active { background: #f7f8fa; }
-    .gov-domain-left { flex: 1; min-width: 0; margin-right: 10px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-    .gov-domain-name { font-size: 16px; font-weight: 600; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-    .gov-domain-num { font-size: 30px; font-weight: 700; color: var(--primary, #1677ff); line-height: 1.1; flex-shrink: 0; display: flex; align-items: baseline; }
-    .gov-domain-num .arrow { font-size: 16px; color: #b9c2cf; margin-left: 5px; font-weight: 400; }
+    .gov-domain-left { flex: 1; min-width: 0; margin-right: 10px; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+    .gov-domain-name { font-size: 20px; font-weight: 700; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+    .gov-domain-num { font-size: 38px; font-weight: 700; color: var(--primary, #1677ff); line-height: 1.1; flex-shrink: 0; display: flex; align-items: baseline; }
+    .gov-domain-num .arrow { font-size: 20px; color: #9aa3b2; margin-left: 6px; font-weight: 700; }
     .gov-domain-right { display: flex; align-items: center; flex-shrink: 0; }
     .ec-qr-time { font-size: var(--wc-font-tiny); color: var(--wc-text-disabled); margin-top: var(--wc-gap-sm); }
 
@@ -1282,6 +1283,26 @@
       nameEl.insertAdjacentElement('afterend', bar);
     }
 
+    /* ========== 首页领域小类统计行下钻（2026-12-16）：与列表 Tab 下钻同一 domain-objects 页 ==========
+       传参 selectedDomainSubcat（id 为主）+ doFromSource='home'（返回分流：首页进→返回回首页，
+       列表进→返回回列表）；外壳返回键走 mobileNav 导航栈天然分流，doFromSource 供页内自绘返回键兜底。 */
+    function goDomainFromHome(id, name) {
+      try {
+        localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: id, name: name }));
+        localStorage.setItem('doFromSource', 'home');
+      } catch (e) {}
+      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+        window.parent.mobileNavNeutral('domain-objects');
+      } else {
+        window.location.href = 'domain-objects.html';
+      }
+      try {
+        var _p = (window.parent && window.parent !== window) ? window.parent : null;
+        var _fn = _p && (_p.setMobileInfoPage || _p.setInfoPage);
+        if (typeof _fn === 'function') _fn(name);
+      } catch (e) {}
+    }
+
     /* ========== gov 统计大卡（参考图形态：总量3D饼+绿码率折线+领域小类统计） ========== */
 
     /* 伪 3D 饼 SVG：椭圆顶面扇区 + 侧壁厚度 + 底部投影盘（segs=[{color,pct}]，12 点起顺时针） */
@@ -1437,7 +1458,7 @@
       return DOMAIN_TABLE_DATA.filter(function(d) {
         return String(d.status) === '1' && supervised((d.supervisors || []).map(function(su) { return su.orgId; }));
       }).sort(function(a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); })
-        .map(function(d) { return { name: d.name, stat: byDomain[d.id] }; })
+        .map(function(d) { return { id: d.id, name: d.name, stat: byDomain[d.id] }; })
         .filter(function(x) { return x.stat && x.stat.total > 0; });
     }
 
@@ -1482,7 +1503,8 @@
         else if (ipct(st.yellow) >= ipct(st.red)) dom = 'yellow';
         else dom = 'red';
         var folded = ri >= FOLD_N ? ' is-folded' : '';
-        html += '<div class="gov-domain-row' + folded + '" data-dom="' + dom + '" onclick="safeNavigate(\'control-list\')" title="' + r.name.replace(/"/g, '&quot;') + '">'
+        /* 点击下钻该领域小类对象列表（domain-objects，来源标记 home 供返回分流，2026-12-16） */
+        html += '<div class="gov-domain-row' + folded + '" data-dom="' + dom + '" onclick="goDomainFromHome(\'' + r.id + '\',\'' + _escAttr(r.name) + '\')" title="' + r.name.replace(/"/g, '&quot;') + '">'
           + '<div class="gov-domain-left"><div class="gov-domain-name">' + r.name + '</div>'
           + '<div class="gov-domain-num">' + st.total + '<span class="arrow">&#8250;</span></div></div>'
           + '<div class="gov-domain-right"><div class="gov-domain-chart">'
@@ -1529,6 +1551,6 @@
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script src="../../js/shared/gov-objects.js?v=20261216a"></script>
   <script>initHomePage();</script>
-  <script src="../../js/annotations.js?v=20261216b"></script>
+  <script src="../../js/annotations.js?v=20261216d"></script>
 </body>
 </html>

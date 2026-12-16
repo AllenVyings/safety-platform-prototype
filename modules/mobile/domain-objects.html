@@ -92,6 +92,7 @@
     .gov-type-ent { background: #e6f4ff; color: #1677ff; }
     .gov-type-project { background: #fff4e6; color: #fa8c16; }
     .gov-type-keyplace { background: #f0fff4; color: #52c41a; }
+    .gov-type-other { background: #f5f5fa; color: #722ed1; }
 
     /* ---- 统计看板（简版：三色分布 + 类型分布，演示数据驱动） ---- */
     .st-card { background: var(--wc-card-bg, #fff); border-radius: 10px; margin: 12px 12px 0; padding: 15px 16px; }
@@ -112,7 +113,11 @@
     .st-note { font-size: 11px; color: #9aa3b2; margin-top: 10px; }
     .st-scene { display: inline-block; font-size: 12px; color: #1677ff; border: 1px solid #91caff; border-radius: 4px; padding: 3px 9px; background: #fff; margin-bottom: 12px; }
 
-    .do-empty { margin: 40px 24px; text-align: center; color: #9aa3b2; font-size: 13px; line-height: 1.8; }
+    /* ---- 空态：插画图例（复用既有 images/empty-data.png；不包白卡，裸排在页面背景上） ---- */
+    .do-empty { padding: 46px 24px 0; text-align: center; }
+    .do-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
+    .do-empty .m-empty-title { margin-bottom: 6px; }
+    .do-empty .m-empty-description { margin: 0 auto; }
   </style>
 </head>
 <body>
@@ -150,6 +155,11 @@
 
     /* ========== 页面上下文（render 填充，筛选/Tab 共用） ========== */
     var _subcat = null, _objs = [];
+
+    /* 领域类型标签（2026-12-16 用户拍板：不给每个对象标类型，给领域标类型）：
+       领域小类 mode → 码类型文案与标签色（对象卡不标类型，类型归属领域层） */
+    var MODE_TYPE_LABELS = { basic: '企业码', project: '项目码', special: '场所码', other: '管理码' };
+    var MODE_TYPE_CLASS = { basic: 'gov-type-ent', project: 'gov-type-project', special: 'gov-type-keyplace', other: 'gov-type-other' };
 
     /* ========== 传参：selectedDomainSubcat 读取即消费（id 为主、name 兜底） ========== */
     function loadSubcat() {
@@ -265,12 +275,18 @@
       } catch (e) {}
     }
 
+    /* ========== 返回按来源分流（2026-12-16）：首页进→返回回首页；列表进→返回回列表 ==========
+       外壳返回键走 mobileNav 导航栈天然分流（Tab 页重置栈+二级页入栈），本函数为独立打开/兜底路径；
+       doFromSource 读取后清除（一次性）。 */
     function goBack() {
+      var from = '';
+      try { from = localStorage.getItem('doFromSource') || ''; localStorage.removeItem('doFromSource'); } catch (e) {}
+      var target = from === 'home' ? 'enterprise-code' : 'control-list';
       if (window.parent && window.parent !== window) {
-        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral('control-list'); return; }
-        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('control-list'); return; }
+        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral(target); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo(target); return; }
       }
-      window.location.href = 'control-list.html';
+      window.location.href = target + '.html';
     }
 
     /* ========== 统计看板（简版：三色分布 + 类型分布，演示数据驱动） ========== */
@@ -316,7 +332,12 @@
             '<span class="do-nav-title">管控对象</span>';
         }
         document.getElementById('doContent').style.display = 'none';
-        document.getElementById('doBody').innerHTML = '<div class="do-empty">未获取到领域小类上下文<br>请从「列表」页的领域小类行进入</div>';
+        document.getElementById('doBody').innerHTML =
+          '<div class="do-empty">' +
+          '<img class="empty-img" src="images/empty-data.png" alt="">' +
+          '<div class="m-empty-title">未获取到领域小类上下文</div>' +
+          '<div class="m-empty-description">请从「列表」页的领域小类行进入</div>' +
+          '</div>';
         return;
       }
 
@@ -345,26 +366,35 @@
           '<div class="obj-card" data-objtype="' + o.type + '" data-color="' + o.color + '" data-name="' + _escAttr(o.name) + '" data-person="' + _escAttr(o.person || '') + '" title="进入' + (GOV_TYPE_LABELS[o.type] || '') + '码" onclick="' + click + '">' +
           '<span class="obj-qr qr-' + o.color + '">' + GOV_QR_SVG + '</span>' +
           '<div class="obj-info">' +
-          '<div class="obj-name">' + _escHtml(o.name) + '<span class="gov-type-tag gov-type-' + o.type + '">' + (GOV_TYPE_LABELS[o.type] || '') + '</span></div>' +
+          '<div class="obj-name">' + _escHtml(o.name) + '</div>' +
           '<div class="obj-person"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' + (o.person ? _escHtml(o.person) : '&#8212;') + '</div>' +
           '</div>' +
           '<span class="obj-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></span>' +
           '</div>';
       });
+      /* 组头领域类型标签：领域小类 mode → 码类型（不给对象标类型，类型归属领域层） */
+      var modeLabel = MODE_TYPE_LABELS[_subcat.mode] || '管理码';
+      var modeClass = MODE_TYPE_CLASS[_subcat.mode] || 'gov-type-other';
       body.innerHTML =
         '<div class="dg-card expanded">' +
         '<div class="dg-header" onclick="toggleGroup(this)">' +
-        '<span class="dg-name">' + _escHtml(_subcat.name) + '<span class="count">(' + _objs.length + ')</span></span>' +
+        '<span class="dg-name">' + _escHtml(_subcat.name) + '<span class="count">(' + _objs.length + ')</span>' +
+        '<span class="gov-type-tag ' + modeClass + '">' + modeLabel + '</span></span>' +
         '<span class="dg-chevron"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>' +
         '</div>' +
         '<div class="dg-children">' + cards + '</div>' +
         '</div>' +
-        '<div class="do-empty" id="doEmpty" style="display:none;">无匹配对象<br>调整搜索关键词或码色筛选后重试</div>';
+        /* 空态=插画图例（对齐异常记录 empty-state 形态：白卡+empty-data.png 插画+文案） */
+        '<div class="do-empty" id="doEmpty" style="display:none;">' +
+        '<img class="empty-img" src="images/empty-data.png" alt="">' +
+        '<div class="m-empty-title">无匹配对象</div>' +
+        '<div class="m-empty-description">调整搜索关键词或码色筛选后重试</div>' +
+        '</div>';
       applyDomFilter();
     }
 
     render();
   </script>
-  <script src="../../js/annotations.js?v=20261216b"></script>
+  <script src="../../js/annotations.js?v=20261216d"></script>
 </body>
 </html>

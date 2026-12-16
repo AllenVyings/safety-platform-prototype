@@ -609,8 +609,11 @@
         objs.forEach(function(o) { tally.total++; tally[o.color] = (tally[o.color] || 0) + 1; });
       });
       var html = '';
+      var indShown = 0;
       industries.forEach(function(ind) {
         if (!ind.subcats.length) return; // 空行业大类整组不渲染（BR-GOV-CL-02 扩展）
+        var open = indShown === 0; // 默认展开第一个行业大类，其余收起（2026-12-16 用户拍板）
+        indShown++;
         var rows = '';
         ind.subcats.forEach(function(item) {
           var sc = item.sc, objs = item.objs;
@@ -625,12 +628,12 @@
             '</div>';
         });
         html +=
-          '<div class="ind-card" data-industry="' + ind.code + '">' +
+          '<div class="ind-card' + (open ? ' expanded' : '') + '" data-industry="' + ind.code + '">' +
           '<div class="ind-header" onclick="toggleIndustry(this)">' +
           '<span class="ind-name">' + _escHtml(ind.name) + '<span class="count">(' + ind.total + ')</span></span>' +
           '<span class="ind-chevron"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>' +
           '</div>' +
-          '<div class="ind-children collapsed">' + rows + '</div>' +
+          '<div class="ind-children' + (open ? '' : ' collapsed') + '">' + rows + '</div>' +
           '</div>';
       });
       box.innerHTML = html;
@@ -657,9 +660,12 @@
       if (children) children.classList.toggle('collapsed');
     }
 
-    /* 领域小类行下钻：写入选中领域小类（id 为主、name 兜底），domain-objects.html 读取即消费 */
+    /* 领域小类行下钻：写入选中领域小类（id 为主、name 兜底）+ 来源标记 list（返回分流），读取即消费 */
     function goDomainObjects(id, name) {
-      try { localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: id, name: name })); } catch (e) {}
+      try {
+        localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: id, name: name }));
+        localStorage.setItem('doFromSource', 'list');
+      } catch (e) {}
       goPage('domain-objects');
       try {
         var _p = (window.parent && window.parent !== window) ? window.parent : null;
@@ -757,6 +763,6 @@
     initKeyPlaceSection();
     syncRiskCounts();
 </script>
-<script src="../../js/annotations.js?v=20261216b"></script>
+<script src="../../js/annotations.js?v=20261216d"></script>
 </body>
 </html>

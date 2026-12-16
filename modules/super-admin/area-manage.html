@@ -93,6 +93,20 @@
       box-sizing: border-box;
     }
     .tree-search:focus { outline: none; border-color: var(--primary); }
+    /* 树工具栏按钮（2026-12-16：btn-link 视觉升级为轻描边小按钮） */
+    .tree-toolbar .btn-link {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px 10px;
+      font-size: var(--font-size-xs);
+      color: var(--text-secondary);
+    }
+    .tree-toolbar .btn-link:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
     .tree-toolbar {
       display: flex;
       justify-content: flex-end;
@@ -217,17 +231,27 @@
       justify-content: space-between;
       align-items: center;
       gap: var(--spacing-md);
-      background: var(--bg-section);
+      background: transparent; /* 2026-12-16 页头对齐新语言：去灰底条，白卡内页头 */
       flex-shrink: 0;
     }
     .content-heading { min-width: 0; }
-    .content-title { font-size: var(--font-size-lg); font-weight: 600; }
-    .content-subtitle { margin-top: 4px; font-size: var(--font-size-xs); color: var(--text-secondary); }
+    .content-title { font-size: 20px; font-weight: 700; } /* 对齐重点场所页头字级 */
+    .content-subtitle { margin-top: 4px; font-size: var(--font-size-sm); color: var(--text-tertiary); }
     .content-body {
       flex: 1;
       overflow-y: auto;
       padding: 20px;
     }
+
+    /* 列表边界标准（2026-12-16 对齐 12-13 全平台列表规范）：灰画布+边框+灰表头+行白底 */
+    .table-wrap {
+      background: var(--bg-page-solid, #f0f2f5);
+      border: 1px solid var(--border-section);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .table thead th { background: var(--bg-section); }
+    .table tbody td { background: var(--bg-card); }
 
     /* 表格列覆盖（表格本体由 framework.css 提供） */
     .table-wrap th,
@@ -380,7 +404,7 @@
             </table>
           </div>
           <div class="empty-state" id="emptyState" style="display:none">
-            <div class="empty-icon">📂</div>
+            <div class="empty-icon"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg></div>
             <div class="empty-text">暂无数据</div>
           </div>
           <div class="pagination" id="paginationWrap"></div>
@@ -443,7 +467,7 @@
   <div class="modal-overlay" id="confirmModal">
     <div class="modal-dialog confirm-dialog">
       <div class="modal-body confirm-body">
-        <div class="confirm-icon" id="confirmIcon">⚠️</div>
+        <div class="confirm-icon" id="confirmIcon"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg></div>
         <div class="confirm-title" id="confirmTitle">确认操作</div>
         <div class="confirm-text" id="confirmText"></div>
         <div class="confirm-detail" id="confirmDetail" style="display:none"></div>
@@ -457,7 +481,7 @@
 
   <script src="../../js/pagination.js"></script>
   <script src="../../js/utils.js"></script>
-  <script src="../../js/annotations.js?v=20261216b"></script>
+  <script src="../../js/annotations.js?v=20261216d"></script>
   <script src="../../js/shared/district-data.js?v=20261208"></script>
   <script>
       var CONFIG = { moduleId: 'sa-area-manage', moduleName: '区域管理' };
@@ -498,7 +522,14 @@
 
           var toggleClass = 'tree-toggle' + (!hasChildren ? ' leaf' : '') + (node.expanded ? ' expanded' : '');
           var toggleIcon = hasChildren ? '▶' : '';
-          var icon = node.level === 1 ? '🏙️' : node.level === 2 ? '🏘️' : node.level === 3 ? '📍' : '▦';
+          /* 四级线性 SVG 图标（2026-12-16 替换 emoji，对齐 PC 端 SVG 化先例） */
+          var LEVEL_ICONS = {
+            1: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>',
+            2: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>',
+            3: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+            4: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>'
+          };
+          var icon = LEVEL_ICONS[node.level] || '';
           var statusClass = node.status === 'ENABLED' ? 'enabled' : 'disabled';
           var childCount = getChildren(node.id).length;
           var countHtml = childCount > 0 ? '<span class="tree-node-count">(' + childCount + ')</span>' : '';
@@ -512,18 +543,13 @@
           `;
           container.appendChild(el);
 
+          /* 懒渲染（2026-12-16）：仅展开节点递归建子级 DOM，折叠级不建——2101 节点全量 DOM 常驻优化 */
           if (hasChildren && node.expanded) {
             var childWrap = document.createElement('div');
             childWrap.className = 'tree-children show';
             childWrap.dataset.parent = node.id;
             renderTreeNode(childWrap, node.id, level + 1);
             container.appendChild(childWrap);
-          } else if (hasChildren) {
-            var childWrap2 = document.createElement('div');
-            childWrap2.className = 'tree-children';
-            childWrap2.dataset.parent = node.id;
-            renderTreeNode(childWrap2, node.id, level + 1);
-            container.appendChild(childWrap2);
           }
         });
       }

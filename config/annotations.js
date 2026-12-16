@@ -615,17 +615,17 @@ var ANNOTATIONS_CONFIG = {
       category: '交互说明',
       categoryColor: 'info',
       description: '左右分栏布局：左侧区划树（280px）+ 右侧列表区。页面容器 padding 20px 四周统一。区划树 4 级结构（区→街道→社区→网格），默认展开到街道。',
-      prdRef: '§6.1.10.9 区域管理'
+      prdRef: '超管端/区域管理-PRD §3.1（V1.2）'
     },
     {
       id: 'sa-am-002',
-      selector: '#areaTree',
+      selector: '.tree-body',
       position: 'top-right',
       title: '区划树与数据共享',
       category: '数据约束',
       categoryColor: 'success',
-      description: '区划树数据从 district-data.js 的 STREETS 构建（南山区→9街道→111社区→网格）。层级标签彩色区分：区=蓝色、街道=绿色、社区=橙色、网格=紫色。支持搜索、展开/折叠。',
-      prdRef: '§6.1.10.9.3.2 区划树'
+      description: '区划树数据从 district-data.js 的 STREETS 构建（南山区→9街道→111社区→网格）。层级标签彩色区分：区=蓝色、街道=绿色、社区=橙色、网格=紫色。支持搜索、展开/折叠、懒渲染（折叠级不建 DOM）。',
+      prdRef: '超管端/区域管理-PRD §3.2（V1.2）'
     },
     {
       id: 'sa-am-003',
@@ -634,8 +634,8 @@ var ANNOTATIONS_CONFIG = {
       title: '区划列表表格',
       category: '交互说明',
       categoryColor: 'info',
-      description: '8 列表格：区划名称/编码/层级/全路径/排序/状态/创建时间/操作。表头和单元格左对齐（覆盖 framework.css 默认 center）。操作列：编辑/删除。',
-      prdRef: '§6.1.10.9.3.3 列表'
+      description: '8 列表格：序号/区划编码/区划名称/层级（四色标签）/全路径/排序/状态/操作。表头和单元格左对齐（覆盖 framework.css 默认 center）。操作列：编辑/删除。列表边界=灰画布+1px 边框+灰表头（12-13 全平台列表标准）。',
+      prdRef: '超管端/区域管理-PRD §3.3（V1.2）'
     },
     {
       id: 'sa-am-004',
@@ -645,17 +645,17 @@ var ANNOTATIONS_CONFIG = {
       category: '业务规则',
       categoryColor: 'warning',
       description: '弹窗宽度 520px。6 个字段：上级区划（只读）、区划名称（必填）、编码（自动生成）、层级（下拉）、排序号、备注。编码规则：区=REGION_ROOT.code+序号，街道=区code+序号，社区=街道code+序号，网格=社区code+序号。',
-      prdRef: '§6.1.10.9.3.5 弹窗'
+      prdRef: '超管端/区域管理-PRD §3.6（V1.2）'
     },
     {
       id: 'sa-am-005',
-      selector: '.tree-node-label',
+      selector: '.tree-panel',
       position: 'top-right',
       title: '右键菜单动态文案',
       category: '业务规则',
       categoryColor: 'warning',
       description: '右键菜单根据层级动态显示：区/街道/社区级显示"新增子节点"，网格级显示"新增同级"（网格无子级）。菜单项：新增子节点/新增同级、编辑、停用/启用、删除。',
-      prdRef: '§6.1.10.9.3.4 右键菜单'
+      prdRef: '超管端/区域管理-PRD §3.4（V1.2）'
     }
   ],
 
@@ -1631,7 +1631,7 @@ var ANNOTATIONS_CONFIG = {
       title: '管控列表页签',
       category: '交互说明',
       categoryColor: 'info',
-      description: '顶部两个页签，白底固定在顶部，文案按会话分流：gov 会话=「管控对象 / 单位人员」；企业会话=「风险列表 / 企业人员」。gov 管控对象按「行业大类→领域小类→管控对象」三级呈现（2026-12-16 三级化）：行业大类白卡折叠（默认全收起）、领域小类行带领域码 QR 与下钻箭头、点行进对象列表下钻页；企业视角按场所/危险源分组展示卡片：场所卡可展开危险源子卡，另有独立危险源卡和不可展开的独立场所卡，每张卡显示名称、责任人和跟随码色的二维码图标。单位人员按角色分层展示人员卡。',
+      description: '顶部两个页签，白底固定在顶部，文案按会话分流：gov 会话=「管控对象 / 单位人员」；企业会话=「风险列表 / 企业人员」。gov 管控对象按「行业大类→领域小类→管控对象」三级呈现（2026-12-16 三级化）：行业大类白卡折叠（默认展开第一个、其余收起）、领域小类行带领域码 QR 与下钻箭头、点行进对象列表下钻页；企业视角按场所/危险源分组展示卡片：场所卡可展开危险源子卡，另有独立危险源卡和不可展开的独立场所卡，每张卡显示名称、责任人和跟随码色的二维码图标。单位人员按角色分层展示人员卡。',
       prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1（V1.7）'
     },
     {
@@ -1671,21 +1671,21 @@ var ANNOTATIONS_CONFIG = {
       id: 'm-do-001',
       selector: '#doFilter',
       position: 'top-right',
-      title: '码色筛选（继承主列表）',
+      title: '搜索即筛 + 码色筛选（继承主列表）',
       category: '业务规则',
       categoryColor: 'warning',
-      description: '进入本页时码色筛选初始化继承主列表 control-list 的选择（localStorage clColorFilter 共享读写）：主列表选「红码」后下钻进来直接只显红码对象；本页变更筛选写回同一键，返回主列表分组显隐跟随（BR-GOV-CL-12）。计数=该领域小类对象全量统计（与主列表口径一致），筛选仅控显隐。',
-      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.2（V1.7）'
+      description: '搜索框即输即筛：按对象名/负责人 contains 匹配（本页做实，主列表搜索框为摆设），与码色筛选叠加过滤、仅控显隐不改计数；无匹配时空态=插画图例（对齐异常记录 empty-state 形态，复用 images/empty-data.png）。码色筛选初始化继承主列表 control-list 的选择（localStorage clColorFilter 共享读写）：主列表选「红码」后下钻进来直接只显红码对象；本页变更筛选写回同一键，返回主列表分组显隐跟随（BR-GOV-CL-12）。计数=该领域小类对象全量统计（与主列表口径一致）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1/§3.2（V1.8）'
     },
     {
       id: 'm-do-002',
       selector: '#doBody',
       position: 'top-right',
-      title: '管控对象卡（三类聚合）',
+      title: '管控对象卡（组头领域类型+码色QR左置）',
       category: '交互说明',
       categoryColor: 'info',
-      description: '领域小类下的管控对象卡列表，与主列表对象卡同形态：类型图标+对象名称+类型标签+负责人行+码色二维码图标。类型标签：企业（蓝）/ 项目（橙）/ 重点场所（绿）；聚合/监管过滤口径与主列表同源（js/shared/gov-objects.js 单一实现，防双写漂移）。点击对象卡跳对应码页：企业/项目→企业码页（按选中对象渲染品牌）、重点场所→重点场所码页（selectedCodeObject 读取即消费）。',
-      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1/§3.2（V1.7）'
+      description: '对象卡外套「小类名 (n) + 领域类型标签」折叠组头（默认展开可折叠；组内全部被筛选隐藏时组卡隐藏）。领域类型标签=领域小类 mode 映射码类型：企业码（蓝）/项目码（橙）/场所码（绿）/管理码（紫）——2026-12-16 拍板「不给每个对象标类型，给领域标类型」：对象卡不带类型标签，类型归属领域层。对象卡形态对齐实际系统截图：码色二维码大图（左）+对象名称+负责人行（下）+下钻箭头（右）；点击跳转类型由对象自身类型决定（企业/项目→企业码页、重点场所→重点场所码页，selectedCodeObject 读取即消费）。聚合/监管过滤口径与主列表同源（js/shared/gov-objects.js 单一实现，防双写漂移）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1/§3.2（V1.8）'
     },
     {
       id: 'm-do-003',
@@ -1694,8 +1694,18 @@ var ANNOTATIONS_CONFIG = {
       title: '下钻传参（读取即消费）',
       category: '业务规则',
       categoryColor: 'warning',
-      description: '入口：主列表行业大类展开→领域小类行点击（点行/箭头下钻本页；点领域码 QR 图标走企业码页 type=domain 领域码展示，互不干扰）。传参 localStorage selectedDomainSubcat（领域小类 id 为主、名称兜底），进入即清除不残留（BR-GOV-CL-12）。外壳内导航标题=领域小类名（入口联动），独立打开时显示白底兜底导航（返回键回主列表）。',
-      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.2/BR-GOV-CL-12（V1.7）'
+      description: '双入口：①主列表行业大类展开→领域小类行点击（点行/箭头下钻本页，来源标记 doFromSource=list）；②监管码首页领域小类统计行点击（视觉强化 20px 名称+38px 蓝数字，来源标记 home）——两入口进同一本页，只显该领域小类对象列表。点领域码 QR 图标走企业码页 type=domain 领域码展示，互不干扰。传参 selectedDomainSubcat 进入即清除不残留（BR-GOV-CL-12）。**返回按来源分流**：首页进→返回回首页，列表进→返回回列表（外壳返回键走导航栈天然分流；页内自绘返回键按 doFromSource 一次性读取）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.2/BR-GOV-CL-12（V1.8）'
+    },
+    {
+      id: 'm-do-004',
+      selector: '#doTabs',
+      position: 'top-right',
+      title: '双 Tab：统计看板（简版）| 对象列表',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '白底圆角分段器，默认选中「对象列表」。实际系统双 Tab 为「统计看板 | 企业列表」，因三类照挂（企业/项目/重点场所）本页用「对象列表」文案。统计看板=简版（实际系统该 Tab 无截图、业务未细化）：领域概览卡（安全场景标签「大类 - 小类」+管控对象总数+红黄绿三色分布）+对象类型分布三行，全部由该领域小类演示数据实时统计；后续有真实系统截图再对标细化（与 §8 G5 领域码真实化同源跟踪）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1（V1.8）'
     }
   ],
 
