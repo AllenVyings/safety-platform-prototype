@@ -2154,6 +2154,247 @@ var ANNOTATIONS_CONFIG = {
       description: '继承门户筛选（头部筛选态标签）+ KPI 四格（出动人次/巡查企业场所/发现隐患/整改率）+ 隐患等级构成 donut 一张（一般橙/重大红，SVG stroke-dasharray 同监管码手法）。街道分布图、隐患类型图留 PC。所属「领域详情页」。',
       prdRef: 'D10 定案 / PRD §3.4 领域板块'
     }
-  ]
+  ],
 
+  // ========== 超管端 - 系统配置 6 页（2026-12-16 标注层欠账销项） ==========
+  'super-admin/menu-manage': [
+    {
+      id: 'sa-mn-001', selector: '.menu-tree-head', position: 'top-right',
+      title: '四端菜单树', category: '交互说明', categoryColor: 'info',
+      description: '左树 320px，按端分组 4 棵树（超管/政府/企业/项目端）独立展开折叠，默认展开到二级。节点=图标+名称+类型标签（目录=蓝/菜单=绿/按钮=灰），停用菜单名删除线。搜索框按名称过滤（命中自动展开祖先链）。hover 节点出操作按钮组：新增子节点/编辑/停用启用/删除——系统内置菜单无删除按钮（BR-MENU-03）。',
+      prdRef: '超管端/菜单管理-PRD §3.2（V1.2）'
+    },
+    {
+      id: 'sa-mn-002', selector: '.right-content', position: 'top-right',
+      title: '节点详情卡', category: '交互说明', categoryColor: 'info',
+      description: '选中节点后显示基本信息卡：所属端/权限标识（等宽 chip+一键复制）/路由路径（仅 MENU）/图标/可见性/排序号/层级深度（x/5，BR-MENU-05）/内置标记；操作=编辑/停用启用/删除（内置无删除）。菜单变更实时同步角色权限缓存（BR-MENU-04）。',
+      prdRef: '超管端/菜单管理-PRD §3.3（V1.2）'
+    },
+    {
+      id: 'sa-mn-003', selector: '.children-head', position: 'top-right',
+      title: '子节点列表与新增入口', category: '交互说明', categoryColor: 'info',
+      description: '表格展示选中节点的直接子节点：名称/类型/权限标识/路由/排序/状态/操作（编辑/停用启用/删除，内置无删除），标题带子节点数量。「+ 新增子节点」在按钮（BUTTON）类型节点下禁用——按钮为叶子层级。',
+      prdRef: '超管端/菜单管理-PRD §3.3（V1.2）'
+    },
+    {
+      id: 'sa-mn-004', selector: '#menuModal .modal-title', position: 'top-right',
+      title: '新增/编辑菜单弹窗', category: '业务规则', categoryColor: 'warning',
+      description: '520px。上级菜单树选择器创建后锁定；类型三选（目录/菜单/按钮）联动字段显隐——MENU 必填权限标识+路由、BUTTON 必填权限标识、目录仅名称排序。校验：权限标识三段式全局唯一（BR-MENU-01）、层级不超 5 层（BR-MENU-05）、路由同端唯一（BR-MENU-06）、内置菜单不可修改路由（BR-MENU-03）。',
+      prdRef: '超管端/菜单管理-PRD §3.4 + §4（V1.2）'
+    },
+    {
+      id: 'sa-mn-005', selector: '#confirmModal .modal-title', position: 'top-right',
+      title: '删除级联二次确认', category: '业务规则', categoryColor: 'warning',
+      description: '删除含子节点的目录二次确认后级联删除全部子菜单和按钮（BR-MENU-02）；内置菜单删除直接拦截；停用/启用即时生效，各端导航实时同步（BR-MENU-04）。',
+      prdRef: '超管端/菜单管理-PRD §7 + §4（V1.2）'
+    }
+  ],
+
+  'super-admin/dict-manage': [
+    {
+      id: 'sa-dc-001', selector: '.dict-tree-head', position: 'top-right',
+      title: '字典分类树（业务域分组）', category: '交互说明', categoryColor: 'info',
+      description: '左树 280px，按业务域 4 组分组（系统/安全/项目/企业管理，BR-DICT-07），分组带图标。分类节点=名称+字典项计数徽标+状态点（停用灰点）。搜索按分类名称/编码过滤；头部「+ 新增分类」。',
+      prdRef: '超管端/字典管理-PRD §3.2（V1.2）'
+    },
+    {
+      id: 'sa-dc-002', selector: '.right-content', position: 'top-right',
+      title: '当前分类头与字典项列表', category: '交互说明', categoryColor: 'info',
+      description: '顶部当前分类头：名称+状态标签+编码（等宽）+备注，操作组=编辑分类/停用启用/删除分类/+新增字典项。列表 8 列：标签/值（等宽）/样式（css_class 彩色 tag 预览）/排序（点击单元格行内编辑）/状态/备注/操作（编辑/停用启用/删除），按排序号升序。被业务引用的字典项删除拦截「已被 N 条数据引用」（BR-DICT-04）。',
+      prdRef: '超管端/字典管理-PRD §3.3（V1.2）'
+    },
+    {
+      id: 'sa-dc-003', selector: '#typeModal .modal-title', position: 'top-right',
+      title: '新增/编辑分类弹窗', category: '业务规则', categoryColor: 'warning',
+      description: '520px。分类编码创建后不可修改（BR-DICT-01，格式 domain_biz_name 全局唯一）；名称最长 100；业务域下拉 4 组预设。删除拦截：系统内置分类不可删（BR-DICT-03）、有字典项的分类不可删（BR-DICT-02）；停用二次确认——停用后引用该字典的表单降级显示「未知」（BR-DICT-05）。',
+      prdRef: '超管端/字典管理-PRD §3.4 + §4（V1.2）'
+    },
+    {
+      id: 'sa-dc-004', selector: '#itemModal .modal-title', position: 'top-right',
+      title: '新增/编辑字典项弹窗', category: '数据约束', categoryColor: 'success',
+      description: '520px。标签（显示文本）+值（存储值）必填，同分类内值唯一（BR-DICT-06）；样式标识下拉 tag 颜色 class（绿/灰/红/黄/橙/蓝）；排序号默认 0；备注最长 200。',
+      prdRef: '超管端/字典管理-PRD §3.5 + §4（V1.2）'
+    }
+  ],
+
+  'super-admin/param-setting': [
+    {
+      id: 'sa-cf-001', selector: '.param-tree-head', position: 'top-right',
+      title: '参数分组树', category: '交互说明', categoryColor: 'info',
+      description: '左树 260px，4 个预设分组：系统管理（SYSTEM）/安全管理（SECURITY）/业务配置（BUSINESS）/界面配置（UI），每组带参数计数徽标；点击分组切换右侧列表。与字典管理统一交互范式。',
+      prdRef: '超管端/参数设置-PRD §3.2（V1.2）'
+    },
+    {
+      id: 'sa-cf-002', selector: '.filter-card', position: 'top-right',
+      title: '查询区与批量保存', category: '交互说明', categoryColor: 'info',
+      description: '关键词按参数名称/参数键过滤（输入即筛，查询/重置）。右侧「批量保存」按钮：有待保存修改时高亮并显示数量徽标，无修改置灰；「+ 新增参数」打开新增弹窗。',
+      prdRef: '超管端/参数设置-PRD §3.3 + §3.5（V1.2）'
+    },
+    {
+      id: 'sa-cf-003', selector: '.params-card', position: 'top-right',
+      title: '参数列表（按值类型渲染控件）', category: '数据约束', categoryColor: 'success',
+      description: '列：参数名称/参数键（等宽）/参数值/描述/操作。参数值列按 value_type 渲染：NUMBER/STRING=文本、BOOLEAN=开关（点击切换）、JSON=代码编辑器。点击值区域行内编辑→黄底 dirty 标记待批量保存，校验失败红底高亮；保存实时生效清缓存（BR-CFG-04）。行操作=编辑/重置默认值/删除——内置参数无删除按钮（BR-CFG-02）。演示数据含真实消费键 sa_dashboard_fix_rate_target 等。',
+      prdRef: '超管端/参数设置-PRD §3.3 + §4（V1.2）'
+    },
+    {
+      id: 'sa-cf-004', selector: '#paramModal .modal-title', position: 'top-right',
+      title: '新增/编辑参数弹窗', category: '业务规则', categoryColor: 'warning',
+      description: '520px。参数键创建后不可修改（BR-CFG-01，格式 group.module.param 全局唯一）；值类型四选联动参数值控件（BR-CFG-03 兼容校验）；保存后实时生效并清缓存（BR-CFG-04）；密码相关参数加密存储（BR-CFG-05，演示按原文展示）。',
+      prdRef: '超管端/参数设置-PRD §3.4 + §4（V1.2）'
+    }
+  ],
+
+  'super-admin/calendar-manage': [
+    {
+      id: 'sa-cl-001', selector: '.cal-toolbar', position: 'top-right',
+      title: '年份工具行与方案操作', category: '交互说明', categoryColor: 'info',
+      description: '◀/▶ 切换年度加载对应方案（一年一方案 BR-CAL-01；新年度自动生成草稿、周末默认 BR-CAL-02）；方案状态标签（已发布·只读 / 草稿·可编辑）。按钮组：复制上年方案（按月日映射星期自动对齐 BR-CAL-04，当前年已有自定义数据二次确认覆盖，闰年 2/29 跳过）/导出（12 个月 sheet+日期类型+节假日标注）/发布（已发布后隐藏，发布前校验全部日期已标注 BR-CAL-06）。',
+      prdRef: '超管端/日历管理-PRD §3.2/§3.4/§3.6（V1.2）'
+    },
+    {
+      id: 'sa-cl-002', selector: '.stats-row', position: 'top-right',
+      title: '统计卡（四项）', category: '交互说明', categoryColor: 'info',
+      description: '全年工作日数/全年节假日数/调休工作日数/方案状态（草稿/已发布）四卡，随年份切换与日期标注实时重算。',
+      prdRef: '超管端/日历管理-PRD §3.5（V1.2）'
+    },
+    {
+      id: 'sa-cl-003', selector: '#yearGrid', position: 'top-right',
+      title: '年历视图（12 月网格）', category: '交互说明', categoryColor: 'info',
+      description: '12 个月卡 4×3 网格，日格四类型着色：工作日无底色/周末浅灰/节假日红底白字/调休工作日蓝底白字；月卡头「休 N / 班 N」计数；今天黄框标识。点击日期弹编辑面板；已过去日期带锁定角点不可修改（BR-CAL-05）。',
+      prdRef: '超管端/日历管理-PRD §3.3/§3.7（V1.2）'
+    },
+    {
+      id: 'sa-cl-004', selector: '.legend-bar', position: 'top-right',
+      title: '图例与下游消费说明', category: '交互说明', categoryColor: 'info',
+      description: '四类型图例+已过去日期锁定标识。方案供任务管理、扫码配置「跳过节假日」等模块按年度引用——历史数据引用具体年份方案，不因后续调整而失效。',
+      prdRef: '超管端/日历管理-PRD §1/§2.2（V1.2）'
+    },
+    {
+      id: 'sa-cl-005', selector: '#dateModal .modal-title', position: 'top-right',
+      title: '日期类型编辑弹窗', category: '业务规则', categoryColor: 'warning',
+      description: '420px。日期只读回显（含星期与当前类型）；类型四选（工作日/周末/节假日/调休工作日）；类型=节假日时名称必填（如「春节」）；备注最长 200。已发布方案点击日期拦截「不可修改」（BR-CAL-03），已过去日期拦截（BR-CAL-05）。',
+      prdRef: '超管端/日历管理-PRD §3.8 + §4（V1.2）'
+    }
+  ],
+
+  'super-admin/operation-log': [
+    {
+      id: 'sa-ol-001', selector: '.filter-card', position: 'top-right',
+      title: '筛选区（五条件）', category: '交互说明', categoryColor: 'info',
+      description: '操作模块（下拉取自数据）/操作类型 6 类（新增/编辑/删除/导入/导出/审核）/操作人模糊匹配/操作状态/日期范围（默认近 7 天）+查询/重置。导出单次上限 10000 条，超量拦截提示（BR-LOG-05）。页头注记：日志保留 3 年·异步写入·不可修改删除（BR-LOG-01/03/04）。',
+      prdRef: '超管端/操作日志-PRD §3.2 + §4（V1.2）'
+    },
+    {
+      id: 'sa-ol-002', selector: '.list-card', position: 'top-right',
+      title: '摘要列表', category: '交互说明', categoryColor: 'info',
+      description: '11 列：日志摘要（超长截断悬浮全文）/操作模块/操作类型标签（CREATE 绿/UPDATE 蓝/DELETE 红/IMPORT·EXPORT 紫/AUDIT 橙）/操作人/操作端四色/IP/操作时间/耗时（>1000ms 警告色）/状态（成功绿失败红）；分页 10 条/页。行操作仅「详情」——不提供编辑删除入口（BR-LOG-01）。',
+      prdRef: '超管端/操作日志-PRD §3.3（V1.2）'
+    },
+    {
+      id: 'sa-ol-003', selector: '#detailModal .modal-title', position: 'top-right',
+      title: '详情弹窗（三分区）', category: '业务规则', categoryColor: 'warning',
+      description: '680px 三分区：基本信息（操作人/模块/类型/时间/IP/状态）/请求信息（URL+方式+参数 JSON 格式化，密码 token 脱敏灰块 BR-LOG-02，超 10KB 截断注记 BR-LOG-06）/响应信息（响应码/耗时/写入方式=异步注记）；FAIL 记录追加红框错误信息。',
+      prdRef: '超管端/操作日志-PRD §3.4 + §4（V1.2）'
+    }
+  ],
+
+  'super-admin/login-log': [
+    {
+      id: 'sa-ll-001', selector: '.tab-nav', position: 'top-right',
+      title: '双 Tab 结构', category: '交互说明', categoryColor: 'info',
+      description: 'Tab① 登录日志 + Tab② 在线用户（计数徽标）。两个 Tab 独立维护各自筛选条件与分页状态，切换不重置数据。',
+      prdRef: '超管端/登录日志-PRD §3.1（V1.2）'
+    },
+    {
+      id: 'sa-ll-002', selector: '#tabLog .filter-card', position: 'top-right',
+      title: 'Tab① 登录日志筛选（五条件）', category: '交互说明', categoryColor: 'info',
+      description: '用户名模糊/登录状态/登录方式（密码/短信/令牌）/登录类型（登录/登出）/日期范围（默认近 7 天）+查询/重置。注记：含失败尝试·连续 5 次失败锁定 30 分钟（BR-SESS-01/03）。',
+      prdRef: '超管端/登录日志-PRD §3.2 + §4（V1.2）'
+    },
+    {
+      id: 'sa-ll-003', selector: '#tabLog .list-card', position: 'top-right',
+      title: 'Tab① 登录日志列表', category: '数据约束', categoryColor: 'success',
+      description: '10 列：用户名/登录类型（LOGIN 蓝/LOGOUT 灰）/登录方式/IP/地理位置（IP 解析，无法解析显示「未知」BR-SESS-02）/浏览器+系统/状态（成功绿失败红）/失败原因（仅 FAIL 显示，含账号锁定文案）/登录时间；分页 10 条/页。日志保留 3 年（BR-SESS-07）。',
+      prdRef: '超管端/登录日志-PRD §3.2（V1.2）'
+    },
+    {
+      id: 'sa-ll-004', selector: '#tabOnline .filter-card', position: 'top-right',
+      title: 'Tab② 在线用户筛选（四条件）', category: '交互说明', categoryColor: 'info',
+      description: '用户名/所属端（超管/政府/企业/项目）/登录时间范围/关键词（搜用户名与 IP）+查询/重置。注记：同端单会话（后登录踢出先登录）·会话超时读参数设置（BR-SESS-04/06）。',
+      prdRef: '超管端/登录日志-PRD §3.3 + §4（V1.2）'
+    },
+    {
+      id: 'sa-ll-005', selector: '#tabOnline .list-card', position: 'top-right',
+      title: 'Tab② 在线用户列表', category: '交互说明', categoryColor: 'info',
+      description: '8 列：用户名/所属端四色标签/IP/登录时间/最后活跃（相对时间）/会话有效期（≤30 分钟临期警告色）/操作=强制下线（超管独占）。会话过期自动移除。',
+      prdRef: '超管端/登录日志-PRD §3.3 + §6（V1.2）'
+    },
+    {
+      id: 'sa-ll-006', selector: '#kickModal .modal-title', position: 'top-right',
+      title: '强制下线确认弹窗', category: '业务规则', categoryColor: 'warning',
+      description: '420px：提示+用户信息卡（用户名/所属端/IP/登录时间）；强退原因管理员账号必填拦截、普通用户选填；红色确定按钮。下线立即销毁会话（BR-SESS-05），强退原因写入操作日志。',
+      prdRef: '超管端/登录日志-PRD §3.4 + §4（V1.2）'
+    }
+  ],
+
+  // ========== 移动端 - 项目详情/企业详情下钻页（2026-12-16 G4 对标落地） ==========
+  'mobile/project-info': [
+    {
+      id: 'm-pi-001', selector: '#piBody', position: 'top-right',
+      title: '项目详情页结构', category: '交互说明', categoryColor: 'info',
+      description: '项目码（project 会话）快捷入口「基本信息」下钻页。对标实际系统政务详情风格：白底导航直进内容，无品牌头部/无码色元素。四卡结构：项目基础信息→安全场景标签→四方责任体→监管单位。数据=UNIFIED_PROJECT（南山科技园二期）+领域小类配置 domain-data.js。',
+      prdRef: '移动端-企业端/项目码模式-PRD §8 G4（V1.3）'
+    },
+    {
+      id: 'm-pi-002', selector: '.pi-card h3', position: 'top-right',
+      title: '项目基础信息（卡1）', category: '交互说明', categoryColor: 'info',
+      description: '9 行：项目编号/名称/项目类型/项目状态（在建四态·运营三态按 projectCategory 分流）/领域小类/所属区划/详细地址/所属督导组/项目描述（并入，空显示「-」）。项目类型+领域小类双字段保留为用户拍板口径（实际系统单字段视为展示简化）。',
+      prdRef: '移动端-企业端/项目码模式-PRD §8 G4（V1.3）'
+    },
+    {
+      id: 'm-pi-003', selector: '.pi-scene-tag', position: 'top-right',
+      title: '安全场景标签（卡2）', category: '交互说明', categoryColor: 'info',
+      description: '蓝描边胶囊「{大类} - {小类}」（如「建设工程类 - 房屋建设工程」），全页唯一强调色。读领域小类配置 industryName 按领域名匹配。',
+      prdRef: '移动端-企业端/项目码模式-PRD §8 G4（V1.3）'
+    },
+    {
+      id: 'm-pi-004', selector: '.pi-table', position: 'top-right',
+      title: '四方责任体（卡3）', category: '数据约束', categoryColor: 'success',
+      description: '四列细线表格：责任方类型/单位名称/主要负责人/联系电话。parties 数据驱动渲染（演示 3 方：建设/施工/监理），分包 partyType=4 类型预留。',
+      prdRef: '移动端-企业端/项目码模式-PRD §8 G4（V1.3）'
+    },
+    {
+      id: 'm-pi-005', selector: '.pi-sup', position: 'top-right',
+      title: '监管单位（卡4）', category: '数据约束', categoryColor: 'success',
+      description: '三行：行业/专业监管单位=领域小类 supervisors 配置；属地监管单位=项目所在街道+「办事处」（随项目属地推，与实际系统口径一致）。',
+      prdRef: '移动端-企业端/项目码模式-PRD §8 G4（V1.3）'
+    }
+  ],
+
+  'mobile/enterprise-info': [
+    {
+      id: 'm-ei-001', selector: '#eiBody', position: 'top-right',
+      title: '企业详情页结构', category: '交互说明', categoryColor: 'info',
+      description: '企业码（basic 会话）快捷入口「基本信息」下钻页，与项目详情页同构（对称落地）。白底导航直进内容，三卡结构：企业基础信息→安全场景标签→监管单位（企业无四方责任体概念）。数据=UNIFIED_ENTERPRISE（统一演示主体天道医药）。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.5（V1.4）'
+    },
+    {
+      id: 'm-ei-002', selector: '.ei-card h3', position: 'top-right',
+      title: '企业基础信息（卡1）', category: '交互说明', categoryColor: 'info',
+      description: '8 行：企业名称/统一社会信用代码/经营状态/领域小类/所属区划/详细地址/主要负责人/联系电话。label 列 118px（信用代码 8 字标签适配，与项目详情页 76px 各自适配不共用）。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.5（V1.4）'
+    },
+    {
+      id: 'm-ei-003', selector: '.ei-scene-tag', position: 'top-right',
+      title: '安全场景标签（卡2）', category: '交互说明', categoryColor: 'info',
+      description: '蓝描边胶囊「危险化学品类 - 医药化工」，读领域小类配置 industryName 按企业领域匹配，与项目详情页同款全页唯一强调色。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.5（V1.4）'
+    },
+    {
+      id: 'm-ei-004', selector: '.ei-card:last-of-type', position: 'top-right',
+      title: '监管单位（卡3）', category: '数据约束', categoryColor: 'success',
+      description: '三行：行业/专业/属地监管单位——企业档案自带字段直取（industryDept/professionalDept/localDept，企业维度事实优先于领域配置默认）。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.5（V1.4）'
+    }
+  ]
 };

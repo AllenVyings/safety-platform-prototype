@@ -24,7 +24,7 @@
       return;
     }
     var script = document.createElement('script');
-    script.src = '../../config/annotations.js?v=20261127d';
+    script.src = '../../config/annotations.js?v=20261216b';
     script.onload = function() { onReady(); };
     script.onerror = function() { console.warn('[Annotations] Failed to load config/annotations.js'); };
     document.head.appendChild(script);
@@ -272,7 +272,12 @@
     // 专用打开函数
     'exclusiveChecklist': function() { if (typeof openExclusiveChecklistModal === 'function') openExclusiveChecklistModal(); },
     'addScanConfig':      function() { if (typeof openScanConfigModal === 'function') openScanConfigModal(); },
-    'scanCheckLib':       function() { if (typeof showModal === 'function') showModal('scanCheckLib'); }
+    'scanCheckLib':       function() { if (typeof showModal === 'function') showModal('scanCheckLib'); },
+    // 系统配置 6 页（2026-12-16 标注层欠账销项）——走各页 open 函数带默认值渲染，非裸 showModal
+    'menuModal':  function() { if (typeof openMenuModal === 'function') openMenuModal(-1); },
+    'typeModal':  function() { if (typeof openTypeModal === 'function') openTypeModal(-1); },
+    'itemModal':  function() { if (typeof openItemModal === 'function') openItemModal(-1); },
+    'paramModal': function() { if (typeof openParamModal === 'function') openParamModal(-1); }
   };
 
   /**
@@ -299,8 +304,8 @@
       }
       var modalAncestor = el.closest('.modal-overlay');
       if (modalAncestor && modalAncestor.id) {
-        var m2 = modalAncestor.id.match(/^modal-(.+)$/);
-        if (m2) return { type: 'modal', id: m2[1] };
+        /* 弹窗 id 两种惯例：modal-xxx（旧页）/ xxxModal（系统配置等新页）——统一剥 modal- 前缀后查 MODAL_OPEN_MAP（2026-12-16） */
+        return { type: 'modal', id: modalAncestor.id.replace(/^modal-/, '') };
       }
     }
 
