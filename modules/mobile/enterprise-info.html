@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>企业详情</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       企业详情 · 移动端企业码下钻（2026-12-16，对称 project-info.html 形态）
+       入口：enterprise-code.html（basic 会话）快捷入口首项「基本信息」
+       形态对标实际系统「项目详情」页同款政务详情风格（用户拍板口径延续 G4）：
+       白底导航直进内容（无品牌头部/无码色元素）/
+       卡1 企业基础信息 / 卡2 安全场景标签（蓝描边胶囊）/ 卡3 监管单位（行业/专业/属地）。
+       数据：UNIFIED_ENTERPRISE（unified-demo-data.js 统一演示主体天道医药，监管单位
+       三字段企业自带直取）+ 领域小类配置（domain-data.js：industryName 安全场景标签前缀）。
+       外壳注册：普通导航（navTitle=企业详情，pageMap 驱动返回键与标题）。
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--wc-page-bg, #f5f6f8); }
+
+    /* ---- 独立打开兜底导航（白底；外壳内不渲染，由外壳导航栏承担） ---- */
+    .ei-nav { flex: none; display: none; align-items: center; height: 44px; background: #fff; border-bottom: 0.5px solid rgba(0,0,0,.08); padding: 0 12px; position: relative; }
+    .ei-nav.standalone { display: flex; }
+    .ei-back { display: flex; align-items: center; gap: 2px; font-size: 14px; color: #1f2a3a; cursor: pointer; padding: 6px 8px 6px 0; flex: none; }
+    .ei-back:active { opacity: .6; }
+    .ei-back svg { width: 18px; height: 18px; }
+    .ei-nav-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: #111; }
+
+    /* ---- 内容区：白卡板块流（与 project-info 同款） ---- */
+    .ei-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 0 24px; }
+    .ei-body::-webkit-scrollbar { display: none; }
+    .ei-card { background: var(--wc-card-bg, #fff); border-radius: 10px; margin: 0 12px 12px; padding: 15px 16px; }
+    .ei-card h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: #1a1a1a; }
+
+    .ei-rows { margin-top: 4px; }
+    .ei-row { display: flex; gap: 12px; padding: 10px 0; font-size: 14px; line-height: 1.6; }
+    .ei-row .lb { flex: none; width: 118px; color: #999; }
+    .ei-row .vl { flex: 1; min-width: 0; color: #1f2a3a; text-align: right; word-break: break-all; }
+
+    /* 安全场景标签：蓝描边胶囊 */
+    .ei-scene { margin-top: 8px; }
+    .ei-scene-tag { display: inline-block; font-size: 13px; color: #1677ff; border: 1px solid #91caff; border-radius: 4px; padding: 4px 10px; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="m-page">
+    <div class="ei-nav" id="eiNav"></div>
+    <div class="ei-body" id="eiBody"></div>
+  </div>
+
+  <script src="../../js/shared/unified-demo-data.js"></script>
+  <script src="../../js/domain-data.js"></script>
+  <script>
+    /* ========== 外壳判定：外壳内导航由外壳承担（pageMap navTitle=企业详情）；独立打开渲染兜底导航 ========== */
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function dash(v) { return (v == null || v === '') ? '-' : esc(v); }
+
+    function loadEnterprise() {
+      try {
+        if (typeof getUnifiedEnterprise === 'function') {
+          var e = getUnifiedEnterprise();
+          if (e && e.name) return e;
+        }
+      } catch (e2) { /* 统一源缺失时走兜底 */ }
+      return null;
+    }
+
+    /* 领域小类配置（安全场景标签前缀 industryName，按领域名匹配——同 project-info） */
+    function loadDomain(name) {
+      try {
+        if (typeof DOMAIN_TABLE_DATA === 'object' && DOMAIN_TABLE_DATA) {
+          return DOMAIN_TABLE_DATA.find(function(d) { return d.name === name; }) || null;
+        }
+      } catch (e) { /* domain-data.js 缺失时安全场景标签降级 */ }
+      return null;
+    }
+
+    function render() {
+      var ent = loadEnterprise();
+      var body = document.getElementById('eiBody');
+
+      if (!ent) {
+        body.innerHTML = '<div class="ei-card"><h3>数据不可用</h3><div class="ei-row"><span class="vl" style="text-align:left;color:#6b7280;">统一企业数据源（unified-demo-data.js）加载失败，请检查页面引用后重试。</span></div></div>';
+        return;
+      }
+
+      /* 独立打开：白底导航（返回键 + 居中标题）；外壳内不渲染 */
+      if (!IN_SHELL) {
+        var nav = document.getElementById('eiNav');
+        nav.className = 'ei-nav standalone';
+        nav.innerHTML =
+          '<span class="ei-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+          '<span class="ei-nav-title">企业详情</span>';
+      }
+
+      /* 卡1 企业基础信息 */
+      var rows1 = [
+        ['企业名称', ent.name],
+        ['统一社会信用代码', ent.code],
+        ['经营状态', ent.status],
+        ['领域小类', ent.domain],
+        ['所属区划', ent.grid],
+        ['详细地址', ent.regAddress],
+        ['主要负责人', ent.leader],
+        ['联系电话', ent.phone]
+      ];
+      var rowsHTML = '';
+      for (var i = 0; i < rows1.length; i++) {
+        rowsHTML += '<div class="ei-row"><span class="lb">' + rows1[i][0] + '</span><span class="vl">' + dash(rows1[i][1]) + '</span></div>';
+      }
+
+      /* 卡2 安全场景标签：「{大类} - {小类}」蓝描边胶囊 */
+      var dom = loadDomain(ent.domain);
+      var sceneLabel = dom ? (dom.industryName + ' - ' + ent.domain) : ent.domain;
+
+      /* 卡3 监管单位：企业档案自带三字段（industryDept/professionalDept/localDept） */
+      var rows3 =
+        '<div class="ei-row"><span class="lb">行业监管单位</span><span class="vl">' + dash(ent.industryDept) + '</span></div>' +
+        '<div class="ei-row"><span class="lb">专业监管单位</span><span class="vl">' + dash(ent.professionalDept) + '</span></div>' +
+        '<div class="ei-row"><span class="lb">属地监管单位</span><span class="vl">' + dash(ent.localDept) + '</span></div>';
+
+      body.innerHTML =
+        '<div class="ei-card"><h3>企业基础信息</h3><div class="ei-rows">' + rowsHTML + '</div></div>' +
+        '<div class="ei-card"><h3>安全场景标签</h3><div class="ei-scene"><span class="ei-scene-tag">' + esc(sceneLabel) + '</span></div></div>' +
+        '<div class="ei-card"><h3>监管单位</h3><div class="ei-rows">' + rows3 + '</div></div>';
+    }
+
+    function goBack() {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral('enterprise-code'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('enterprise-code'); return; }
+      }
+      window.location.href = 'enterprise-code.html'; /* basic 会话已在 localStorage，读会话渲染企业码品牌 */
+    }
+
+    render();
+  </script>
+</body>
+</html>

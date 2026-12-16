@@ -1048,12 +1048,15 @@
       window.location.href = 'gov-portal.html';
     }
     /* ========== 首项快捷入口（按会话模式分流，G4 2026-12-16） ==========
-       project 模式显示「项目信息」→ 下钻 project-info.html；
-       basic（基本信息）/special（场所信息）/other 等模式维持原状无跳转，避免跨模式污染 */
+       project 模式「基本信息」→ 下钻 project-info.html（项目详情）；
+       basic 模式「基本信息」→ 下钻 enterprise-info.html（企业详情，对称落地 2026-12-16）；
+       special（场所信息）/other 等模式维持原状无跳转，避免跨模式污染 */
     function onQuickMain() {
       try {
         var cfg = (typeof MobilePageConfig !== 'undefined' && MobilePageConfig.getHomeConfig) ? MobilePageConfig.getHomeConfig() : null;
-        if (cfg && cfg.mode === 'project') safeNavigate('project-info');
+        if (!cfg) return;
+        if (cfg.mode === 'project') safeNavigate('project-info');
+        else if (cfg.mode === 'basic') safeNavigate('enterprise-info');
       } catch (e) { /* 静默：配置缺失时维持无响应现状 */ }
     }
 
@@ -1078,7 +1081,7 @@
         var map = { 'scan':'scan.html','check-list':'check-list.html','hazard-stats':'hazard-stats.html',
           'inspection-stats':'inspection-stats.html','control-list':'control-list.html',
           'place-code':'place-code.html','hazard-code':'hazard-code.html',
-          'project-info':'project-info.html' };
+          'project-info':'project-info.html','enterprise-info':'enterprise-info.html' };
         window.location.href = map[page] || (page + '.html');
       }
     }
