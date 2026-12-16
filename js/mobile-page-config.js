@@ -132,7 +132,7 @@ var MobilePageConfig = (function() {
       { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' }
     ],
     project: [
-      { icon: '📊', label: '项目信息', color: 'blue' },
+      { icon: '📊', label: '基本信息', color: 'blue' },
       { icon: '🔎', label: '码上排查', color: 'orange', nav: 'check-list' },
       { icon: '⚠️', label: '隐患记录', color: 'green', nav: 'hazard-stats' },
       { icon: '📄', label: '检查记录', color: 'purple', nav: 'inspection-stats' }
