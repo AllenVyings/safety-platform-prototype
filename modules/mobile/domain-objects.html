@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>管控对象</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       管控对象列表 · 移动端 gov 列表下钻页（2026-12-16 三级化 + 对标实际系统下钻页截图）
+       入口：control-list.html（gov 会话）行业大类 → 领域小类行
+       传参：localStorage selectedDomainSubcat { id, name } 读取即消费
+       形态（2026-12-16 四项拍板，对标真实系统「医药化工」下钻页截图）：
+       双 Tab（统计看板 | 对象列表，默认对象列表；统计看板=三色/类型分布简版）/
+       搜索框即输即筛（对象名/负责人 contains，与码色筛选叠加）/
+       对象卡外套「小类名 (n)」折叠组头（默认展开）/
+       对象卡=码色 QR 大图(左)+名称+类型标签+负责人(下)+箭头(右)。
+       聚合/过滤口径与主列表同源：js/shared/gov-objects.js 单一实现。
+       外壳注册：pageMap 驱动返回键；外壳内标题由入口 setMobileInfoPage(小类名) 联动。
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--wc-page-bg, #f5f6f8); }
+
+    /* ---- 独立打开兜底导航（外壳内不渲染，标题由外壳承担） ---- */
+    .do-nav { flex: none; display: none; align-items: center; height: 44px; background: #fff; border-bottom: 0.5px solid rgba(0,0,0,.08); padding: 0 12px; position: relative; }
+    .do-nav.standalone { display: flex; }
+    .do-back { display: flex; align-items: center; gap: 2px; font-size: 14px; color: #1f2a3a; cursor: pointer; padding: 6px 8px 6px 0; flex: none; }
+    .do-back:active { opacity: .6; }
+    .do-back svg { width: 18px; height: 18px; }
+    .do-nav-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: #111; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ---- 双 Tab 分段器（统计看板 | 对象列表，对齐实际系统分段按钮形态） ---- */
+    .do-tabs { flex: none; display: flex; margin: 12px 12px 0; background: #fff; border-radius: 8px; padding: 4px; gap: 4px; }
+    .do-tab { flex: 1; text-align: center; padding: 9px 0; font-size: 14px; color: var(--brand-blue, #1677ff); border-radius: 6px; cursor: pointer; font-weight: 500; }
+    .do-tab.active { background: var(--brand-blue, #1677ff); color: #fff; font-weight: 600; }
+    .do-tab:active { opacity: .85; }
+
+    /* ---- 搜索框（即输即筛） ---- */
+    .do-searchwrap { flex: none; padding: 10px 12px 0; }
+    .do-search {
+      width: 100%; padding: 9px var(--wc-gap-xl, 16px) 9px 32px; border: 1px solid var(--wc-track-bg, #e5e8ee); border-radius: 8px;
+      background: var(--wc-card-bg, #fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa3b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.8-3.8'/%3E%3C/svg%3E") no-repeat 12px center;
+      font-size: 13px; outline: none; box-sizing: border-box; color: var(--wc-text-primary, #1a1a1a);
+    }
+    .do-search::placeholder { color: var(--wc-text-placeholder, #9aa3b2); }
+
+    /* ---- 码色筛选条（继承主列表 clColorFilter，与搜索叠加过滤） ---- */
+    .do-filter { flex: none; padding: 10px 12px 0; }
+    .do-filter-row { display: flex; gap: 8px; }
+    .do-filter-tag {
+      flex: 1; height: 32px; padding: 0 4px; border-radius: 6px; box-sizing: border-box;
+      font-size: 13px; font-weight: 500; background: #fff; border: 1px solid var(--brand-blue, #1677ff);
+      color: var(--brand-blue, #1677ff); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .do-filter-tag.active { background: var(--brand-blue, #1677ff); color: #fff; font-weight: 600; }
+
+    /* ---- 对象列表：小类名折叠组头包裹（对齐实际系统组头形态） ---- */
+    .do-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 8px 0 24px; }
+    .do-body::-webkit-scrollbar { display: none; }
+    .dg-card { margin: 8px 12px 0; border-radius: 12px; overflow: hidden; background: var(--wc-card-bg, #fff); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .dg-header { display: flex; align-items: center; padding: 15px 16px; cursor: pointer; }
+    .dg-header:active { opacity: .85; }
+    .dg-name { flex: 1; font-size: 15px; font-weight: 600; color: var(--wc-text-primary, #1a1a1a); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dg-name .count { font-weight: 400; color: var(--wc-text-secondary, #6b7280); font-size: 13px; }
+    .dg-chevron { width: 20px; height: 20px; flex-shrink: 0; transition: transform 0.2s; }
+    .dg-chevron svg { width: 20px; height: 20px; stroke: var(--wc-text-placeholder, #9aa3b2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dg-card.expanded .dg-chevron { transform: rotate(180deg); }
+    .dg-children { padding: 0 10px 10px; border-top: 0.5px solid var(--wc-track-bg, #e5e8ee); }
+    .dg-children.collapsed { display: none; }
+
+    /* ---- 对象卡（码色 QR 大图左 + 名称/类型标签/负责人 + 箭头右，对齐实际系统） ---- */
+    .obj-card {
+      display: flex; align-items: center;
+      background: #f7f8fa; border-radius: 10px;
+      padding: 11px 12px; margin-top: 10px; cursor: pointer;
+    }
+    .obj-card:active { opacity: 0.85; }
+    .obj-qr { width: 40px; height: 40px; margin-right: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .obj-qr svg { width: 36px; height: 36px; color: var(--code-green, #52c41a); }
+    .obj-qr.qr-yellow svg { color: var(--code-yellow, #faad14); }
+    .obj-qr.qr-red svg { color: var(--code-red, #f5222d); }
+    .obj-info { flex: 1; min-width: 0; }
+    .obj-name { font-size: 14px; font-weight: 500; color: var(--wc-text-primary, #1a1a1a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .obj-person { font-size: 11px; color: var(--wc-text-placeholder, #9aa3b2); margin-top: 3px; display: flex; align-items: center; gap: 3px; }
+    .obj-person svg { width: 12px; height: 12px; stroke: var(--wc-text-placeholder, #9aa3b2); fill: none; stroke-width: 1.5; }
+    .obj-arrow { width: 16px; height: 16px; margin-left: 8px; flex-shrink: 0; }
+    .obj-arrow svg { width: 16px; height: 16px; stroke: #c0c6cf; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .gov-type-tag { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 500; vertical-align: middle; }
+    .gov-type-ent { background: #e6f4ff; color: #1677ff; }
+    .gov-type-project { background: #fff4e6; color: #fa8c16; }
+    .gov-type-keyplace { background: #f0fff4; color: #52c41a; }
+
+    /* ---- 统计看板（简版：三色分布 + 类型分布，演示数据驱动） ---- */
+    .st-card { background: var(--wc-card-bg, #fff); border-radius: 10px; margin: 12px 12px 0; padding: 15px 16px; }
+    .st-card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #1a1a1a; }
+    .st-color-row { display: flex; gap: 8px; }
+    .st-color-item { flex: 1; border-radius: 8px; padding: 12px 0; text-align: center; }
+    .st-color-item .num { font-size: 22px; font-weight: 700; line-height: 1.2; }
+    .st-color-item .lb { font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .st-color-item.red { background: #fff1f0; } .st-color-item.red .num { color: var(--code-red, #f5222d); }
+    .st-color-item.yellow { background: #fffbe6; } .st-color-item.yellow .num { color: #d48806; }
+    .st-color-item.green { background: #f6ffed; } .st-color-item.green .num { color: var(--code-green, #52c41a); }
+    .st-total { display: flex; align-items: baseline; gap: 6px; margin-bottom: 12px; }
+    .st-total .num { font-size: 26px; font-weight: 700; color: var(--brand-blue, #1677ff); }
+    .st-total .lb { font-size: 12px; color: #6b7280; }
+    .st-type-row { display: flex; justify-content: space-between; padding: 9px 0; font-size: 13px; color: #333; border-bottom: 1px solid #f5f5f5; }
+    .st-type-row:last-child { border-bottom: none; }
+    .st-type-row .v { font-weight: 600; color: #1f2a3a; }
+    .st-note { font-size: 11px; color: #9aa3b2; margin-top: 10px; }
+    .st-scene { display: inline-block; font-size: 12px; color: #1677ff; border: 1px solid #91caff; border-radius: 4px; padding: 3px 9px; background: #fff; margin-bottom: 12px; }
+
+    .do-empty { margin: 40px 24px; text-align: center; color: #9aa3b2; font-size: 13px; line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <div class="m-page" data-module="mobile/domain-objects">
+    <div class="do-nav" id="doNav"></div>
+    <div id="doContent" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <div class="do-tabs" id="doTabs">
+        <div class="do-tab" data-tab="stats" onclick="switchTab('stats')">统计看板</div>
+        <div class="do-tab active" data-tab="list" onclick="switchTab('list')">对象列表</div>
+      </div>
+
+      <!-- 对象列表面板 -->
+      <div id="panelList" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+        <div class="do-searchwrap">
+          <input class="do-search" id="doSearch" placeholder="请输入搜索关键词" oninput="applyDomFilter()">
+        </div>
+        <div class="do-filter" id="doFilter"></div>
+        <div class="do-body" id="doBody"></div>
+      </div>
+
+      <!-- 统计看板面板（简版） -->
+      <div id="panelStats" style="display:none;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:24px;"></div>
+    </div>
+  </div>
+
+  <script src="../../js/domain-data.js"></script>
+  <script src="../../js/shared/district-data.js"></script>
+  <script src="../../js/shared/enterprise-data.js"></script>
+  <script src="../../js/shared/project-data.js"></script>
+  <script src="../../js/key-place-data.js"></script>
+  <script src="../../js/shared/gov-objects.js"></script>
+  <script>
+    /* ========== 外壳判定：外壳内导航由外壳承担（pageMap 驱动返回键）；独立打开渲染兜底导航 ========== */
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+
+    /* ========== 页面上下文（render 填充，筛选/Tab 共用） ========== */
+    var _subcat = null, _objs = [];
+
+    /* ========== 传参：selectedDomainSubcat 读取即消费（id 为主、name 兜底） ========== */
+    function loadSubcat() {
+      var seed = null;
+      try { seed = JSON.parse(localStorage.getItem('selectedDomainSubcat') || 'null'); } catch (e) {}
+      try { localStorage.removeItem('selectedDomainSubcat'); } catch (e) {}
+      if (!seed) return null;
+      var subcats = govCandidateSubcats();
+      var hit = null;
+      if (seed.id) hit = subcats.filter(function(d) { return d.id === seed.id; })[0];
+      if (!hit && seed.name) hit = subcats.filter(function(d) { return d.name === seed.name; })[0];
+      return hit || null;
+    }
+
+    /* ========== 码色筛选：继承主列表 clColorFilter，变更写回共享 ========== */
+    function readColorFilter() {
+      var colors = [];
+      try {
+        colors = JSON.parse(localStorage.getItem('clColorFilter') || '[]');
+        if (!Array.isArray(colors)) colors = [];
+      } catch (e) { colors = []; }
+      return colors.filter(function(c) { return c === 'red' || c === 'yellow' || c === 'green'; });
+    }
+
+    function renderFilter(colors, tally) {
+      var fa = document.getElementById('doFilter');
+      if (!fa) return;
+      function tag(val, label, n) {
+        var active = val === 'all' ? colors.length === 0 : colors.indexOf(val) >= 0;
+        return '<span class="do-filter-tag' + (active ? ' active' : '') + '" data-val="' + val + '" onclick="onFilterTag(this)">' + label + ' (' + n + ')</span>';
+      }
+      fa.innerHTML = '<div class="do-filter-row">' +
+        tag('all', '全部', tally.total) + tag('red', '红码', tally.red) +
+        tag('yellow', '黄码', tally.yellow) + tag('green', '绿码', tally.green) +
+        '</div>';
+    }
+
+    function onFilterTag(el) {
+      var row = el.parentElement;
+      if (!row) return;
+      var val = el.getAttribute('data-val');
+      if (val === 'all') {
+        row.querySelectorAll('.do-filter-tag').forEach(function(t) { t.classList.remove('active'); });
+        el.classList.add('active');
+      } else {
+        el.classList.toggle('active');
+        var any = row.querySelectorAll('.do-filter-tag.active').length > 0;
+        var allTag = row.querySelector('.do-filter-tag[data-val="all"]');
+        if (allTag) allTag.classList.toggle('active', !any);
+      }
+      var colors = [];
+      row.querySelectorAll('.do-filter-tag.active').forEach(function(t) {
+        var v = t.getAttribute('data-val');
+        if (v !== 'all') colors.push(v);
+      });
+      try { localStorage.setItem('clColorFilter', JSON.stringify(colors)); } catch (e) {}
+      applyDomFilter();
+    }
+
+    /* ========== 双 Tab：统计看板 | 对象列表 ========== */
+    function switchTab(tab) {
+      document.querySelectorAll('.do-tab').forEach(function(t) { t.classList.toggle('active', t.getAttribute('data-tab') === tab); });
+      document.getElementById('panelList').style.display = tab === 'list' ? 'flex' : 'none';
+      document.getElementById('panelStats').style.display = tab === 'stats' ? 'block' : 'none';
+    }
+
+    /* ========== 过滤（搜索 + 码色叠加，仅控显隐不改计数） ========== */
+    function applyDomFilter() {
+      var colors = [];
+      document.querySelectorAll('#doFilter .do-filter-tag.active').forEach(function(t) {
+        var v = t.getAttribute('data-val');
+        if (v !== 'all') colors.push(v);
+      });
+      var kw = (document.getElementById('doSearch') || {}).value || '';
+      kw = kw.trim().toLowerCase();
+      document.querySelectorAll('#doBody .obj-card').forEach(function(c) {
+        var okColor = colors.length === 0 || colors.indexOf(c.getAttribute('data-color')) >= 0;
+        var hay = ((c.getAttribute('data-name') || '') + ' ' + (c.getAttribute('data-person') || '')).toLowerCase();
+        var okKw = !kw || hay.indexOf(kw) >= 0;
+        c.style.display = (okColor && okKw) ? '' : 'none';
+      });
+      // 组内全部不可见时隐藏组卡
+      document.querySelectorAll('#doBody .dg-card').forEach(function(g) {
+        var any = Array.prototype.some.call(g.querySelectorAll('.obj-card'), function(c) { return c.style.display !== 'none'; });
+        g.style.display = any ? '' : 'none';
+      });
+      // 空态提示
+      var anyVisible = Array.prototype.some.call(document.querySelectorAll('#doBody .obj-card'), function(c) { return c.style.display !== 'none'; });
+      var empty = document.getElementById('doEmpty');
+      if (empty) empty.style.display = anyVisible ? 'none' : '';
+    }
+
+    function toggleGroup(headerEl) {
+      var card = headerEl.closest('.dg-card');
+      if (!card) return;
+      card.classList.toggle('expanded');
+      var children = card.querySelector('.dg-children');
+      if (children) children.classList.toggle('collapsed');
+    }
+
+    /* ========== 对象卡跳码页：selectedCodeObject 读取即消费（与主列表 goCodeObject 同机制） ========== */
+    function goCode(page, type, name, person) {
+      try { localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person })); } catch (e) {}
+      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+        window.parent.mobileNavNeutral(page);
+      } else {
+        window.location.href = page + '.html';
+      }
+      try {
+        var _p = (window.parent && window.parent !== window) ? window.parent : null;
+        var _fn = _p && (_p.setMobileInfoPage || _p.setInfoPage);
+        if (typeof _fn === 'function') _fn(name);
+      } catch (e) {}
+    }
+
+    function goBack() {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral('control-list'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('control-list'); return; }
+      }
+      window.location.href = 'control-list.html';
+    }
+
+    /* ========== 统计看板（简版：三色分布 + 类型分布，演示数据驱动） ========== */
+    function renderStats() {
+      var box = document.getElementById('panelStats');
+      if (!box || !_subcat) return;
+      var tally = { total: _objs.length, red: 0, yellow: 0, green: 0 };
+      _objs.forEach(function(o) { tally[o.color] = (tally[o.color] || 0) + 1; });
+      var byType = { ent: 0, project: 0, keyplace: 0 };
+      _objs.forEach(function(o) { byType[o.type] = (byType[o.type] || 0) + 1; });
+      var scene = _subcat.industryName ? (_subcat.industryName + ' - ' + _subcat.name) : _subcat.name;
+      var typeLabels = { ent: '企业', project: '项目', keyplace: '重点场所' };
+      var typeRows = '';
+      Object.keys(byType).forEach(function(k) {
+        typeRows += '<div class="st-type-row"><span>' + typeLabels[k] + '</span><span class="v">' + byType[k] + '</span></div>';
+      });
+      box.innerHTML =
+        '<div class="st-card">' +
+        '<h3>领域概览</h3>' +
+        '<div class="st-scene">' + _escHtml(scene) + '</div>' +
+        '<div class="st-total"><span class="num">' + tally.total + '</span><span class="lb">管控对象总数</span></div>' +
+        '<div class="st-color-row">' +
+        '<div class="st-color-item red"><div class="num">' + tally.red + '</div><div class="lb">红码</div></div>' +
+        '<div class="st-color-item yellow"><div class="num">' + tally.yellow + '</div><div class="lb">黄码</div></div>' +
+        '<div class="st-color-item green"><div class="num">' + tally.green + '</div><div class="lb">绿码</div></div>' +
+        '</div>' +
+        '<div class="st-note">码色=下属对象安全状态实时统计（演示数据驱动）</div>' +
+        '</div>' +
+        '<div class="st-card"><h3>对象类型分布</h3>' + typeRows + '</div>';
+    }
+
+    /* ========== 渲染 ========== */
+    function render() {
+      _subcat = loadSubcat();
+      var body = document.getElementById('doBody');
+      var nav = document.getElementById('doNav');
+
+      if (!_subcat) {
+        if (!IN_SHELL && nav) {
+          nav.className = 'do-nav standalone';
+          nav.innerHTML =
+            '<span class="do-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+            '<span class="do-nav-title">管控对象</span>';
+        }
+        document.getElementById('doContent').style.display = 'none';
+        document.getElementById('doBody').innerHTML = '<div class="do-empty">未获取到领域小类上下文<br>请从「列表」页的领域小类行进入</div>';
+        return;
+      }
+
+      if (!IN_SHELL && nav) {
+        nav.className = 'do-nav standalone';
+        nav.innerHTML =
+          '<span class="do-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+          '<span class="do-nav-title">' + _escHtml(_subcat.name) + '</span>';
+      }
+
+      var ICONS = { ent: GOV_ENT_SVG, project: GOV_PROJ_SVG, keyplace: GOV_KEYPLACE_SVG };
+      _objs = govSubcatObjects(_subcat.id, govCollectObjects());
+      var tally = { total: _objs.length, red: 0, yellow: 0, green: 0 };
+      _objs.forEach(function(o) { tally[o.color] = (tally[o.color] || 0) + 1; });
+
+      renderFilter(readColorFilter(), tally);
+      renderStats();
+
+      /* 对象卡：QR 大图(左)+名称+类型标签+负责人(下)+箭头(右)，外套「小类名 (n)」折叠组头 */
+      var cards = '';
+      _objs.forEach(function(o) {
+        var click = o.type === 'keyplace'
+          ? "goCode('charge-place','keyplace','" + _escAttr(o.name) + "','" + _escAttr(o.person || '') + "')"
+          : "goCode('enterprise-code','" + o.type + "','" + _escAttr(o.name) + "','')";
+        cards +=
+          '<div class="obj-card" data-objtype="' + o.type + '" data-color="' + o.color + '" data-name="' + _escAttr(o.name) + '" data-person="' + _escAttr(o.person || '') + '" title="进入' + (GOV_TYPE_LABELS[o.type] || '') + '码" onclick="' + click + '">' +
+          '<span class="obj-qr qr-' + o.color + '">' + GOV_QR_SVG + '</span>' +
+          '<div class="obj-info">' +
+          '<div class="obj-name">' + _escHtml(o.name) + '<span class="gov-type-tag gov-type-' + o.type + '">' + (GOV_TYPE_LABELS[o.type] || '') + '</span></div>' +
+          '<div class="obj-person"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' + (o.person ? _escHtml(o.person) : '&#8212;') + '</div>' +
+          '</div>' +
+          '<span class="obj-arrow"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></span>' +
+          '</div>';
+      });
+      body.innerHTML =
+        '<div class="dg-card expanded">' +
+        '<div class="dg-header" onclick="toggleGroup(this)">' +
+        '<span class="dg-name">' + _escHtml(_subcat.name) + '<span class="count">(' + _objs.length + ')</span></span>' +
+        '<span class="dg-chevron"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>' +
+        '</div>' +
+        '<div class="dg-children">' + cards + '</div>' +
+        '</div>' +
+        '<div class="do-empty" id="doEmpty" style="display:none;">无匹配对象<br>调整搜索关键词或码色筛选后重试</div>';
+      applyDomFilter();
+    }
+
+    render();
+  </script>
+  <script src="../../js/annotations.js?v=20261216b"></script>
+</body>
+</html>

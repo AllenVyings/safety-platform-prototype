@@ -51,65 +51,109 @@
       transform: translateY(-2px);
     }
 
-    .domain-card-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: var(--spacing-sm);
+    /* 页头三件套（大标题+副标题〔政府端右缘监管单位徽标〕+搜索框，与卡片网格同处一张白卡） */
+    .card-page-head { margin-bottom: var(--spacing-md); }
+    .card-page-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 6px;
+      line-height: 1.4;
     }
+    .card-page-subtitle {
+      font-size: var(--font-size-sm);
+      color: var(--text-tertiary);
+      margin-bottom: var(--spacing-md);
+    }
+    .card-page-subtitle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: var(--font-size-sm);
+      color: var(--text-tertiary);
+      margin-bottom: var(--spacing-md);
+    }
+    /* 卡片搜索条（对标实际系统：单框即输即筛，无查询/重置按钮） */
+    .card-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 300px;
+      height: 36px;
+      padding: 0 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-section);
+      border-radius: var(--radius-lg);
+      color: var(--text-tertiary);
+    }
+    .card-search-bar input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: var(--font-size-sm);
+      color: var(--text-primary);
+    }
+    .card-search-bar input::placeholder { color: var(--text-tertiary); }
+
     .domain-card-name {
       font-size: var(--font-size-lg);
       font-weight: 600;
       color: var(--text-primary);
       line-height: 1.4;
     }
+    /* 行业大类：名称下方灰色副标题（对标实际系统，原右上蓝 tag 废止） */
     .domain-card-industry {
-      display: inline-block;
-      font-size: var(--font-size-xs);
-      color: var(--primary);
-      background: var(--primary-light, #e6f7ff);
-      padding: 2px 8px;
-      border-radius: var(--radius-md);
-      white-space: nowrap;
-      margin-left: var(--spacing-sm);
-      flex-shrink: 0;
-    }
-
-    .domain-card-total {
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin: var(--spacing-sm) 0;
-      line-height: 1;
-    }
-    .domain-card-total-label {
-      font-size: var(--font-size-xs);
+      display: block;
+      font-size: var(--font-size-sm);
       color: var(--text-tertiary);
+      margin-top: 2px;
+      line-height: 1.5;
     }
 
-    .domain-card-codes {
+    /* 统计行：「总数」标签 + 蓝色大数字 + 右缘下钻箭头（对标实际系统） */
+    .domain-card-total-row {
       display: flex;
-      gap: var(--spacing-sm);
+      align-items: center;
+      gap: 6px;
       margin-top: var(--spacing-md);
       padding-top: var(--spacing-sm);
       border-top: 1px solid var(--border-section);
     }
-    .code-stat {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      font-size: var(--font-size-xs);
+    .domain-card-total {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1;
+    }
+    .domain-card-total-label {
+      font-size: var(--font-size-sm);
       color: var(--text-secondary);
     }
-    .code-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
+    .domain-card-arrow {
+      margin-left: auto;
+      font-size: 18px;
+      line-height: 1;
+      color: var(--text-tertiary);
+      transition: transform 0.2s ease, color 0.2s ease;
     }
-    .code-dot.red { background: var(--danger); }
-    .code-dot.yellow { background: var(--warning); }
-    .code-dot.green { background: var(--success); }
+    .domain-card:hover .domain-card-arrow {
+      transform: translateX(2px);
+      color: var(--primary);
+    }
+
+    /* 码色行：彩色文字（对标实际系统，原圆点+灰字废止） */
+    .domain-card-codes {
+      display: flex;
+      gap: var(--spacing-md);
+      margin-top: var(--spacing-sm);
+    }
+    .code-stat { font-size: var(--font-size-sm); }
+    .code-stat.red { color: var(--danger); }
+    .code-stat.yellow { color: var(--warning); }
+    .code-stat.green { color: var(--success); }
 
     /* ========== 下钻列表视图 ========== */
     .drill-view { display: none; }
@@ -1128,21 +1172,18 @@
     <!-- ========== 卡片视图 ========== -->
     <div class="card-view active" id="cardView">
       <div class="page-body">
-      <!-- 卡片筛选区 -->
-      <div class="filter-card">
-        <div class="filter-bar">
-          <div class="filter-item">
-            <label>领域小类：</label>
-            <input type="text" id="filterDomainName" placeholder="搜索领域小类名称">
-          </div>
-          <button class="btn btn-primary" onclick="filterDomainCards()">查询</button>
-          <button class="btn btn-default" onclick="resetDomainFilter()">重置</button>
-        </div>
-      </div>
-      <!-- 卡片内容区 -->
+      <!-- 卡片内容区（页头三件套与卡片网格同卡——2026-12-16 用户拍板「应该和底下卡片包在一起」；政府端副标题行右缘监管单位徽标） -->
       <div class="card-container">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-          <h1 class="card-container-title" style="margin:0;">重点场所管理<span class="scope-tip" id="scopeTipCard">🛡 监管单位：南山区应急管理局</span></h1>
+        <div class="card-page-head">
+          <h1 class="card-page-title">重点场所管理</h1>
+          <div class="card-page-subtitle-row">
+            <span>按领域小类查看统计并进入对应场所列表</span>
+            <span class="scope-tip" id="scopeTipCard">🛡 监管单位：南山区应急管理局</span>
+          </div>
+          <div class="card-search-bar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="filterDomainName" placeholder="搜索领域小类名称" oninput="renderDomainCards()">
+          </div>
         </div>
         <div id="domainCardGrid" class="domain-card-grid">
           <!-- 动态渲染 -->
@@ -1364,7 +1405,7 @@
             </div>
             <!-- 关联企业区域 -->
             <div id="placeEnterpriseSection">
-              <div class="section-title" style="margin:0 0 12px 0; padding:0; font-size:var(--font-size-sm);">关联企业</div>
+              <div class="section-title"><span class="section-title-text">关联企业</span></div>
               <table class="kp-inline-table" id="fEnterpriseTable">
                 <thead id="fEnterpriseThead"></thead>
                 <tbody id="fEnterpriseTbody"></tbody>
@@ -1545,7 +1586,7 @@
   </div>
 
 
-  <script src="../../js/domain-data.js?v=20261214a"></script>
+  <script src="../../js/domain-data.js?v=20261216c"></script>
   <script src="../../js/gov-user-data.js?v=20261104"></script>
   <script src="../../js/pagination.js"></script>
   <script src="../../js/shared/district-data.js?v=20261208"></script>
@@ -1658,6 +1699,8 @@
         const kw = keyword.trim().toLowerCase();
         keySiteDomains = keySiteDomains.filter(d => d.name.toLowerCase().includes(kw));
       }
+      /* 对标实际系统：按场所总数倒序（2026-12-16） */
+      keySiteDomains.sort((a, b) => (placeData[b.id] || []).length - (placeData[a.id] || []).length);
       const grid = document.getElementById('domainCardGrid');
       const empty = document.getElementById('cardEmptyState');
 
@@ -1679,28 +1722,24 @@
         const domainNameArg = jsStringAttr(d.name);
         const safeDomainName = escapeHtml(d.name || '');
         const safeIndustryName = escapeHtml(d.industryName || '');
+        const industryHtml = safeIndustryName ? `<div class="domain-card-industry">${safeIndustryName}</div>` : '';
         return `
           <div class="domain-card" onclick="drillInto(${domainIdArg}, ${domainNameArg})">
-            <div class="domain-card-header">
-              <span class="domain-card-name">${safeDomainName}</span>
-              <span class="domain-card-industry">${safeIndustryName}</span>
+            <div class="domain-card-name">${safeDomainName}</div>
+            ${industryHtml}
+            <div class="domain-card-total-row">
+              <span class="domain-card-total-label">总数</span>
+              <span class="domain-card-total">${total}</span>
+              <span class="domain-card-arrow">›</span>
             </div>
-            <div class="domain-card-total">${total}</div>
-            <div class="domain-card-total-label">场所总数</div>
             <div class="domain-card-codes">
-              <span class="code-stat"><span class="code-dot red"></span>红码 ${redCount}</span>
-              <span class="code-stat"><span class="code-dot yellow"></span>黄码 ${yellowCount}</span>
-              <span class="code-stat"><span class="code-dot green"></span>绿码 ${greenCount}</span>
+              <span class="code-stat red">红码 ${redCount}</span>
+              <span class="code-stat yellow">黄码 ${yellowCount}</span>
+              <span class="code-stat green">绿码 ${greenCount}</span>
             </div>
           </div>
         `;
       }).join('');
-    }
-
-    function filterDomainCards() { renderDomainCards(); }
-    function resetDomainFilter() {
-      document.getElementById('filterDomainName').value = '';
-      renderDomainCards();
     }
 
     // ========== 下钻到场所列表 ==========
