@@ -152,8 +152,8 @@ const MENU_CONFIG = {
           module: 'super-admin/menu-manage',
           path: 'modules/super-admin/menu-manage.html',
           description: '系统菜单与按钮权限配置',
-          badge: '待开发',
-          disabled: true
+          badge: null,
+          disabled: false
         },
         {
           id: 'sa-position-manage',
@@ -170,8 +170,8 @@ const MENU_CONFIG = {
           module: 'super-admin/dict-manage',
           path: 'modules/super-admin/dict-manage.html',
           description: '数据字典分类与字典项维护',
-          badge: '待开发',
-          disabled: true
+          badge: null,
+          disabled: false
         },
         {
           id: 'sa-param-setting',
@@ -179,8 +179,8 @@ const MENU_CONFIG = {
           module: 'super-admin/param-setting',
           path: 'modules/super-admin/param-setting.html',
           description: '系统级参数配置',
-          badge: '待开发',
-          disabled: true
+          badge: null,
+          disabled: false
         },
         {
           id: 'sa-calendar-manage',
@@ -188,8 +188,8 @@ const MENU_CONFIG = {
           module: 'super-admin/calendar-manage',
           path: 'modules/super-admin/calendar-manage.html',
           description: '年度节假日与工作日方案管理',
-          badge: '待开发',
-          disabled: true
+          badge: null,
+          disabled: false
         },
         {
           id: 'sa-operation-log',
@@ -197,8 +197,8 @@ const MENU_CONFIG = {
           module: 'super-admin/operation-log',
           path: 'modules/super-admin/operation-log.html',
           description: '系统操作行为审计日志',
-          badge: '待开发',
-          disabled: true
+          badge: null,
+          disabled: false
         },
         {
           id: 'sa-login-log',
@@ -206,8 +206,8 @@ const MENU_CONFIG = {
           module: 'super-admin/login-log',
           path: 'modules/super-admin/login-log.html',
           description: '登录行为日志与在线用户管理',
-          badge: '待开发',
-          disabled: true
+          badge: null,
+          disabled: false
         },
         {
           id: 'sa-area-manage',
