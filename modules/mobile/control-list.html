@@ -619,7 +619,9 @@
           var sc = item.sc, objs = item.objs;
           var colors = [];
           objs.forEach(function(o) { if (colors.indexOf(o.color) < 0) colors.push(o.color); });
-          var domColor = govAggregateColor(colors); // 领域码码色=下属对象聚合（有红=红/无红有黄=黄/全绿=绿）
+          /* 领域管控状态色=异常占比汇总（>40% 红 / >20% 黄 / ≤20% 绿，对齐公共规范 §5.2.1 企业码口径）
+             —— 入参必须是逐对象色数组（非去重色集），占比=非绿对象数÷对象总数 */
+          var domColor = govAggregateColor(objs.map(function(o) { return o.color; }));
           rows +=
             '<div class="subcat-row" data-subcat="' + sc.id + '" data-colors="' + colors.join(',') + '" onclick="goDomainObjects(\'' + sc.id + '\',\'' + _escAttr(sc.name) + '\')">' +
             /* 领域码=领域管控状态标识（2026-12-17 G5 定案：非实体码不可扫、无领域码展示页），
@@ -757,7 +759,7 @@
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
 <script src="../../js/mobile-page-config.js?v=20261216a"></script>
 <script src="../../js/mobile-session.js?v=20261208"></script>
-<script src="../../js/shared/gov-objects.js?v=20261216a"></script>
+<script src="../../js/shared/gov-objects.js?v=20261217a"></script>
 <script>
     var STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
     initListPage();
@@ -765,6 +767,6 @@
     initKeyPlaceSection();
     syncRiskCounts();
 </script>
-<script src="../../js/annotations.js?v=20261217a"></script>
+<script src="../../js/annotations.js?v=20261217b"></script>
 </body>
 </html>

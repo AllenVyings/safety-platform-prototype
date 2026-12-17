@@ -72,11 +72,19 @@ function govCollectObjects() {
   return byDomain;
 }
 
-/* 码色聚合（领域码码色规则，2026-12-16 拍板）：有红=红 / 无红有黄=黄 / 全绿=绿 */
+/* 码色聚合（领域管控状态标识规则，2026-12-17 用户拍板）：按异常占比汇总——
+   异常占比=非绿码对象数÷对象总数（对齐公共规范 §5.2.1 企业码异常占比口径）：
+   >40% 红 / >20% 黄 / ≤20% 绿（取代 12-16 拍板的「有红=红/无红有黄=黄/全绿=绿」presence 规则）。
+   ⚠ 入参 colors=逐对象色数组（可含重复），传去重色集会算错占比 */
 function govAggregateColor(colors) {
   if (!colors || !colors.length) return 'green';
-  if (colors.indexOf('red') >= 0) return 'red';
-  if (colors.indexOf('yellow') >= 0) return 'yellow';
+  var nonGreen = 0;
+  for (var i = 0; i < colors.length; i++) {
+    if (colors[i] !== 'green') nonGreen++;
+  }
+  var ratio = nonGreen / colors.length;
+  if (ratio > 0.4) return 'red';
+  if (ratio > 0.2) return 'yellow';
   return 'green';
 }
 
