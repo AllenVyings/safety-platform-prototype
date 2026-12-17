@@ -34,11 +34,6 @@
     .do-tab.active { background: var(--brand-blue, #1677ff); color: #fff; font-weight: 600; }
     .do-tab:active { opacity: .85; }
 
-    /* ---- 领域小类切换条（2026-12-17 通用看板模块：横滑胶囊，选中蓝底白字） ---- */
-    .do-subcats { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 12px 0; }
-    .do-subcats::-webkit-scrollbar { display: none; }
-    .do-subcat-chip { flex: none; padding: 5px 13px; font-size: 12px; border-radius: 14px; background: #fff; border: 1px solid var(--wc-track-bg, #e5e8ee); color: #4a5568; cursor: pointer; white-space: nowrap; }
-    .do-subcat-chip.active { background: var(--brand-blue, #1677ff); border-color: var(--brand-blue, #1677ff); color: #fff; font-weight: 600; }
 
     /* ---- 搜索框（即输即筛） ---- */
     .do-searchwrap { flex: none; padding: 10px 12px 0; }
@@ -238,8 +233,6 @@
         <div class="do-tab" data-tab="list" onclick="switchTab('list')">对象列表</div>
       </div>
 
-      <!-- 领域小类切换条（2026-12-17 通用看板模块：菜单直达无上下文→默认第一个候选；横滑切换即重渲染看板与对象列表） -->
-      <div class="do-subcats" id="doSubcats"></div>
 
       <!-- 对象列表面板（默认隐藏——2026-12-17 对标拍板：看板默认+看板在左） -->
       <div id="panelList" style="display:none;flex-direction:column;flex:1;min-height:0;">
@@ -276,7 +269,8 @@
     var MODE_TYPE_CLASS = { basic: 'gov-type-ent', project: 'gov-type-project', special: 'gov-type-keyplace', other: 'gov-type-other' };
 
     /* ========== 传参：selectedDomainSubcat 读取即消费（id 为主、name 兜底）；
-       菜单「看板」直达（无传参，2026-12-17 通用看板模块）默认载入账号可见候选的第一个领域小类 ========== */
+       菜单「领域看板」四入口（2026-12-17 用户拍板）：domainDashboardMode seed 读取即消费——
+       basic/project/special/other → 载入候选中该模式的第一个领域小类；无 seed 默认候选第一个 ========== */
     function loadSubcat() {
       var seed = null;
       try { seed = JSON.parse(localStorage.getItem('selectedDomainSubcat') || 'null'); } catch (e) {}
@@ -286,6 +280,11 @@
       if (seed) {
         if (seed.id) hit = subcats.filter(function(d) { return d.id === seed.id; })[0];
         if (!hit && seed.name) hit = subcats.filter(function(d) { return d.name === seed.name; })[0];
+      }
+      if (!hit) {
+        var mode = '';
+        try { mode = localStorage.getItem('domainDashboardMode') || ''; localStorage.removeItem('domainDashboardMode'); } catch (e) {}
+        if (mode) hit = subcats.filter(function(d) { return d.mode === mode; })[0] || null;
       }
       return hit || subcats[0] || null;
     }
@@ -340,24 +339,6 @@
       document.querySelectorAll('.do-tab').forEach(function(t) { t.classList.toggle('active', t.getAttribute('data-tab') === tab); });
       document.getElementById('panelList').style.display = tab === 'list' ? 'flex' : 'none';
       document.getElementById('panelStats').style.display = tab === 'stats' ? 'block' : 'none';
-    }
-
-    /* ========== 领域小类切换条（2026-12-17 通用看板模块）：候选=账号可见小类（govCandidateSubcats 单一口径）；
-       切换借 selectedDomainSubcat seed 链路重跑 render（组头/对象卡/看板/标题一次联动，不另设渲染分支） ========== */
-    function renderSubcatChips() {
-      var box = document.getElementById('doSubcats');
-      if (!box || !_subcat) return;
-      var cands = govCandidateSubcats();
-      box.innerHTML = cands.map(function(c) {
-        return '<span class="do-subcat-chip' + (c.id === _subcat.id ? ' active' : '') + '" onclick="selectSubcat(\'' + _escAttr(c.id) + '\')">' + _escHtml(c.name) + '</span>';
-      }).join('');
-    }
-    function selectSubcat(id) {
-      if (!_subcat || id === _subcat.id) return;
-      var hit = govCandidateSubcats().filter(function(c) { return c.id === id; })[0];
-      if (!hit) return;
-      try { localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: hit.id, name: hit.name })); } catch (e) {}
-      render();
     }
 
     /* ========== 过滤（搜索 + 码色叠加，仅控显隐不改计数） ========== */
@@ -463,14 +444,16 @@
       /* mode 分流（2026-12-17 通用看板模块）：按领域小类模式载入对应模式看板——
          basic=基础模式（企业）7 区块（真实截图对标做实）；project/special/other=占位骨架（区块构成待实际系统截图，§8 G6） */
       var modeLabel = MODE_TYPE_LABELS[_subcat.mode] || '管理码';
+      /* 看板名与菜单「领域看板」四入口一致（2026-12-17 用户拍板：企业看板/项目看板/重点场所看板/劝导路口看板） */
+      var DASHBOARD_NAMES = { basic: '企业看板', project: '项目看板', special: '重点场所看板', other: '劝导路口看板' };
       if (_subcat.mode && _subcat.mode !== 'basic') {
-        var modeName = modeLabel.replace('码', '') + '模式看板';
+        var modeName = DASHBOARD_NAMES[_subcat.mode] || (modeLabel.replace('码', '') + '模式看板');
         box.innerHTML =
           '<div class="st-card" style="text-align:center;padding:44px 24px;">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="#c0d4f5" stroke-width="1.6" style="width:64px;height:64px;"><path d="M3 3h18v18H3z" rx="2"/><path d="M8 16v-5"/><path d="M12 16V8"/><path d="M16 16v-3"/></svg>' +
           '<div style="font-size:17px;font-weight:700;color:#1f2a3a;margin-top:14px;">' + _escHtml(modeName) + '</div>' +
           '<div style="font-size:13px;color:#6b7280;margin-top:8px;">' + _escHtml(_subcat.name) + '</div>' +
-          '<div style="font-size:12px;color:#9aa3b2;margin-top:14px;line-height:1.8;">该模式看板块块构成与基础模式（企业）不同，<br>待实际系统截图后对标落地（PRD §8 G6）。<br>可在顶部切换至基础模式领域小类查看完整看板。</div>' +
+          '<div style="font-size:12px;color:#9aa3b2;margin-top:14px;line-height:1.8;">该模式看板块块构成与基础模式（企业）不同，<br>待实际系统截图后对标落地（PRD §8 G6）。<br>基础模式完整看板可经菜单「领域看板 → 企业看板」查看。</div>' +
           '</div>';
         return;
       }
@@ -721,8 +704,7 @@
           '<span class="do-nav-title">' + _escHtml(_subcat.name) + '</span>';
       }
 
-      /* 领域小类切换条 + 外壳标题联动（菜单直达/切换小类统一走此处——2026-12-17 通用看板模块） */
-      renderSubcatChips();
+      /* 外壳标题联动（下钻/菜单直达统一走此处） */
       if (IN_SHELL) {
         try {
           var _p = window.parent;
@@ -778,6 +760,6 @@
 
     render();
   </script>
-  <script src="../../js/annotations.js?v=20261217d"></script>
+  <script src="../../js/annotations.js?v=20261217e"></script>
 </body>
 </html>
