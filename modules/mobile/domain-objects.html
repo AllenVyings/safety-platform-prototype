@@ -125,16 +125,16 @@
     .st-kpi.c-yellow .num { color: #d48806; }
     .st-kpi.c-green .num { color: var(--code-green, #52c41a); }
 
-    /* 场所/危险源底数双列小卡 */
+    /* 场所/危险源底数双列小卡（2026-12-17 对标截图修正：文案带「码」字+三色实色圆角块白字） */
     .st-duo { display: flex; gap: 10px; }
     .st-duo-item { flex: 1; background: #f7f8fa; border-radius: 8px; padding: 10px 12px; }
-    .st-duo-item .t { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: #6b7280; }
-    .st-duo-item .t b { font-size: 17px; font-weight: 700; color: #1f2a3a; }
-    .st-duo-item .chips { display: flex; gap: 10px; margin-top: 6px; font-size: 11px; }
-    .st-duo-item .chips i { font-style: normal; }
-    .st-duo-item .chips .r { color: var(--code-red, #f5222d); }
-    .st-duo-item .chips .y { color: #d48806; }
-    .st-duo-item .chips .g { color: var(--code-green, #52c41a); }
+    .st-duo-item .t { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #1f2a3a; }
+    .st-duo-item .t b { font-size: 19px; font-weight: 700; color: #1f2a3a; }
+    .st-duo-item .chips { display: flex; gap: 8px; margin-top: 8px; }
+    .st-chip { min-width: 40px; text-align: center; border-radius: 7px; padding: 3px 10px; font-size: 14px; font-weight: 700; color: #fff; box-sizing: border-box; }
+    .st-chip.c-r { background: var(--code-red, #f5222d); }
+    .st-chip.c-y { background: var(--code-yellow, #faad14); }
+    .st-chip.c-g { background: var(--code-green, #12c16e); }
 
     /* 分段切换（企业检查|政府检查 / 管控对象数|配置率）与时间档 */
     .st-seg { display: inline-flex; background: #eef4ff; border-radius: 6px; padding: 2px; gap: 2px; }
@@ -149,9 +149,11 @@
     .st-check-grid .cell { flex: 1; }
     .st-check-grid .cell .n { font-size: 20px; font-weight: 700; color: #1f2a3a; }
     .st-check-grid .cell .lb { font-size: 11px; color: #6b7280; margin-top: 2px; }
-    .st-rate { flex: none; text-align: center; margin-left: 8px; }
-    .st-rate .n { font-size: 26px; font-weight: 800; color: #1677ff; }
-    .st-rate .lb { font-size: 11px; color: #6b7280; }
+    /* 履职完成率（2026-12-17 对标截图修正：绿色大数字+浅蓝文档图标背景装饰） */
+    .st-rate { flex: none; position: relative; text-align: center; margin-left: 8px; padding: 10px 12px 2px; }
+    .st-rate .doc-ico { position: absolute; right: -2px; top: -8px; width: 62px; height: 62px; z-index: 0; pointer-events: none; }
+    .st-rate .n { position: relative; z-index: 1; font-size: 27px; font-weight: 800; color: var(--code-green, #12c16e); }
+    .st-rate .lb { position: relative; z-index: 1; font-size: 12px; color: #1f2a3a; }
 
     /* 隐患情况：donut + 右侧列表 */
     .st-hz { display: flex; align-items: center; gap: 14px; }
@@ -451,10 +453,10 @@
       var hzT = _tallyOf(hz.map(function(h) { return { color: (h.codeColor || 'green').toLowerCase() }; }));
       var b2 =
         '<div class="st-card"><div class="st-duo">' +
-        '<div class="st-duo-item"><div class="t"><span>场所总数</span><b>' + plT.total + '</b></div>' +
-        '<div class="chips"><i class="r">红 ' + plT.red + '</i><i class="y">黄 ' + plT.yellow + '</i><i class="g">绿 ' + plT.green + '</i></div></div>' +
-        '<div class="st-duo-item"><div class="t"><span>危险源总数</span><b>' + hzT.total + '</b></div>' +
-        '<div class="chips"><i class="r">红 ' + hzT.red + '</i><i class="y">黄 ' + hzT.yellow + '</i><i class="g">绿 ' + hzT.green + '</i></div></div>' +
+        '<div class="st-duo-item"><div class="t"><span>场所码总数</span><b>' + plT.total + '</b></div>' +
+        '<div class="chips"><span class="st-chip c-r">' + plT.red + '</span><span class="st-chip c-y">' + plT.yellow + '</span><span class="st-chip c-g">' + plT.green + '</span></div></div>' +
+        '<div class="st-duo-item"><div class="t"><span>危险源码总数</span><b>' + hzT.total + '</b></div>' +
+        '<div class="chips"><span class="st-chip c-r">' + hzT.red + '</span><span class="st-chip c-y">' + hzT.yellow + '</span><span class="st-chip c-g">' + hzT.green + '</span></div></div>' +
         '</div></div>';
 
       /* ③ 检查情况：企业检查/政府检查双切换 + 时间档三档（UNIFIED_CHECK_RECORDS checkType/time 真实过滤） */
@@ -480,7 +482,9 @@
         '<div class="cell"><div class="n">' + ckN + '</div><div class="lb">检查次数</div></div>' +
         '<div class="cell"><div class="n">' + missed + '</div><div class="lb">漏检任务</div></div>' +
         '<div class="cell"><div class="n">' + shouldN + '</div><div class="lb">应检次数</div></div>' +
-        '<div class="st-rate"><div class="n">' + rate + '%</div><div class="lb">履职完成率</div></div>' +
+        '<div class="st-rate">' +
+        '<svg class="doc-ico" viewBox="0 0 24 26" fill="none"><path d="M4 3a2 2 0 012-2h8l6 6v16a2 2 0 01-2 2H6a2 2 0 01-2-2V3z" fill="#dceafc"/><path d="M14 1l6 6h-5a1 1 0 01-1-1V1z" fill="#bcd7f7"/><rect x="7.5" y="12" width="9" height="1.8" rx="0.9" fill="#fff"/><rect x="7.5" y="16" width="9" height="1.8" rx="0.9" fill="#fff"/></svg>' +
+        '<div class="n">' + rate + '%</div><div class="lb">履职完成率</div></div>' +
         '</div></div>';
 
       /* ④ 隐患情况：时间档（foundAt）+ donut 整改完成率 + 一般/重大/合计 + 未整改/已整改 */
