@@ -1701,11 +1701,44 @@ var ANNOTATIONS_CONFIG = {
       id: 'm-do-004',
       selector: '#doTabs',
       position: 'top-right',
-      title: '双 Tab：统计看板（简版）| 对象列表',
+      title: '双 Tab：统计看板（默认）| 对象列表',
       category: '交互说明',
       categoryColor: 'info',
-      description: '白底圆角分段器，默认选中「对象列表」。实际系统双 Tab 为「统计看板 | 企业列表」，因三类照挂（企业/项目/重点场所）本页用「对象列表」文案。统计看板=简版（实际系统该 Tab 无截图、业务未细化）：领域概览卡（安全场景标签「大类 - 小类」+管控对象总数+红黄绿三色分布）+对象类型分布三行，全部由该领域小类演示数据实时统计；后续有真实系统截图再对标细化（与 §8 G5 领域码真实化同源跟踪）。',
-      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1（V1.8）'
+      description: '白底圆角分段器，默认选中「统计看板」（看板在左——2026-12-17 对标实际系统「领域小类看板」截图拍板）。看板 7 区块同套数据真实投影：基础底数（企业总数+红黄绿四格）/场所与危险源底数（UNIFIED_PLACES/Hazards）/检查情况（企业检查|政府检查切换+时间档三档+履职完成率，UNIFIED_CHECK_RECORDS checkType 过滤）/隐患情况（donut 整改完成率+一般/重大/合计+未整改已整改，UNIFIED_HAZARD_RECORDS）/人员履职（领导/管理/员工三层+比例条，UNIFIED_USERS）/街道安全码专题统计（govStreetGroups 区划字典投影，行箭头下钻 domain-area-stats）/任务配置（ⓘ指标解释+两均值+管控对象数|配置率切换+TOP5 确定性投影）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1（V1.11）'
+    }
+  ],
+
+  'mobile/domain-area-stats': [
+    {
+      id: 'm-da-001',
+      selector: '#daBody .da-card',
+      position: 'top-right',
+      title: '社区统计卡',
+      category: '业务规则',
+      categoryColor: 'primary',
+      description: '街道安全码统计下钻轻页（对标实际系统街道页）：白卡「社区统计」+ 社区行（名+红黄绿计数+比例条+箭头）。社区列表=区划字典 STREETS 该街道全量社区 ∪ 对象实际社区（演示映射的字典外社区如光华/南科大补列）；社区计数=该社区企业对象真实分组（对象=govSubcatObjects 单一口径）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1（V1.11）'
+    },
+    {
+      id: 'm-da-002',
+      selector: '#daSheet',
+      position: 'top-right',
+      title: '网格统计底部弹层',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '点社区行弹出（对标实际系统第 4 图：遮罩上半透出社区卡、标题仍为街道办名）。网格行=区划字典该社区网格全量，网格计数=社区对象按网格序轮转均摊（演示投影）；字典外社区无网格字典→「全社区（未划分网格）」单行兜底。网格行点击 toast——网格级对象清单联动待真实系统确认（PRD §8 待补）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.2（V1.11）'
+    },
+    {
+      id: 'm-da-003',
+      selector: '.da-nav',
+      position: 'top-right',
+      title: '导航与返回',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '外壳内标题由入口 setMobileNavTitle(街道办名) 联动（pageMap section=管控列表（政府端）-PRD，navTitle=街道统计兜底）；独立打开渲染自绘返回键逐级回退。传参 domainAreaDrill 读取即消费不残留。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.2（V1.11）'
     }
   ],
 

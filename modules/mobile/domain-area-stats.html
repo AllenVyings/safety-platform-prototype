@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>街道安全码统计</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       街道安全码统计 · 移动端 gov 统计看板街道下钻轻页（2026-12-17 对标实际系统）
+       入口：domain-objects.html 统计看板「街道安全码专题统计」行箭头
+       传参：localStorage domainAreaDrill { subcatId, subcatName, level:'street', street } 读取即消费
+       形态（对标真实系统截图）：白卡「社区统计」+ 社区行（名+红黄绿计数+比例条+箭头）；
+       点社区行 → 页内底部弹层「网格统计」（网格行同款形态，遮罩上半透出社区卡——真实系统第4张截图形态）；
+       网格行点击 toast（网格级对象清单联动待真实系统确认，PRD §8 记待补）。
+       数据投影：对象=govSubcatObjects 单一口径；企业街道=社区字段反查区划字典 STREETS+演示映射
+       （gov-objects.js govEntStreet）；社区/网格层=STREETS 字典展开，网格计数=社区对象轮转均摊（演示投影）。
+       外壳注册：pageMap 驱动返回键，标题由入口 setMobileNavTitle(街道办名) 联动。
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--wc-page-bg, #f5f6f8); }
+
+    .da-nav { flex: none; display: none; align-items: center; height: 44px; background: #fff; border-bottom: 0.5px solid rgba(0,0,0,.08); padding: 0 12px; position: relative; }
+    .da-nav.standalone { display: flex; }
+    .da-back { display: flex; align-items: center; gap: 2px; font-size: 14px; color: #1f2a3a; cursor: pointer; padding: 6px 8px 6px 0; flex: none; }
+    .da-back:active { opacity: .6; }
+    .da-back svg { width: 18px; height: 18px; }
+    .da-nav-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: #111; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .da-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 12px 24px; }
+    .da-body::-webkit-scrollbar { display: none; }
+    .da-card { background: var(--wc-card-bg, #fff); border-radius: 12px; padding: 16px 16px 6px; }
+    .da-card h3 { margin: 0 0 12px; font-size: 17px; font-weight: 700; color: #1a1a1a; }
+
+    /* 统计行（社区/网格同款：名+箭头+三色计数+比例条，对标真实系统行形态） */
+    .da-row { border: 1px solid #eef1f5; border-radius: 10px; padding: 12px 14px 14px; margin-bottom: 12px; cursor: pointer; }
+    .da-row:active { opacity: .85; }
+    .da-row .hd { display: flex; align-items: center; }
+    .da-row .nm { font-size: 16px; font-weight: 700; color: #1f2a3a; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .da-row .arr { color: #c0c6cf; font-size: 15px; margin-left: 8px; flex: none; }
+    .da-row .chips { font-size: 12px; flex: none; white-space: nowrap; }
+    .da-row .chips i { font-style: normal; margin-left: 7px; }
+    .da-row .chips .r { color: var(--code-red, #f5222d); }
+    .da-row .chips .y { color: #d48806; }
+    .da-row .chips .g { color: var(--code-green, #52c41a); }
+    .da-row .ratio-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #f0f2f5; margin-top: 10px; }
+    .da-row .ratio-bar i { display: block; height: 100%; }
+    .da-row .ratio-bar i.r { background: var(--code-red, #f5222d); }
+    .da-row .ratio-bar i.y { background: var(--code-yellow, #faad14); }
+    .da-row .ratio-bar i.g { background: var(--code-green, #12c16e); }
+
+    /* 底部弹层（网格统计，对标真实系统第4张截图：遮罩上半透出社区卡） */
+    .da-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 30; display: none; }
+    .da-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; background: #fff; border-radius: 16px 16px 0 0; max-height: 72vh; display: none; flex-direction: column; }
+    .da-sheet.show, .da-mask.show { display: flex; }
+    .da-mask.show { display: block; }
+    .da-sheet-head { flex: none; padding: 16px 16px 4px; }
+    .da-sheet-head h3 { margin: 0; font-size: 17px; font-weight: 700; color: #1a1a1a; }
+    .da-sheet-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 6px 16px 24px; }
+    .da-sheet-body::-webkit-scrollbar { display: none; }
+
+    .da-empty { padding: 46px 24px 0; text-align: center; }
+    .da-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
+  </style>
+</head>
+<body>
+  <div class="m-page" data-module="mobile/domain-area-stats">
+    <div class="da-nav" id="daNav"></div>
+    <div class="da-body" id="daBody"></div>
+    <div class="da-mask" id="daMask" onclick="closeSheet()"></div>
+    <div class="da-sheet" id="daSheet">
+      <div class="da-sheet-head"><h3>网格统计</h3></div>
+      <div class="da-sheet-body" id="daSheetBody"></div>
+    </div>
+  </div>
+
+  <script src="../../js/domain-data.js"></script>
+  <script src="../../js/shared/district-data.js"></script>
+  <script src="../../js/shared/enterprise-data.js"></script>
+  <script src="../../js/shared/project-data.js"></script>
+  <script src="../../js/key-place-data.js"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
+  <script src="../../js/mobile-session.js?v=20261208"></script>
+  <script src="../../js/shared/gov-objects.js?v=20261217b"></script>
+  <script>
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+
+    var _street = '', _community = '', _subcatName = '', _comRows = [];
+
+    /* 企业对象 → 社区（企业档案 gridId「网格码_社区名」后缀；仅本页消费，故页面内置不进共享模块） */
+    function _entCommunity(entName) {
+      if (typeof SHARED_ENTERPRISE_DATA === 'undefined') return '';
+      var ent = SHARED_ENTERPRISE_DATA.filter(function(e) { return e.name === entName; })[0];
+      return ent ? String(ent.gridId || '').split('_')[1] || '' : '';
+    }
+    function _tallyOf(objs) {
+      var t = { total: objs.length, red: 0, yellow: 0, green: 0 };
+      objs.forEach(function(o) { t[o.color] = (t[o.color] || 0) + 1; });
+      return t;
+    }
+    function _ratioBar(t) {
+      var n = Math.max(t.total, 1);
+      return '<div class="ratio-bar"><i class="r" style="width:' + (t.red / n * 100) + '%"></i><i class="y" style="width:' + (t.yellow / n * 100) + '%"></i><i class="g" style="width:' + (t.green / n * 100) + '%"></i></div>';
+    }
+    function _rowHtml(name, t, onClick) {
+      return '<div class="da-row" onclick="' + onClick + '">' +
+        '<div class="hd"><span class="nm">' + _escHtml(name) + '</span>' +
+        '<span class="chips"><i class="r">红 ' + t.red + '</i><i class="y">黄 ' + t.yellow + '</i><i class="g">绿 ' + t.green + '</i></span>' +
+        '<span class="arr">&#8250;</span></div>' + _ratioBar(t) + '</div>';
+    }
+
+    /* 街道 → 社区行（社区计数=该社区企业对象真实分组；
+       列表=区划字典社区 ∪ 对象实际社区〔演示映射的字典外社区，如光华/南科大——投影口径见 gov-objects.js GOV_DEMO_STREET_MAP〕） */
+    function renderStreet() {
+      var objs = govSubcatObjects(_drill.subcatId, govCollectObjects());
+      var streetEntry = (typeof STREETS !== 'undefined') ? STREETS.filter(function(s) { return s.name === _street; })[0] : null;
+      var names = [];
+      (streetEntry ? streetEntry.communities : []).forEach(function(c) { names.push(c.name); });
+      objs.forEach(function(o) {
+        if (o.type !== 'ent') return;
+        var com = _entCommunity(o.name);
+        if (com && govEntStreet(o.name) === _street && names.indexOf(com) < 0) names.push(com);
+      });
+      _comRows = names.map(function(cn) {
+        var cObjs = objs.filter(function(o) { return o.type === 'ent' && _entCommunity(o.name) === cn; });
+        return { name: cn, objs: cObjs };
+      });
+      var rows = _comRows.map(function(r) {
+        return _rowHtml(r.name, _tallyOf(r.objs), "openSheet('" + _escAttr(r.name) + "')");
+      }).join('');
+      if (!rows) rows = '<div class="da-empty"><img class="empty-img" src="images/empty-data.png" alt=""><div class="m-empty-title">未找到该街道区划</div></div>';
+      document.getElementById('daBody').innerHTML = '<div class="da-card"><h3>社区统计</h3>' + rows + '</div>';
+    }
+
+    /* 社区 → 网格底部弹层（网格计数=社区对象按网格字典序轮转均摊，演示投影口径） */
+    function openSheet(communityName) {
+      _community = communityName;
+      var row = _comRows.filter(function(r) { return r.name === communityName; })[0];
+      var streetEntry = (typeof STREETS !== 'undefined') ? STREETS.filter(function(s) { return s.name === _street; })[0] : null;
+      var comEntry = streetEntry ? streetEntry.communities.filter(function(c) { return c.name === communityName; })[0] : null;
+      var grids = comEntry ? comEntry.grids : [];
+      var objs = row ? row.objs : [];
+      var rows = '';
+      if (grids.length) {
+        rows = grids.map(function(g, i) {
+          /* 轮转均摊：第 j 个对象落到网格 j % grids.length（确定性可复现，演示投影口径） */
+          var gObjs = objs.filter(function(o, j) { return (j % Math.max(grids.length, 1)) === i; });
+          return _rowHtml(g, _tallyOf(gObjs), "gridTap('" + _escAttr(g) + "')");
+        }).join('');
+      } else {
+        /* 字典外社区（演示映射社区，如光华/南科大）无网格字典——单行承载全社区对象 */
+        rows = _rowHtml('全社区（未划分网格）', _tallyOf(objs), "gridTap('" + _escAttr(communityName) + "')");
+      }
+      document.getElementById('daSheetBody').innerHTML = rows || '<div class="da-empty"><div class="m-empty-title">该社区暂无网格</div></div>';
+      document.getElementById('daMask').classList.add('show');
+      document.getElementById('daSheet').classList.add('show');
+    }
+    function closeSheet() {
+      document.getElementById('daMask').classList.remove('show');
+      document.getElementById('daSheet').classList.remove('show');
+    }
+    /* 网格行点击：网格级对象清单联动待真实系统确认（PRD §8 待补），演示 toast */
+    function gridTap(gridName) {
+      if (typeof showToast === 'function') showToast('「' + gridName + '」网格对象清单待对接（演示到网格统计）', 'info');
+    }
+
+    function goBack() {
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileBack === 'function') { window.parent.mobileBack(); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('control-list'); return; }
+      }
+      window.location.href = 'control-list.html';
+    }
+
+    /* 传参读取即消费 */
+    var _drill = null;
+    try { _drill = JSON.parse(localStorage.getItem('domainAreaDrill') || 'null'); } catch (e) {}
+    try { localStorage.removeItem('domainAreaDrill'); } catch (e) {}
+    _street = (_drill && _drill.street) || '';
+    _subcatName = (_drill && _drill.subcatName) || '';
+
+    var nav = document.getElementById('daNav');
+    if (!IN_SHELL && nav) {
+      nav.className = 'da-nav standalone';
+      nav.innerHTML =
+        '<span class="da-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+        '<span class="da-nav-title">' + _escHtml(_street ? _street + '办' : '街道安全码统计') + '</span>';
+    }
+    if (!_street) {
+      document.getElementById('daBody').innerHTML =
+        '<div class="da-empty"><img class="empty-img" src="images/empty-data.png" alt="">' +
+        '<div class="m-empty-title">未获取到街道上下文</div>' +
+        '<div class="m-empty-description">请从统计看板「街道安全码专题统计」进入</div></div>';
+    } else {
+      renderStreet();
+    }
+  </script>
+  <script src="../../js/annotations.js?v=20261217c"></script>
+</body>
+</html>

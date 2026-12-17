@@ -113,3 +113,40 @@ function govSubcatObjects(subcatId, byDomain) {
   var underSupervision = govSupervisionFilter();
   return (byDomain[subcatId] || []).filter(function(o) { return underSupervision(o.supervisionOrgIds); });
 }
+
+/* ========== 街道归属投影（2026-12-17 统计看板「街道安全码专题统计」，对标实际系统） ==========
+   企业街道=企业档案社区字段（gridId「网格码_社区名」）反查区划字典 STREETS；
+   字典外社区按演示设定映射（真实地理口径：沙河/侨城西→沙河街道〔华侨城片区〕、
+   光华/南科大→桃源街道〔南方科技大学〕）；均未命中返回 ''（不计入街道统计）。
+   ⚠ 演示投影口径——真实系统按企业档案行政区划字段取数 */
+var GOV_DEMO_STREET_MAP = {
+  '沙河社区': '沙河街道', '侨城西社区': '沙河街道',
+  '光华社区': '桃源街道', '南科大社区': '桃源街道'
+};
+function govEntStreet(entName) {
+  if (typeof SHARED_ENTERPRISE_DATA === 'undefined') return '';
+  var ent = SHARED_ENTERPRISE_DATA.filter(function(e) { return e.name === entName; })[0];
+  var com = ent ? String(ent.gridId || '').split('_')[1] : '';
+  if (!com) return '';
+  if (typeof STREETS !== 'undefined') {
+    for (var i = 0; i < STREETS.length; i++) {
+      var hit = (STREETS[i].communities || []).filter(function(c) { return c.name === com; })[0];
+      if (hit) return STREETS[i].name;
+    }
+  }
+  return GOV_DEMO_STREET_MAP[com] || '';
+}
+
+/* 对象集按街道分组（企业对象）：[{ street, objs }]，按区划字典 STREETS 顺序（对标真实系统街道序）；
+   社区/网格层由下钻页基于 STREETS 字典展开 */
+function govStreetGroups(objs) {
+  var map = {};
+  (objs || []).forEach(function(o) {
+    if (o.type !== 'ent') return;
+    var st = govEntStreet(o.name);
+    if (!st) return;
+    (map[st] = map[st] || []).push(o);
+  });
+  var order = (typeof STREETS !== 'undefined') ? STREETS.map(function(s) { return s.name; }) : Object.keys(map);
+  return order.filter(function(st) { return map[st]; }).map(function(st) { return { street: st, objs: map[st] }; });
+}
