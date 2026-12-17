@@ -1161,20 +1161,6 @@
             overrideName: true
           };
         }
-        // 领域码下钻（2026-12-16 三级化）：gov 列表领域小类行 QR 进入。
-        // 按领域小类渲染：主体名=小类名（overrideName）、码色=下属对象聚合（renderDomainInfo 覆盖）、
-        // 信息条=安全场景标签+三色统计；不含企业任务套件（快捷入口隐藏）。
-        // 读取即消费（removeItem），与 BR-GOV-CL-04 同构。
-        if (_selObj && _selObj.type === 'domain' && _selObj.name) {
-          try { localStorage.removeItem('selectedCodeObject'); } catch (e) {}
-          config = {
-            portalType: 'ent',
-            mode: 'basic',
-            entityName: _selObj.name,
-            overrideName: true,
-            isDomain: true
-          };
-        }
         if (config && config.portalType) {
           // 企业名固定按样例「深圳市天道医药有限公司」展示，不被登录会话身份覆盖；
           // 政府模式例外：按 PRD《首页（监管码）》§1 显示监管单位名称（区应急管理局）；
@@ -1213,7 +1199,6 @@
             gov: '#52c41a'
           };
           var codeColor = codeColors[config.mode] || '#52c41a';
-          if (config.isDomain) codeColor = _domainColorOf(config.entityName); // 领域码色=下属对象聚合
           var qrWrap = document.querySelector('.ec-qr-wrap');
           if (qrWrap) qrWrap.style.color = codeColor;
           var detailQr = document.querySelector('.qr-detail-qr');
@@ -1230,11 +1215,6 @@
         try { renderGovStatsPanel(); } catch (e) {}
       }
 
-      // ===== 领域码信息条（2026-12-16 三级化）：安全场景标签+下属对象三色统计，快捷入口隐藏 =====
-      if (config && config.isDomain) {
-        try { renderDomainInfo(config.entityName); } catch (e) {}
-      }
-
       // 延迟初始化图表（等待 ECharts 加载 + DOM 渲染）
       setTimeout(function() {
         if (typeof echarts !== 'undefined' && !document.getElementById('panel0Body').dataset.govRendered) {
@@ -1243,52 +1223,6 @@
       }, 500);
     }
 
-    /* ========== 领域码（2026-12-16 三级化）：码色聚合 + 信息条渲染 ==========
-       码色规则：下属对象聚合（有红=红/无红有黄=黄/全绿=绿，与主列表领域码 QR 同规则）；
-       信息条：主体名下方插入安全场景标签（「大类 - 小类」胶囊）+ 管控对象三色统计；
-       企业套件快捷入口隐藏（领域码不含企业任务套件，纯码+统计展示）。 */
-    function _domainStatsOf(name) {
-      var stats = { total: 0, red: 0, yellow: 0, green: 0, color: 'green', subcat: null };
-      try {
-        if (typeof DOMAIN_TABLE_DATA === 'undefined' || typeof govCollectObjects !== 'function' || typeof govSubcatObjects !== 'function') return stats;
-        var sc = DOMAIN_TABLE_DATA.filter(function(d) { return String(d.status) === '1' && d.name === name; })[0];
-        if (!sc) return stats;
-        stats.subcat = sc;
-        var objs = govSubcatObjects(sc.id, govCollectObjects());
-        var colors = [];
-        stats.total = objs.length;
-        objs.forEach(function(o) {
-          stats[o.color] = (stats[o.color] || 0) + 1;
-          if (colors.indexOf(o.color) < 0) colors.push(o.color);
-        });
-        stats.color = (typeof govAggregateColor === 'function') ? govAggregateColor(colors) : 'green';
-      } catch (e) {}
-      return stats;
-    }
-
-    function _domainColorOf(name) {
-      var c = _domainStatsOf(name);
-      return c.color === 'red' ? '#f5222d' : (c.color === 'yellow' ? '#faad14' : '#52c41a');
-    }
-
-    function renderDomainInfo(name) {
-      var stats = _domainStatsOf(name);
-      var _qg = document.querySelector('.ec-quick-grid');
-      if (_qg) _qg.style.display = 'none';
-      var nameEl = document.getElementById('homeEntityName');
-      if (!nameEl) return;
-      var scene = stats.subcat ? ((stats.subcat.industryName || '') + ' - ' + name) : name;
-      var bar = document.createElement('div');
-      bar.id = 'domainInfoBar';
-      bar.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-10px 0 14px;';
-      bar.innerHTML =
-        '<span style="display:inline-block;font-size:12px;color:#1677ff;border:1px solid #91caff;border-radius:4px;padding:2px 8px;background:#fff;">' + scene + '</span>' +
-        '<span style="font-size:12px;color:#6b7280;">管控对象 <b style="color:#1f2a3a;">' + stats.total + '</b></span>' +
-        '<span style="font-size:12px;color:#f5222d;">红 ' + stats.red + '</span>' +
-        '<span style="font-size:12px;color:#faad14;">黄 ' + stats.yellow + '</span>' +
-        '<span style="font-size:12px;color:#52c41a;">绿 ' + stats.green + '</span>';
-      nameEl.insertAdjacentElement('afterend', bar);
-    }
 
     /* ========== 首页领域小类统计行下钻（2026-12-16）：与列表 Tab 下钻同一 domain-objects 页 ==========
        传参 selectedDomainSubcat（id 为主）+ doFromSource='home'（返回分流：首页进→返回回首页，
@@ -1559,6 +1493,6 @@
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script src="../../js/shared/gov-objects.js?v=20261216a"></script>
   <script>initHomePage();</script>
-  <script src="../../js/annotations.js?v=20261216d"></script>
+  <script src="../../js/annotations.js?v=20261217a"></script>
 </body>
 </html>
