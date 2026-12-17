@@ -1706,6 +1706,16 @@ var ANNOTATIONS_CONFIG = {
       categoryColor: 'info',
       description: '白底圆角分段器，默认选中「统计看板」（看板在左——2026-12-17 对标实际系统「领域小类看板」截图拍板）。看板 7 区块同套数据真实投影：基础底数（企业总数+红黄绿四格）/场所与危险源底数（UNIFIED_PLACES/Hazards）/检查情况（企业检查|政府检查切换+时间档三档+履职完成率，UNIFIED_CHECK_RECORDS checkType 过滤）/隐患情况（donut 整改完成率+一般/重大/合计+未整改已整改，UNIFIED_HAZARD_RECORDS）/人员履职（领导/管理/员工三层+比例条，UNIFIED_USERS）/街道安全码专题统计（govStreetGroups 区划字典投影，行箭头下钻 domain-area-stats）/任务配置（ⓘ指标解释+两均值+管控对象数|配置率切换+TOP5 确定性投影）。',
       prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.1（V1.11）'
+    },
+    {
+      id: 'm-do-005',
+      selector: '#doSubcats',
+      position: 'top-right',
+      title: '领域小类切换条',
+      category: '交互说明',
+      categoryColor: 'info',
+      description: '横滑胶囊切换器（2026-12-17 通用看板模块）：候选=账号可见领域小类全集（govCandidateSubcats 单一口径，gov 演示账号 27 个）；菜单「看板」直达时默认载入第一个候选（医药化工），点选即切换——看板 7 区块/对象列表/组头/导航标题一次联动（借 selectedDomainSubcat seed 链路重跑 render）。mode 分流：basic=基础模式（企业）看板 7 区块；project/special/other=对应模式看板占位骨架（区块构成待实际系统截图对标，PRD §8 G6）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD §3.2（V1.12）'
     }
   ],
 
