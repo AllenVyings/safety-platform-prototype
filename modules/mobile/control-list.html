@@ -664,11 +664,15 @@
       if (children) children.classList.toggle('collapsed');
     }
 
-    /* 领域小类行下钻：写入选中领域小类（id 为主、name 兜底）+ 来源标记 list（返回分流），读取即消费 */
+    /* 领域小类行下钻：写入选中领域小类（id 为主、name 兜底）+ 来源标记 list（返回分流），读取即消费；
+       domainDashboardActiveMode=按下钻小类的模式写当前生效模式（持久，非消费）——外壳「领域看板」入口高亮依据，
+       外壳高亮循环跑在 iframe 加载前，须在此预写（2026-12-17） */
     function goDomainObjects(id, name) {
       try {
         localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: id, name: name }));
         localStorage.setItem('doFromSource', 'list');
+        var _sc = (typeof govCandidateSubcats === 'function' ? govCandidateSubcats() : []).filter(function(d) { return d.id === id; })[0];
+        if (_sc && _sc.mode) localStorage.setItem('domainDashboardActiveMode', _sc.mode);
       } catch (e) {}
       goPage('domain-objects');
       try {
@@ -761,7 +765,7 @@
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
 <script src="../../js/mobile-page-config.js?v=20261216a"></script>
 <script src="../../js/mobile-session.js?v=20261208"></script>
-<script src="../../js/shared/gov-objects.js?v=20261217a"></script>
+<script src="../../js/shared/gov-objects.js?v=20261218a"></script>
 <script>
     var STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
     initListPage();
@@ -769,6 +773,6 @@
     initKeyPlaceSection();
     syncRiskCounts();
 </script>
-<script src="../../js/annotations.js?v=20261217e"></script>
+<script src="../../js/annotations.js?v=20261218a"></script>
 </body>
 </html>

@@ -702,13 +702,131 @@ const MENU_CONFIG = {
   ]
 };
 
+/* ========== 菜单管理演示联动层（2026-12-18）==========
+   超管端菜单管理页（modules/super-admin/menu-manage.html）的停用/改名/新增/删除
+   写入 localStorage sa_menu_overrides，getMenuConfig 出口统一叠加——
+   外壳侧栏（router.js renderMenu）/面包屑/模块映射全链路联动，router.js 零改动。
+   结构：{ renamed:{id:name}, disabled:{id:true}, deleted:{id:true}, added:{parentId:[node,...]} }
+   停用语义（PRD Q-SA-MN-02 拍板）：停用=导航不显示+路由不可达 → 外壳出口过滤停用节点；
+   管理页用 applySaMenuOverrides(items, ov, { filterDisabled:false }) 看全量+状态标记。
+   仅 super-admin 端参与联动；清空 sa_menu_overrides 即恢复原始菜单。 */
+function getSaMenuOverrides() {
+  try { return JSON.parse(localStorage.getItem('sa_menu_overrides') || '{}'); }
+  catch (e) { return {}; }
+}
+
+/* overrides key 取值：菜单管理写入带端前缀 nodeKey（端 key=MENU_CONFIG 键名，超管端=「super-admin:菜单id」；
+   端根级新增写入「super:__root__」——两前缀+裸 id 依次兼容） */
+function _saOvVal(dict, id) {
+  if (!dict) return undefined;
+  if (dict['super-admin:' + id] !== undefined) return dict['super-admin:' + id];
+  if (dict['super:' + id] !== undefined) return dict['super:' + id];
+  return dict[id];
+}
+
+function applySaMenuOverrides(items, ov, opts) {
+  var filterDisabled = !opts || opts.filterDisabled !== false;
+  if (!ov) return items || [];
+  var out = [];
+  (items || []).forEach(function(item) {
+    if (_saOvVal(ov.deleted, item.id)) return;                        /* 删除（子树随删） */
+    if (filterDisabled && _saOvVal(ov.disabled, item.id)) return;     /* 停用=外壳不显示（管理页不过滤仅标记） */
+    var copy = Object.assign({}, item);
+    var rn = _saOvVal(ov.renamed, item.id);
+    if (rn !== undefined) copy.name = rn;
+    if (!filterDisabled && _saOvVal(ov.disabled, item.id)) copy.disabled = true;
+    /* 可见性覆盖（BR-MENU-07 隐藏语义实现补齐）：菜单管理改「隐藏」→ 外壳出口 filterNavHidden 过滤 */
+    var hid = _saOvVal(ov.hidden, item.id);
+    if (hid !== undefined) copy.visible = !hid;
+    if (copy.children) copy.children = applySaMenuOverrides(copy.children, ov, opts);
+    var adds = _saOvVal(ov.added, item.id);
+    if (adds) copy.children = (copy.children || []).concat(filterDisabled ? adds.filter(function(a) { return !a.disabled; }) : adds);
+    out.push(copy);
+  });
+  /* 端根级新增（菜单管理端根「+ 新增」→ added['super:__root__']） */
+  if (filterDisabled) {
+    var rootAdds = _saOvVal(ov.added, '__root__');
+    if (rootAdds) out = out.concat(rootAdds.filter(function(a) { return !a.disabled; }));
+  }
+  return out;
+}
+
 /**
- * 获取指定端的菜单配置
+ * 获取指定端的菜单配置（外壳出口：超管端叠加菜单管理 overrides，停用节点过滤）
  * @param {string} portal - 端标识: super-admin | government | enterprise-basic | enterprise-basic-project | enterprise-project
  * @returns {Array} 菜单配置数组
  */
+/* ========== 领域小类自动菜单投影（2026-12-18 需求：领域小类管理新增「重点场所模式」小类时菜单自动新增）==========
+   数据源=领域小类管理全量写回 sa_domain_data（localStorage）∪ DOMAIN_TABLE_DATA（domain-data.js），
+   纯数据投影（非 overrides 写入）——新增/删除/停用 special 小类 → 权限节点自动增减（删除联动零额外代码）。
+   **结构（2026-12-18 用户拍板修订：统一单入口+下钻权限节点，废止首版分组化）**：外壳侧栏「重点场所管理」
+   保持单一入口直达；投影的各 special 小类菜单节点 **visible=false**（BR-MENU-07 隐藏语义：不进导航、路由可达）
+   ——它们是**下钻页面（该领域小类列表）的权限配置载体**（角色权限树按小类授权+按钮权限挂其下），
+   菜单管理树中可见（淡显标注）但外壳导航不渲染。key-place 页读参 ?domain= 直达（深链接保留）。 */
+function getDomainSubcatSource() {
+  try {
+    var saved = JSON.parse(localStorage.getItem('sa_domain_data') || 'null');
+    if (saved && saved.length) return saved;
+  } catch (e) {}
+  return (typeof DOMAIN_TABLE_DATA !== 'undefined') ? DOMAIN_TABLE_DATA : [];
+}
+
+function applyDomainSubcatMenus(items) {
+  var subs = getDomainSubcatSource().filter(function(d) { return d.mode === 'special' && d.status === '1'; });
+  if (!subs.length) return items || [];
+  var kpIdx = -1;
+  (items || []).forEach(function(it, i) { if (it.id === 'sa-key-place') kpIdx = i; });
+  if (kpIdx < 0) return items;
+  var base = items[kpIdx];
+  var kids = subs.map(function(d) {
+    return {
+      id: 'sa-keyplace-' + d.id, name: d.name, module: 'super-admin/key-place',
+      path: 'modules/super-admin/key-place.html?domain=' + d.id,
+      icon: base.icon, description: d.desc || ('重点场所领域小类：' + d.name),
+      badge: null, disabled: false,
+      visible: false, /* 隐藏：不进外壳导航（BR-MENU-07），作为下钻页面权限载体 */
+      __auto: true, autoDomainId: d.id
+    };
+  });
+  var out = items.slice();
+  /* 保留原 path/module：外壳出口过滤隐藏子项后空 children 退化 → 单菜单直达 */
+  out[kpIdx] = {
+    id: base.id, name: base.name, icon: base.icon, module: base.module, path: base.path,
+    description: '重点场所管理（统一入口；special 小类节点=下钻页面权限载体，由领域小类管理自动维护）',
+    badge: base.badge, disabled: base.disabled, children: kids
+  };
+  return out;
+}
+
+/* 导航可见性过滤（BR-MENU-07 隐藏语义：visible=false 不进导航；空 children 删除退化 leaf）——外壳出口专用 */
+function filterNavHidden(items) {
+  var out = [];
+  (items || []).forEach(function(it) {
+    if (it.visible === false) return;
+    var copy = Object.assign({}, it);
+    if (copy.children) {
+      copy.children = filterNavHidden(copy.children);
+      if (!copy.children.length) delete copy.children;
+    }
+    out.push(copy);
+  });
+  return out;
+}
+
 function getMenuConfig(portal) {
-  return MENU_CONFIG[portal] || [];
+  var items = MENU_CONFIG[portal] || [];
+  if (portal === 'super-admin') {
+    items = applySaMenuOverrides(items, getSaMenuOverrides());
+    items = applyDomainSubcatMenus(items);
+    items = filterNavHidden(items);
+  }
+  return items;
+}
+
+/* 菜单管理页出口（overrides 不过滤仅标记停用 + 领域小类投影同链路）——menu-manage 树与外壳同源 */
+function getSaMenuManageItems() {
+  var items = applySaMenuOverrides(MENU_CONFIG['super-admin'] || [], getSaMenuOverrides(), { filterDisabled: false });
+  return applyDomainSubcatMenus(items);
 }
 
 /**
@@ -731,7 +849,8 @@ function getEnterpriseMenu(accountType) {
  * @returns {Object|null} 菜单项配置
  */
 function getMenuItem(portal, menuId) {
-  const menu = getMenuConfig(portal);
+  /* super-admin 用未过滤链路（含 visible=false 隐藏节点）——BR-MENU-07「路由可达」：隐藏菜单不进导航但可 navigate */
+  const menu = (portal === 'super-admin' && typeof getSaMenuManageItems === 'function') ? getSaMenuManageItems() : getMenuConfig(portal);
   for (const item of menu) {
     if (item.id === menuId) return item;
     if (item.children) {
@@ -749,7 +868,7 @@ function getMenuItem(portal, menuId) {
  * @returns {Array<{name:string}>} 面包屑数组
  */
 function getBreadcrumbByModule(portal, module) {
-  const menu = getMenuConfig(portal);
+  const menu = (portal === 'super-admin' && typeof getSaMenuManageItems === 'function') ? getSaMenuManageItems() : getMenuConfig(portal);
   for (const item of menu) {
     if (item.module === module) return [{ name: item.name }];
     if (item.children) {
@@ -768,7 +887,7 @@ function getBreadcrumbByModule(portal, module) {
  * @returns {Array<{name:string}>} 面包屑数组，最后一项为当前页
  */
 function getBreadcrumb(portal, menuId) {
-  const menu = getMenuConfig(portal);
+  const menu = (portal === 'super-admin' && typeof getSaMenuManageItems === 'function') ? getSaMenuManageItems() : getMenuConfig(portal);
   for (const item of menu) {
     if (item.id === menuId) return [{ name: item.name }];
     if (item.children) {

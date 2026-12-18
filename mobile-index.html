@@ -85,13 +85,14 @@
       <a class="nav-item" onclick="navigateToGov('task-list')">📌 任务</a>
       <a class="nav-item" onclick="navigateToGov('profile')">👤 我的</a>
     </div>
-    <!-- 领域看板分组（2026-12-17 用户拍板）：按模式四入口直达 domain-objects（domainDashboardMode seed 读取即消费） -->
+    <!-- 领域看板分组（2026-12-17 用户拍板）：按模式四入口直达 domain-objects（domainDashboardMode seed 读取即消费）；
+         domainDashboardActiveMode=当前生效模式持久镜像，高亮按 data-mode 消歧（与 index.html 外壳同款，2026-12-17 补） -->
     <div class="nav-section">
       <div class="nav-section-label">领域看板</div>
-      <a class="nav-item" onclick="localStorage.setItem('domainDashboardMode','basic');navigateToGov('domain-objects')" title="载入企业看板">📊 企业看板</a>
-      <a class="nav-item" onclick="localStorage.setItem('domainDashboardMode','project');navigateToGov('domain-objects')" title="载入项目看板">🏗️ 项目看板</a>
-      <a class="nav-item" onclick="localStorage.setItem('domainDashboardMode','special');navigateToGov('domain-objects')" title="载入重点场所看板">📍 重点场所看板</a>
-      <a class="nav-item" onclick="localStorage.setItem('domainDashboardMode','other');navigateToGov('domain-objects')" title="载入劝导路口看板">🚦 劝导路口看板</a>
+      <a class="nav-item" data-mode="basic" onclick="localStorage.setItem('domainDashboardMode','basic');localStorage.setItem('domainDashboardActiveMode','basic');navigateToGov('domain-objects')" title="载入企业看板">📊 企业看板</a>
+      <a class="nav-item" data-mode="project" onclick="localStorage.setItem('domainDashboardMode','project');localStorage.setItem('domainDashboardActiveMode','project');navigateToGov('domain-objects')" title="载入项目看板">🏗️ 项目看板</a>
+      <a class="nav-item" data-mode="special" onclick="localStorage.setItem('domainDashboardMode','special');localStorage.setItem('domainDashboardActiveMode','special');navigateToGov('domain-objects')" title="载入重点场所看板">📍 重点场所看板</a>
+      <a class="nav-item" data-mode="other" onclick="localStorage.setItem('domainDashboardMode','other');localStorage.setItem('domainDashboardActiveMode','other');navigateToGov('domain-objects')" title="载入劝导路口看板">🚦 劝导路口看板</a>
     </div>
     <div class="nav-group-label">企业端-基础（企业码）</div>
     <div class="nav-section">
@@ -420,11 +421,17 @@
       document.getElementById('infoSection').textContent = info.section || '-';
       document.getElementById('infoPage').textContent = info.name || mod;
       updateMockPanel();
+      // 领域看板四入口同页（domain-objects）按生效模式消歧（与 index.html 外壳同款，2026-12-17）
+      var _doMode = null;
+      if (mod === 'domain-objects') {
+        try { _doMode = localStorage.getItem('domainDashboardActiveMode') || 'basic'; } catch (e) { _doMode = 'basic'; }
+      }
       navItems.forEach(function(n){
         n.classList.remove('active');
-        // 高亮按「入口函数 + 模块」联合匹配（与 index.html 外壳同款，2026-12-08）
+        // 高亮按「入口函数 + 模块」联合匹配（与 index.html 外壳同款，2026-12-08）；
+        // 非锚定匹配——领域看板入口 onclick 前置 seed 写入，调用不在串首（2026-12-17）
         var _oc = n.getAttribute('onclick') || '';
-        var _m = _oc.match(/^(navigateTo(?:Gov|Ent|Proj)?)\('([^']+)'/);
+        var _m = _oc.match(/(navigateTo(?:Gov|Ent|Proj)?)\('([^']+)'/);
         var _want = _navKind === 'gov' ? 'navigateToGov' : _navKind === 'proj' ? 'navigateToProj' : _navKind === 'ent' ? 'navigateToEnt' : null;
         // 无菜单上下文时按会话端别消歧（中性入口跳转），避免共享 Tab 页跨组条目多处高亮（2026-12-08）
         if (_want === null) {
@@ -433,7 +440,10 @@
           else if (_sm === 'project') _want = 'navigateToProj';
           else if (_sm === 'basic') _want = 'navigateToEnt';
         }
-        if (_m && _m[2] === mod && (_want === null || _m[1] === _want || _m[1] === 'navigateTo')) n.classList.add('active');
+        if (_m && _m[2] === mod && (_want === null || _m[1] === _want || _m[1] === 'navigateTo')) {
+          if (_doMode !== null && n.getAttribute('data-mode') && n.getAttribute('data-mode') !== _doMode) return;
+          n.classList.add('active');
+        }
       });
       var ti = tabModules.indexOf(mod);
       if(ti >= 0){ tabs.forEach(function(t){t.classList.remove('active');}); tabs[ti].classList.add('active'); }

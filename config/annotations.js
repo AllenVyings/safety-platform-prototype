@@ -2235,34 +2235,34 @@ var ANNOTATIONS_CONFIG = {
   // ========== 超管端 - 系统配置 6 页（2026-12-16 标注层欠账销项） ==========
   'super-admin/menu-manage': [
     {
-      id: 'sa-mn-001', selector: '.menu-tree-head', position: 'top-right',
-      title: '四端菜单树', category: '交互说明', categoryColor: 'info',
-      description: '左树 320px，按端分组 4 棵树（超管/政府/企业/项目端）独立展开折叠，默认展开到二级。节点=图标+名称+类型标签（目录=蓝/菜单=绿/按钮=灰），停用菜单名删除线。搜索框按名称过滤（命中自动展开祖先链）。hover 节点出操作按钮组：新增子节点/编辑/停用启用/删除——系统内置菜单无删除按钮（BR-MENU-03）。',
-      prdRef: '超管端/菜单管理-PRD §3.2（V1.2）'
+      id: 'sa-mn-001', selector: '.filter-card', position: 'top-right',
+      title: '查询区（菜单名称+状态）', category: '交互说明', categoryColor: 'info',
+      description: '菜单名称（contains 过滤树节点，父命中子全显）+ 状态（正常/停用）双条件查询，搜索/重置按钮。对齐查询区终态（白底无框无影）。2026-12-18 对标实际系统重构：原左树内搜索框上移查询区（V1.3）。',
+      prdRef: '超管端/菜单管理-PRD §3.2（V1.3）'
     },
     {
-      id: 'sa-mn-002', selector: '.right-content', position: 'top-right',
-      title: '节点详情卡', category: '交互说明', categoryColor: 'info',
-      description: '选中节点后显示基本信息卡：所属端/权限标识（等宽 chip+一键复制）/路由路径（仅 MENU）/图标/可见性/排序号/层级深度（x/5，BR-MENU-05）/内置标记；操作=编辑/停用启用/删除（内置无删除）。菜单变更实时同步角色权限缓存（BR-MENU-04）。',
-      prdRef: '超管端/菜单管理-PRD §3.3（V1.2）'
+      id: 'sa-mn-002', selector: '.toolbar', position: 'top-right',
+      title: '工具栏（新增/展开折叠/重置演示数据）', category: '交互说明', categoryColor: 'info',
+      description: '「+ 新增」=端根级新增菜单；「展开全部/折叠全部」切换树形态；右侧圆形刷新钮=重置演示数据——清空菜单管理产生的全部演示变更（停用/改名/新增/删除），恢复原始菜单并联动外壳侧栏（二次确认）。',
+      prdRef: '超管端/菜单管理-PRD §3.2（V1.3）'
     },
     {
-      id: 'sa-mn-003', selector: '.children-head', position: 'top-right',
-      title: '子节点列表与新增入口', category: '交互说明', categoryColor: 'info',
-      description: '表格展示选中节点的直接子节点：名称/类型/权限标识/路由/排序/状态/操作（编辑/停用启用/删除，内置无删除），标题带子节点数量。「+ 新增子节点」在按钮（BUTTON）类型节点下禁用——按钮为叶子层级。',
-      prdRef: '超管端/菜单管理-PRD §3.3（V1.2）'
+      id: 'sa-mn-003', selector: '.tree-card', position: 'top-right',
+      title: '树表格（端根节点+8 列）', category: '业务规则', categoryColor: 'warning',
+      description: '以端为根节点（超管端/政府端/企业端/项目端灰色强调行），各端下挂端内菜单（目录→页面→按钮缩进 22px）——用户拍板对标实际系统，原「左树+右详情卡」分栏废止。8 列=名称/图标/排序/权限标识/组件路径/状态/创建时间/操作（修改/+新增/删除）。权限标识：菜单行演示投影「端:功能:view」、目录行留空；状态正常蓝 tag/停用红 tag（名称删除线）。数据=menus.js 外壳菜单同源；操作写 sa_menu_overrides 实时联动外壳侧栏（停用=外壳不显示，BR-MENU-07 隐藏/停用语义分立）。系统内置菜单不可删除（BR-MENU-03）仅名称+状态可改（路由/类型锁定）；行级「+新增」预置上级菜单。',
+      prdRef: '超管端/菜单管理-PRD §3.3（V1.3）'
     },
     {
-      id: 'sa-mn-004', selector: '#menuModal .modal-title', position: 'top-right',
+      id: 'sa-mn-004', selector: '#menuModal .modal-header', position: 'top-right',
       title: '新增/编辑菜单弹窗', category: '业务规则', categoryColor: 'warning',
-      description: '520px。上级菜单树选择器创建后锁定；类型三选（目录/菜单/按钮）联动字段显隐——MENU 必填权限标识+路由、BUTTON 必填权限标识、目录仅名称排序。校验：权限标识三段式全局唯一（BR-MENU-01）、层级不超 5 层（BR-MENU-05）、路由同端唯一（BR-MENU-06）、内置菜单不可修改路由（BR-MENU-03）。',
-      prdRef: '超管端/菜单管理-PRD §3.4 + §4（V1.2）'
+      description: '520px。上级菜单树形下拉编辑时锁定（排除自身子树防自挂环）；类型三选（目录/菜单/按钮）联动字段显隐——MENU 必填权限标识+组件路径、BUTTON 必填权限标识；权限标识三段式格式校验（BR-MENU-01）；图标预设 10 个线性图标。内置节点仅名称+状态可改（类型/标识/路径/图标/排序锁定，BR-MENU-03）；隐藏=导航不显示但路由可达、停用=导航不显示且路由不可达（BR-MENU-07）。',
+      prdRef: '超管端/菜单管理-PRD §3.4 + §4（V1.3）'
     },
     {
-      id: 'sa-mn-005', selector: '#confirmModal .modal-title', position: 'top-right',
-      title: '删除级联二次确认', category: '业务规则', categoryColor: 'warning',
-      description: '删除含子节点的目录二次确认后级联删除全部子菜单和按钮（BR-MENU-02）；内置菜单删除直接拦截；停用/启用即时生效，各端导航实时同步（BR-MENU-04）。',
-      prdRef: '超管端/菜单管理-PRD §7 + §4（V1.2）'
+      id: 'sa-mn-005', selector: '#confirmModal .modal-header', position: 'top-right',
+      title: '确认弹窗（删除级联/重置演示）', category: '业务规则', categoryColor: 'warning',
+      description: '删除含子节点的目录二次确认后级联删除（BR-MENU-02）；重置演示数据同走此确认弹窗（清空 sa_menu_overrides 恢复原始菜单）。菜单管理保存/删除后 postMessage 通知外壳侧栏实时重渲（BR-MENU-04 原型口径=外壳真联动）。',
+      prdRef: '超管端/菜单管理-PRD §7 + §4（V1.3）'
     }
   ],
 

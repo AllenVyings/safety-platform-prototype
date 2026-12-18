@@ -331,6 +331,14 @@ const router = new Router();
 // 用法：iframe 内 window.parent.postMessage({type:'setBreadcrumb', items:['菜单','子菜单','当前页']}, window.location.origin);
 window.addEventListener('message', function(event) {
   if (event.origin !== window.location.origin) return;
+  /* 菜单管理页（super-admin/menu-manage）增删改/停用后通知外壳重渲侧栏（2026-12-18 联动层） */
+  if (event.data && event.data.type === 'saMenuChanged') {
+    router.renderMenu();
+    if (typeof router.updateMenuActive === 'function' && router.currentModule) {
+      router.updateMenuActive(router.currentModule);
+    }
+    return;
+  }
   if (!event.data || event.data.type !== 'setBreadcrumb') return;
   const container = document.getElementById('breadcrumb');
   if (!container) return;

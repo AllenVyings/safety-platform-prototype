@@ -137,7 +137,8 @@ function govEntStreet(entName) {
   return GOV_DEMO_STREET_MAP[com] || '';
 }
 
-/* 对象集按街道分组（企业对象）：[{ street, objs }]，按区划字典 STREETS 顺序（对标真实系统街道序）；
+/* 对象集按街道分组（企业对象）：[{ street, objs }]，**全量 8 街道**（2026-12-18 用户拍板：
+   无对象街道也占行——红0 黄0 绿0+空色条，可点击下钻空态社区层），按区划字典 STREETS 顺序；
    社区/网格层由下钻页基于 STREETS 字典展开 */
 function govStreetGroups(objs) {
   var map = {};
@@ -148,5 +149,5 @@ function govStreetGroups(objs) {
     (map[st] = map[st] || []).push(o);
   });
   var order = (typeof STREETS !== 'undefined') ? STREETS.map(function(s) { return s.name; }) : Object.keys(map);
-  return order.filter(function(st) { return map[st]; }).map(function(st) { return { street: st, objs: map[st] }; });
+  return order.map(function(st) { return { street: st, objs: map[st] || [] }; });
 }
