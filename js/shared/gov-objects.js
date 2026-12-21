@@ -53,7 +53,8 @@ function govCollectObjects() {
       if (!d) return;
       (byDomain[d.id] = byDomain[d.id] || []).push({
         type: 'project', name: p.projectName, person: '', color: p.codeColor || 'green',
-        supervisionOrgIds: p.supervisionOrgIds || null
+        supervisionOrgIds: p.supervisionOrgIds || null,
+        streetName: p.streetName || '', supervisionGroupName: p.supervisionGroupName || ''
       });
     });
   }
@@ -64,7 +65,8 @@ function govCollectObjects() {
         if (String(pt.status) !== '1') return;
         (byDomain[did] = byDomain[did] || []).push({
           type: 'keyplace', name: pt.place_name, person: pt.hazard_handler_name || '', color: pt.code_state || 'green',
-          supervisionOrgIds: pt.supervisionOrgIds || null
+          supervisionOrgIds: pt.supervisionOrgIds || null,
+          street: pt.street || ''
         });
       });
     });
@@ -137,17 +139,37 @@ function govEntStreet(entName) {
   return GOV_DEMO_STREET_MAP[com] || '';
 }
 
-/* 对象集按街道分组（企业对象）：[{ street, objs }]，**全量 8 街道**（2026-12-18 用户拍板：
+/* 对象集按街道分组：[{ street, objs }]，**8 街道**（2026-12-19 T-007 拍板②：排除前海合作区——
+   重点场所模式参考图佐证真实系统 8 街道办，修订 V1.14 全量 9 项口径；
    无对象街道也占行——红0 黄0 绿0+空色条，可点击下钻空态社区层），按区划字典 STREETS 顺序；
-   社区/网格层由下钻页基于 STREETS 字典展开 */
+   社区/网格层由下钻页基于 STREETS 字典展开。
+   街道投影三分支（2026-12-19 T-007）：企业=社区反查 govEntStreet；项目=档案 streetName 真实字段；
+   重点场所=档案 street 真实字段——无街道归属不计入（不虚构）。 */
+var GOV_STREET_EXCLUDE = { '前海合作区': true };
 function govStreetGroups(objs) {
   var map = {};
   (objs || []).forEach(function(o) {
-    if (o.type !== 'ent') return;
-    var st = govEntStreet(o.name);
-    if (!st) return;
+    var st = '';
+    if (o.type === 'ent') st = govEntStreet(o.name);
+    else if (o.type === 'project') st = o.streetName || '';
+    else if (o.type === 'keyplace') st = o.street || '';
+    if (!st || GOV_STREET_EXCLUDE[st]) return;
     (map[st] = map[st] || []).push(o);
   });
-  var order = (typeof STREETS !== 'undefined') ? STREETS.map(function(s) { return s.name; }) : Object.keys(map);
+  var order = (typeof STREETS !== 'undefined') ? STREETS.filter(function(s) { return !GOV_STREET_EXCLUDE[s.name]; }).map(function(s) { return s.name; }) : Object.keys(map);
   return order.map(function(st) { return { street: st, objs: map[st] || [] }; });
+}
+
+/* 项目对象按执法监督组分组（T-007 项目模式看板⑥「监督组安全码统计」）：[{ group, objs }]——
+   组名=档案 supervisionGroupName 真实字段，按数据首次出现序；无监督组归属不计入 */
+function govSupGroups(objs) {
+  var order = [], map = {};
+  (objs || []).forEach(function(o) {
+    if (o.type !== 'project') return;
+    var g = o.supervisionGroupName || '';
+    if (!g) return;
+    if (!map[g]) { map[g] = []; order.push(g); }
+    map[g].push(o);
+  });
+  return order.map(function(g) { return { group: g, objs: map[g] }; });
 }

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>隐患统计</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       隐患统计（合计）· 移动端 gov 企业看板「隐患情况」下钻轻页（2026-12-18 对标参考图）
+       入口：domain-objects.html 统计看板④「隐患情况」——一般/重大/合计行 + 未整改/已整改块，
+       合计口径进入（2026-12-18 用户拍板：页内不按等级过滤）
+       传参：localStorage domainHazardDrill { subcatId, subcatName, range } 读取即消费；
+       range 继承看板当前时间档（_hzRange 经 doHzRange 持久镜像；页内无切换 UI——2026-12-18 用户拍板去掉三档筛选）
+       形态：沿用企业看板（domain-objects 统计看板）已定版设计间距——
+       st-card 白卡 12px 圆角 margin 10px 12px 0 / padding 14px 15px 16px、h3 16px/700、
+       页面底 #f2f6fc、黄=一般 / 红=重大语义色、品牌蓝 #1677ff 强调；
+       排名行复用看板⑦任务配置行形态（st-rank 金银铜徽章 + 渐变进度条 + 明细行）；
+       参考图仅取内容构成与交互形态（四段 + 隐患数/整改率双指标切换），不引入其蓝紫渐变头部
+       四段：①隐患数据（总数块+一般/重大双卡+整改进度条；时间档无 UI——口径继承看板当前档）
+             ②隐患类型分析（hazardType 分组排名+双指标切换）
+             ③企业排名（领域内企业全量占行+双指标切换）
+             ④区域统计（STREETS 字典全量街道占行+双指标切换，对齐看板⑥全量占行拍板）
+       数据口径：与看板④同源——UNIFIED_HAZARD_RECORDS 时间档过滤（foundAt）+
+       主体挂载口径（领域含统一演示主体时隐患全量计入，企业/街道归属=主体投影），
+       数字全部可溯源到共享源。
+       返回（2026-12-18 用户拍板：回看板保持状态）：返回前写回 selectedDomainSubcat
+       （domain-objects loadSubcat 读取即消费→恢复原小类）+ doHzRange 已持久（时间档保留），
+       外壳返回键走 mobileBack 返回栈；Tab=统计看板为默认 active 天然保持。
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #f2f6fc; }
+
+    /* ---- 独立打开兜底导航（外壳内不渲染，标题由外壳承担；对齐 domain-objects 蓝色头） ---- */
+    .dh-nav { flex: none; display: none; align-items: center; height: 44px; background: #fff; border-bottom: 0.5px solid rgba(0,0,0,.08); padding: 0 12px; position: relative; }
+    .dh-nav.standalone { display: flex; background: linear-gradient(135deg, #1677ff 0%, #3d8bff 100%); border-bottom: none; }
+    .dh-nav.standalone .dh-back, .dh-nav.standalone .dh-nav-title { color: #fff; }
+    .dh-back { display: flex; align-items: center; gap: 2px; font-size: 14px; color: #1f2a3a; cursor: pointer; padding: 6px 8px 6px 0; flex: none; }
+    .dh-back:active { opacity: .6; }
+    .dh-back svg { width: 18px; height: 18px; }
+    .dh-nav-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: #111; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .dh-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 0 24px; }
+    .dh-body::-webkit-scrollbar { display: none; }
+
+    /* ---- 卡片体系：同企业看板 st-card 终态数值 ---- */
+    .st-card { background: #fff; border-radius: 12px; margin: 10px 12px 0; padding: 14px 15px 16px; }
+    .st-card h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: #1f2a3a; }
+    .st-note { font-size: 12px; color: #9aa3b2; margin-top: 10px; }
+    .st-sub { font-size: 12px; color: #9aa3b2; margin-top: 6px; }
+    .st-task-head { display: flex; justify-content: space-between; align-items: center; }
+
+    /* 双指标切换（隐患数|整改率）：白底描边胶囊（同看板任务配置 st-seg-out 形态，标题行右侧） */
+    .st-seg-out { display: inline-flex; gap: 8px; }
+
+    .st-seg-out span { padding: 4px 11px; font-size: 12px; line-height: 1.4; border-radius: 6px; border: 1px solid #1677ff; color: #1677ff; background: #fff; cursor: pointer; white-space: nowrap; }
+    .st-seg-out span.active { background: #1677ff; color: #fff; border-color: #1677ff; font-weight: 600; }
+
+    /* ① 隐患总数块：浅蓝底圆角块（左标签右大数，同 st-unchecked/st-kpi 语言） */
+    .dh-total { display: flex; justify-content: space-between; align-items: baseline; background: #eaf2ff; border-radius: 9px; padding: 11px 13px 12px; }
+    .dh-total span { font-size: 13px; font-weight: 600; color: #1f2a3a; }
+    .dh-total b { font-size: 26px; font-weight: 800; color: #1677ff; line-height: 1; }
+
+    /* 一般/重大双卡：浅黄/浅红底 + 数字 + 已整改/未整改 + 同色进度条（参考图①段构成，语义色对齐看板） */
+    .dh-duo { display: flex; gap: 10px; margin-top: 10px; }
+    .dh-level { flex: 1; border-radius: 9px; padding: 10px 12px 11px; min-width: 0; }
+    .dh-level.normal { background: #fffbe6; }
+    .dh-level.major { background: #fff1f0; }
+    .dh-level .t { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #1f2a3a; }
+    .dh-level .t b { font-size: 20px; font-weight: 800; line-height: 1; flex: none; }
+    .dh-level.normal .t b { color: #d48806; }
+    .dh-level.major .t b { color: #f5222d; }
+    .dh-level .sub { font-size: 11px; color: #6b7280; margin-top: 5px; }
+    .dh-level .bar-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .dh-level .bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(0,0,0,0.08); overflow: hidden; }
+    .dh-level .bar i { display: block; height: 100%; border-radius: 3px; }
+    .dh-level.normal .bar i { background: #f5b70a; }
+    .dh-level.major .bar i { background: #ff3538; }
+    .dh-level .pct { font-size: 11px; font-weight: 700; color: #1f2a3a; flex: none; }
+
+    /* 排名行：复用看板⑦任务配置行形态（金银铜徽章 + 渐变条 + 明细行） */
+    .st-task-row { padding: 0 0 12px; }
+    .st-task-row:last-child { padding-bottom: 2px; }
+    .st-task-row .hd { display: flex; align-items: center; gap: 10px; }
+    .st-rank { width: 22px; height: 22px; border-radius: 50%; background: #cdd6e2; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+    .st-rank.top { background: #ffb951; }
+    .st-rank.r2 { background: #b3c3d6; }
+    .st-rank.r3 { background: #dcbfa8; }
+    .st-task-row .nm { flex: 1; font-size: 14px; font-weight: 700; color: #1f2a3a; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-task-row .v { font-size: 15px; font-weight: 800; color: #1f2a3a; flex: none; }
+    .st-task-row .bar { height: 7px; border-radius: 4px; background: #e8ecf2; overflow: hidden; margin-top: 6px; }
+    .st-task-row .bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #1677ff 0%, #12bf70 100%); }
+    .st-task-row .ft { display: flex; justify-content: space-between; font-size: 12px; color: #6b7280; margin-top: 5px; }
+    .st-task-row .ft b { color: #1f2a3a; font-weight: 700; margin-left: 3px; }
+    .st-task-row .ft .ft-r { color: #1677ff; }
+    .st-task-row .ft .ft-r b { color: #1677ff; }
+
+    /* 空态：插画图例（同 domain-objects do-empty 形态） */
+    .dh-empty { padding: 46px 24px 0; text-align: center; }
+    .dh-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
+    .dh-empty .m-empty-title { margin-bottom: 6px; }
+    .dh-empty .m-empty-description { margin: 0 auto; }
+  </style>
+</head>
+<body>
+  <div class="m-page" data-module="mobile/domain-hazard-stats">
+    <div class="dh-nav" id="dhNav"></div>
+    <div class="dh-body" id="dhBody"></div>
+  </div>
+
+  <script src="../../js/domain-data.js"></script>
+  <script src="../../js/shared/district-data.js"></script>
+  <script src="../../js/shared/enterprise-data.js"></script>
+  <script src="../../js/shared/project-data.js"></script>
+  <script src="../../js/key-place-data.js"></script>
+  <script src="../../js/shared/unified-demo-data.js"></script>
+  <script src="../../js/shared/gov-objects.js?v=20261219a"></script>
+  <script>
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+
+    /* ========== 传参：domainHazardDrill 读取即消费（合计口径，页内不按等级过滤） ========== */
+    var _drill = null;
+    try { _drill = JSON.parse(localStorage.getItem('domainHazardDrill') || 'null'); } catch (e) {}
+    try { localStorage.removeItem('domainHazardDrill'); } catch (e) {}
+    /* 时间档继承看板当前隐患档（页内无切换 UI——2026-12-18 用户拍板去掉三档筛选，口径仍随看板） */
+    var _range = (_drill && _drill.range) || 'y1';
+
+    /* 双指标切换状态（隐患数|整改率，三段独立，默认隐患数——2026-12-18 用户拍板：参考图整改率选中态废止） */
+    var _typeSeg = 'count', _entSeg = 'count', _areaSeg = 'count';
+
+    /* 模式分叉（2026-12-19 T-007）：排名段标题/主体对象类型随模式——
+       basic=企业排名 / project=项目排名 / special=场所排名（推演，无参考图待真实截图确认 §8 G6）；
+       挂载主体=领域内主体对象首条（同看板口径：领域含该主体时隐患全量计入，归属=主体投影——
+       由硬编码「天道医药」改为首条动态落定，三模式统一逻辑） */
+    var MODE_DASH = {
+      basic:   { mainType: 'ent',      rankTitle: '企业排名', rankSub: '按企业统计整改情况' },
+      project: { mainType: 'project',  rankTitle: '项目排名', rankSub: '按项目统计整改情况' },
+      special: { mainType: 'keyplace', rankTitle: '场所排名', rankSub: '按场所统计整改情况' }
+    };
+    var _mode = (_drill && _drill.mode) || 'basic';
+    var _mdc = MODE_DASH[_mode] || MODE_DASH.basic;
+    var ANCHOR_NAME = ''; /* _context 按主体对象首条落定 */
+
+    /* ========== 时间档过滤（复制看板口径：演示基准=数据集最新记录日） ========== */
+    function _rangeFrom(rangeKey) {
+      var checks = (typeof getUnifiedCheckRecords === 'function') ? getUnifiedCheckRecords() : [];
+      var hzs = (typeof getUnifiedHazardRecords === 'function') ? getUnifiedHazardRecords() : [];
+      /* 基准日含项目/场所线隐患池（2026-12-20 领域小类过滤拍板） */
+      if (typeof UNIFIED_DOMAIN_HAZARD_RECORDS !== 'undefined') hzs = hzs.concat(UNIFIED_DOMAIN_HAZARD_RECORDS);
+      var maxD = '';
+      checks.forEach(function(c) { var d = (c.time || '').slice(0, 10); if (d > maxD) maxD = d; });
+      hzs.forEach(function(h) { var d = h.foundAt || ''; if (d > maxD) maxD = d; });
+      if (!maxD) maxD = '2026-12-17';
+      var days = { d7: 7, d30: 30, y1: 365 }[rangeKey || 'y1'] || 365;
+      return { base: maxD, days: days };
+    }
+    function _inRange(dateStr, base, days) {
+      if (!dateStr) return days >= 365;
+      var t = new Date(dateStr.replace(/-/g, '/')).getTime();
+      var b = new Date(base.replace(/-/g, '/')).getTime();
+      return (b - t) <= days * 86400000;
+    }
+
+    /* ========== 领域上下文（主体对象按模式类型过滤，与看板 render 同口径） ========== */
+    var _entObjs = [], _hasAnchor = false;
+    function _context() {
+      var subcatId = (_drill && _drill.subcatId) || '';
+      var objs = (typeof govSubcatObjects === 'function') ? govSubcatObjects(subcatId, govCollectObjects()) : [];
+      _entObjs = objs.filter(function(o) { return o.type === _mdc.mainType; });
+      ANCHOR_NAME = _entObjs.length ? _entObjs[0].name : '';
+      _hasAnchor = !!ANCHOR_NAME;
+    }
+    /* 隐患集（2026-12-20 领域小类过滤拍板）：只取当前领域小类（BySubcat）+ 时间档——与看板④口径一致 */
+    function _hazards() {
+      var all = (typeof getUnifiedHazardRecordsBySubcat === 'function') ? getUnifiedHazardRecordsBySubcat((_drill && _drill.subcatId) || '') : [];
+      var rf = _rangeFrom(_range);
+      return all.filter(function(h) { return _inRange(h.foundAt, rf.base, rf.days); });
+    }
+
+    /* ========== 排名行（隐患数|整改率双口径：右值/条长/明细行随切换换算） ========== */
+    function _rankSort(list, seg) {
+      var arr = list.slice();
+      arr.sort(function(a, b) {
+        if (seg === 'count') return b.total - a.total;
+        var ra = a.total ? a.done / a.total : -1;
+        var rb = b.total ? b.done / b.total : -1;
+        if (rb !== ra) return rb - ra;
+        return b.total - a.total;
+      });
+      return arr;
+    }
+    function _rankRow(item, i, seg, maxTotal) {
+      var rate = item.total ? Math.round(item.done / item.total * 100) : 0;
+      var rankCls = 'st-rank' + (i === 0 ? ' top' : (i === 1 ? ' r2' : (i === 2 ? ' r3' : '')));
+      var v, barW, ft;
+      if (seg === 'count') {
+        v = String(item.total);
+        barW = maxTotal ? Math.round(item.total / maxTotal * 100) : 0;
+        ft = '<span>已整改<b>' + item.done + '</b></span><span>未整改<b>' + (item.total - item.done) + '</b></span>' +
+             '<span class="ft-r">隐患数 <b>' + item.total + '</b></span>';
+      } else {
+        v = rate + '%';
+        barW = rate;
+        ft = '<span>总隐患<b>' + item.total + '</b></span><span>已整改<b>' + item.done + '</b></span>' +
+             '<span class="ft-r">整改率 <b>' + rate + '%</b></span>';
+      }
+      return '<div class="st-task-row"><div class="hd"><span class="' + rankCls + '">' + (i + 1) + '</span>' +
+        '<span class="nm">' + _escHtml(item.name) + '</span><span class="v">' + v + '</span></div>' +
+        '<div class="bar"><i style="width:' + barW + '%"></i></div>' +
+        '<div class="ft">' + ft + '</div></div>';
+    }
+    function _rankList(list, seg) {
+      if (!list.length) return '<div class="st-note">该领域小类当前时间档内暂无数据</div>';
+      var sorted = _rankSort(list, seg);
+      var maxTotal = 0;
+      sorted.forEach(function(x) { if (x.total > maxTotal) maxTotal = x.total; });
+      return sorted.map(function(x, i) { return _rankRow(x, i, seg, maxTotal); }).join('');
+    }
+    /* 段头：标题 + 副标题 + 双指标切换（隐患数|整改率） */
+    function _segHead(title, sub, segKey, cur) {
+      return '<div class="st-task-head"><h3 style="margin:0;">' + title + '</h3>' +
+        '<div class="st-seg-out">' +
+        '<span class="' + (cur === 'count' ? 'active' : '') + '" onclick="dashSeg(\'' + segKey + '\',\'count\')">隐患数</span>' +
+        '<span class="' + (cur === 'rate' ? 'active' : '') + '" onclick="dashSeg(\'' + segKey + '\',\'rate\')">整改率</span>' +
+        '</div></div>' +
+        '<div class="st-sub">' + sub + '</div>';
+    }
+
+    /* ========== 渲染 ========== */
+    function render() {
+      var body = document.getElementById('dhBody');
+      if (!_drill || !_drill.subcatId) {
+        body.innerHTML =
+          '<div class="dh-empty">' +
+          '<img class="empty-img" src="images/empty-data.png" alt="">' +
+          '<div class="m-empty-title">未获取到领域小类上下文</div>' +
+          '<div class="m-empty-description">请从企业看板「隐患情况」进入</div>' +
+          '</div>';
+        return;
+      }
+      _context();
+      var hzF = _hazards();
+
+      /* ① 隐患数据：总数块 + 一般/重大双卡（时间档无 UI——口径继承看板当前档，2026-12-18 用户拍板去掉三档） */
+      function _levelCard(name, arr, cls) {
+        var done = arr.filter(function(h) { return h.status === '已完成'; }).length;
+        var undone = arr.length - done;
+        var pct = arr.length ? Math.round(done / arr.length * 100) : 0;
+        return '<div class="dh-level ' + cls + '">' +
+          '<div class="t"><span>' + name + '</span><b>' + arr.length + '</b></div>' +
+          '<div class="sub">已整改' + done + '/未整改' + undone + '</div>' +
+          '<div class="bar-row"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="pct">' + pct + '%</span></div>' +
+          '</div>';
+      }
+      var gen = hzF.filter(function(h) { return h.level === '一般隐患'; });
+      var maj = hzF.filter(function(h) { return h.level === '重大事故隐患'; });
+      var b1 =
+        '<div class="st-card"><h3>隐患数据</h3>' +
+        '<div class="dh-total"><span>隐患总数</span><b>' + hzF.length + '</b></div>' +
+        '<div class="dh-duo">' + _levelCard('一般隐患', gen, 'normal') + _levelCard('重大隐患', maj, 'major') + '</div>' +
+        '</div>';
+
+      /* ② 隐患类型分析：hazardType 分组排名（同源字段，看板未展开的明细口径） */
+      var typeMap = {};
+      hzF.forEach(function(h) { var k = h.hazardType || '未分类'; (typeMap[k] = typeMap[k] || []).push(h); });
+      var typeList = Object.keys(typeMap).map(function(k) {
+        return { name: k, total: typeMap[k].length, done: typeMap[k].filter(function(h) { return h.status === '已完成'; }).length };
+      });
+      var b2 =
+        '<div class="st-card" style="margin-top:10px;">' + _segHead('隐患类型分析', '按隐患类型统计整改情况', 'type', _typeSeg) +
+        '<div class="st-task-rows" style="margin-top:12px;">' + _rankList(typeList, _typeSeg) + '</div>' +
+        '</div>';
+
+      /* ③ 排名（标题随模式：企业排名/项目排名/场所排名）：领域内主体对象全量占行（隐患归属=主体投影，同看板口径可溯源） */
+      var entList = _entObjs.map(function(o) {
+        var own = (o.name === ANCHOR_NAME) ? hzF : [];
+        return { name: o.name, total: own.length, done: own.filter(function(h) { return h.status === '已完成'; }).length };
+      });
+      var b3 =
+        '<div class="st-card" style="margin-top:10px;">' + _segHead(_mdc.rankTitle, _mdc.rankSub, 'ent', _entSeg) +
+        '<div class="st-task-rows" style="margin-top:12px;">' + _rankList(entList, _entSeg) + '</div>' +
+        '</div>';
+
+      /* ④ 区域统计：STREETS 字典全量街道占行（对齐看板⑥ V1.14 全量占行拍板——无数据街道 0/0% 占行） */
+      var areaList = [];
+      if (typeof govStreetGroups === 'function') {
+        govStreetGroups(_entObjs).forEach(function(g) {
+          var own = g.objs.some(function(o) { return o.name === ANCHOR_NAME; }) ? hzF : [];
+          areaList.push({ name: g.street, total: own.length, done: own.filter(function(h) { return h.status === '已完成'; }).length });
+        });
+      }
+      var b4 =
+        '<div class="st-card" style="margin-top:10px;">' + _segHead('区域统计', '按区域整改情况', 'area', _areaSeg) +
+        '<div class="st-task-rows" style="margin-top:12px;">' + _rankList(areaList, _areaSeg) + '</div>' +
+        '</div>';
+
+      body.innerHTML = b1 + b2 + b3 + b4;
+    }
+
+    /* ========== 看板交互（点击重渲染） ========== */
+    function dashSeg(k, v) {
+      if (k === 'type') _typeSeg = v;
+      else if (k === 'ent') _entSeg = v;
+      else _areaSeg = v;
+      render();
+    }
+
+    /* ========== 返回（拍板：回看板保持状态）——写回小类上下文供 loadSubcat 恢复；
+       时间档经 doHzRange 持久镜像由 domain-objects 读取恢复；Tab=统计看板为默认 active 天然保持 ========== */
+    function goBack() {
+      if (_drill && _drill.subcatId) {
+        try { localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: _drill.subcatId, name: _drill.subcatName || '' })); } catch (e) {}
+      }
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileBack === 'function') { window.parent.mobileBack(); return; }
+        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral('domain-objects'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('domain-objects'); return; }
+      }
+      window.location.href = 'domain-objects.html';
+    }
+
+    /* ========== 独立打开兜底导航 + 渲染 ========== */
+    var nav = document.getElementById('dhNav');
+    if (!IN_SHELL && nav) {
+      nav.className = 'dh-nav standalone';
+      nav.innerHTML =
+        '<span class="dh-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+        '<span class="dh-nav-title">隐患统计</span>';
+    }
+    render();
+  </script>
+  <script src="../../js/annotations.js?v=20261218a"></script>
+</body>
+</html>

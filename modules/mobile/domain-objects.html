@@ -31,7 +31,8 @@
 
     /* ---- 双 Tab 分段器（统计看板 | 对象列表，白底描边胶囊） ---- */
     .do-tabs { flex: none; display: flex; margin: 12px 12px 0; background: #fff; border-radius: 10px; padding: 4px; gap: 4px; border: 1px solid #dbe4f2; }
-    .do-tab { flex: 1; text-align: center; padding: 10px 0; font-size: 15px; color: var(--brand-blue, #1677ff); border-radius: 7px; cursor: pointer; font-weight: 500; }
+    /* Tab 项高对齐首页 ec-main-tab 40px（2026-12-18 用户拍板：padding 10→8，15px×1.6 行高 24+16=40） */
+    .do-tab { flex: 1; text-align: center; padding: 8px 0; font-size: 15px; color: var(--brand-blue, #1677ff); border-radius: 7px; cursor: pointer; font-weight: 500; }
     .do-tab.active { background: var(--brand-blue, #1677ff); color: #fff; font-weight: 600; }
     .do-tab:active { opacity: .85; }
 
@@ -286,7 +287,7 @@
   <script src="../../js/key-place-data.js"></script>
   <script src="../../js/shared/unified-demo-data.js"></script>
   <script src="../../js/checklist-data.js"></script>
-  <script src="../../js/shared/gov-objects.js?v=20261218a"></script>
+  <script src="../../js/shared/gov-objects.js?v=20261219a"></script>
   <script>
     /* ========== 外壳判定：外壳内导航由外壳承担（pageMap 驱动返回键）；独立打开渲染兜底导航 ========== */
     var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
@@ -298,6 +299,18 @@
        领域小类 mode → 码类型文案与标签色（对象卡不标类型，类型归属领域层） */
     var MODE_TYPE_LABELS = { basic: '企业码', project: '项目码', special: '场所码', other: '管理码' };
     var MODE_TYPE_CLASS = { basic: 'gov-type-ent', project: 'gov-type-project', special: 'gov-type-keyplace', other: 'gov-type-other' };
+
+    /* ========== 模式看板配置（2026-12-19 T-007 三模式真实化，对标 Downloads/领域看板 参考图）：==========
+       区块构成+文案随模式分叉——basic=企业看板 7 区块 / project=项目看板 7 区块（⑤四方责任体切换+⑥监督组安全码统计）
+       / special=重点场所看板 5 区块（无②场所危险源底数、无⑦任务配置；底数主体标签=总数）
+       / other=占位骨架（参考图未到，§8 G6 继续待截图）。
+       mainType=主体对象类型（底数 tally/应检基数/TOP5/⑥分组共用）；person=人员履职分层维度；
+       四项拍板：①指标名维持「当前待检/历史漏检」②街道过滤 8 项（gov-objects 排除前海）③Tab 分文案 ④special 5 区块 */
+    var MODE_DASH_CONFIG = {
+      basic:   { listTab: '企业列表', mainType: 'ent',      totalLabel: '企业总数', duo: true,  task: true,  person: 'rank',  group6: 'street' },
+      project: { listTab: '统计列表', mainType: 'project',  totalLabel: '项目总数', duo: true,  task: true,  person: 'party', group6: 'supgroup' },
+      special: { listTab: '场所列表', mainType: 'keyplace', totalLabel: '总数',     duo: false, task: false, person: 'duty',  group6: 'street' }
+    };
 
     /* ========== 传参：selectedDomainSubcat 读取即消费（id 为主、name 兜底）；
        菜单「领域看板」四入口（2026-12-17 用户拍板）：domainDashboardMode seed 读取即消费——
@@ -445,7 +458,10 @@
        检查=UNIFIED_CHECK_RECORDS（checkType 企业自查/政府巡查=双切换）；隐患=UNIFIED_HAZARD_RECORDS（level/status）；
        人员=UNIFIED_USERS（role 分层）；街道=govStreetGroups（区划字典+演示映射）；任务配置=企业序号确定性投影。
        ⚠ 演示投影口径——真实系统按排检计划/隐患台账/人员组织取数，原型数字全部可溯源到上述共享源。 */
-    var _ckSeg = 'ent', _ckRange = 'y1', _hzRange = 'y1', _taskSeg = 'rate';
+    var _ckSeg = 'ent', _ckRange = 'y1', _taskSeg = 'rate', _partySeg = '1';
+    /* 隐患时间档持久镜像 doHzRange（2026-12-18 下钻返回保持拍板）：dashHzRange 写入、
+       下钻页继承进入时档位，返回后本页恢复原档 */
+    var _hzRange = (function() { try { return localStorage.getItem('doHzRange') || 'y1'; } catch (e) { return 'y1'; } })();
 
     function _tallyOf(objs) {
       var t = { total: objs.length, red: 0, yellow: 0, green: 0 };
@@ -460,6 +476,8 @@
     function _rangeFrom(rangeKey) {
       var checks = (typeof getUnifiedCheckRecords === 'function') ? getUnifiedCheckRecords() : [];
       var hzs = (typeof getUnifiedHazardRecords === 'function') ? getUnifiedHazardRecords() : [];
+      /* 基准日含项目/场所线隐患池（2026-12-20 领域小类过滤拍板：新池 foundAt 参与最新记录日） */
+      if (typeof UNIFIED_DOMAIN_HAZARD_RECORDS !== 'undefined') hzs = hzs.concat(UNIFIED_DOMAIN_HAZARD_RECORDS);
       var maxD = '';
       checks.forEach(function(c) { var d = (c.time || '').slice(0, 10); if (d > maxD) maxD = d; });
       hzs.forEach(function(h) { var d = h.foundAt || ''; if (d > maxD) maxD = d; });
@@ -477,12 +495,13 @@
     function renderStats() {
       var box = document.getElementById('panelStats');
       if (!box || !_subcat) return;
-      /* mode 分流（2026-12-17 通用看板模块）：按领域小类模式载入对应模式看板——
-         basic=基础模式（企业）7 区块（真实截图对标做实）；project/special/other=占位骨架（区块构成待实际系统截图，§8 G6） */
+      /* mode 分流（2026-12-19 T-007 三模式真实化）：basic/project/special=三套真实看板（MODE_DASH_CONFIG 分叉，参考图对标）
+         / other=占位骨架（参考图未到，§8 G6 继续待截图） */
       var modeLabel = MODE_TYPE_LABELS[_subcat.mode] || '管理码';
       /* 看板名与菜单「领域看板」四入口一致（2026-12-17 用户拍板：企业看板/项目看板/重点场所看板/劝导路口看板） */
       var DASHBOARD_NAMES = { basic: '企业看板', project: '项目看板', special: '重点场所看板', other: '劝导路口看板' };
-      if (_subcat.mode && _subcat.mode !== 'basic') {
+      var cfg = MODE_DASH_CONFIG[_subcat.mode];
+      if (!cfg) {
         var modeName = DASHBOARD_NAMES[_subcat.mode] || (modeLabel.replace('码', '') + '模式看板');
         box.innerHTML =
           '<div class="st-card" style="text-align:center;padding:44px 24px;">' +
@@ -493,34 +512,47 @@
           '</div>';
         return;
       }
-      var entObjs = _objs.filter(function(o) { return o.type === 'ent'; });
+      /* 主体对象：按模式取主体类型（basic=企业 / project=项目 / special=重点场所）——底数/应检基数/TOP5/⑥分组共用 */
+      var entObjs = _objs.filter(function(o) { return o.type === cfg.mainType; });
       var entT = _tallyOf(entObjs);
 
-      /* ① 基础底数：企业总数/红/黄/绿 */
+      /* ① 基础底数：主体总数（标签随模式：企业总数/项目总数/总数）+ 红/黄/绿 */
       var b1 =
         '<div class="st-card"><h3>基础底数</h3>' +
         '<div class="st-kpis">' +
-        '<div class="st-kpi"><div class="num">' + entT.total + '</div><div class="lb">企业总数</div></div>' +
+        '<div class="st-kpi"><div class="num">' + entT.total + '</div><div class="lb">' + cfg.totalLabel + '</div></div>' +
         '<div class="st-kpi c-red"><div class="num">' + entT.red + '</div><div class="lb">红码</div></div>' +
         '<div class="st-kpi c-yellow"><div class="num">' + entT.yellow + '</div><div class="lb">黄码</div></div>' +
         '<div class="st-kpi c-green"><div class="num">' + entT.green + '</div><div class="lb">绿码</div></div>' +
         '</div></div>';
 
-      /* ② 场所/危险源底数：演示数据全量挂统一演示主体，当前领域含该主体才计入 */
-      var places = (typeof getUnifiedPlaces === 'function') ? getUnifiedPlaces() : [];
-      var hazards = (typeof getUnifiedHazards === 'function') ? getUnifiedHazards() : [];
-      var hasAnchor = entObjs.some(function(o) { return o.name === '深圳市天道医药有限公司'; });
-      var pl = hasAnchor ? places.filter(function(p) { return String(p.status) !== '停用'; }) : [];
-      var hz = hasAnchor ? hazards : [];
-      var plT = _tallyOf(pl.map(function(p) { return { color: (p.codeColor || 'green').toLowerCase() }; }));
-      var hzT = _tallyOf(hz.map(function(h) { return { color: (h.codeColor || 'green').toLowerCase() }; }));
-      var b2 =
-        '<div class="st-card"><div class="st-duo">' +
-        '<div class="st-duo-item"><div class="t"><span>场所码总数</span><b>' + plT.total + '</b></div>' +
-        '<div class="chips"><span class="st-chip c-r">' + plT.red + '</span><span class="st-chip c-y">' + plT.yellow + '</span><span class="st-chip c-g">' + plT.green + '</span></div></div>' +
-        '<div class="st-duo-item"><div class="t"><span>危险源码总数</span><b>' + hzT.total + '</b></div>' +
-        '<div class="chips"><span class="st-chip c-r">' + hzT.red + '</span><span class="st-chip c-y">' + hzT.yellow + '</span><span class="st-chip c-g">' + hzT.green + '</span></div></div>' +
-        '</div></div>';
+      /* ② 场所/危险源底数（cfg.duo——special 无此区块）：basic=企业主体锚定（现状口径）/
+         project=项目模式场所/危险源（统一源 projectPlaces/projectHazards，领域含项目主体才计入） */
+      var b2 = '';
+      if (cfg.duo) {
+        var pl = [], hz = [];
+        if (_subcat.mode === 'project') {
+          var ud = window.UNIFIED_DEMO_DATA || {};
+          var pPl = ud.projectPlaces || [], pHz = ud.projectHazards || [];
+          pl = entObjs.length ? pPl.filter(function(p) { return String(p.status) !== '停用'; }) : [];
+          hz = entObjs.length ? pHz : [];
+        } else {
+          var places = (typeof getUnifiedPlaces === 'function') ? getUnifiedPlaces() : [];
+          var hazards = (typeof getUnifiedHazards === 'function') ? getUnifiedHazards() : [];
+          var hasAnchor = entObjs.some(function(o) { return o.name === '深圳市天道医药有限公司'; });
+          pl = hasAnchor ? places.filter(function(p) { return String(p.status) !== '停用'; }) : [];
+          hz = hasAnchor ? hazards : [];
+        }
+        var plT = _tallyOf(pl.map(function(p) { return { color: (p.codeColor || 'green').toLowerCase() }; }));
+        var hzT = _tallyOf(hz.map(function(h) { return { color: (h.codeColor || 'green').toLowerCase() }; }));
+        b2 =
+          '<div class="st-card"><div class="st-duo">' +
+          '<div class="st-duo-item"><div class="t"><span>场所码总数</span><b>' + plT.total + '</b></div>' +
+          '<div class="chips"><span class="st-chip c-r">' + plT.red + '</span><span class="st-chip c-y">' + plT.yellow + '</span><span class="st-chip c-g">' + plT.green + '</span></div></div>' +
+          '<div class="st-duo-item"><div class="t"><span>危险源码总数</span><b>' + hzT.total + '</b></div>' +
+          '<div class="chips"><span class="st-chip c-r">' + hzT.red + '</span><span class="st-chip c-y">' + hzT.yellow + '</span><span class="st-chip c-g">' + hzT.green + '</span></div></div>' +
+          '</div></div>';
+      }
 
       /* ③ 检查情况：企业检查/政府检查双切换 + 时间档三档（UNIFIED_CHECK_RECORDS checkType/time 真实过滤） */
       var checks = (typeof getUnifiedCheckRecords === 'function') ? getUnifiedCheckRecords() : [];
@@ -528,7 +560,7 @@
       var ckType = _ckSeg === 'ent' ? '企业自查' : '政府巡查';
       var ckFiltered = checks.filter(function(c) { return c.checkType === ckType && _inRange((c.time || '').slice(0, 10), rf.base, rf.days); });
       var ckN = ckFiltered.length;
-      var shouldN = entObjs.length * 2; /* 演示投影口径：应检=企业数×双周期 */
+      var shouldN = entObjs.length * 2; /* 演示投影口径：应检=主体对象数×双周期（三模式同款） */
       var missed = Math.max(shouldN - ckN, 0);
       var rate = shouldN ? Math.round(ckN / shouldN * 1000) / 10 : 0;
       var rangeTabs = '<div class="st-times">' +
@@ -550,8 +582,8 @@
         '<div class="n">' + rate + '%</div><div class="lb">履职完成率</div></div>' +
         '</div></div>';
 
-      /* ④ 隐患情况：时间档（foundAt）+ donut 整改完成率 + 一般/重大/合计 + 未整改/已整改 */
-      var hzAll = (typeof getUnifiedHazardRecords === 'function') ? getUnifiedHazardRecords() : [];
+      /* ④ 隐患情况（2026-12-20 领域小类过滤拍板）：只取当前领域小类隐患（getUnifiedHazardRecordsBySubcat）+ 时间档——与隐患下钻页口径一致 */
+      var hzAll = (typeof getUnifiedHazardRecordsBySubcat === 'function') ? getUnifiedHazardRecordsBySubcat(_subcat.id) : [];
       var rfH = _rangeFrom(_hzRange);
       var hzF = hzAll.filter(function(h) { return _inRange(h.foundAt, rfH.base, rfH.days); });
       var hzGeneral = hzF.filter(function(h) { return h.level === '一般隐患'; }).length;
@@ -570,15 +602,15 @@
         '<div class="st-hz" style="margin-top:12px;">' +
         '<div class="st-donut">' + donut + '<div class="pct">' + pct + '%</div></div>' +
         '<div class="st-hz-list">' +
-        '<div class="st-hz-row"><span>一般隐患</span><span class="n c-yellow">' + hzGeneral + ' <span class="arr">&#8250;</span></span></div>' +
-        '<div class="st-hz-row"><span>重大隐患</span><span class="n c-red">' + hzMajor + ' <span class="arr">&#8250;</span></span></div>' +
-        '<div class="st-hz-row"><span>合计</span><span class="n c-blue">' + hzTotal + ' <span class="arr">&#8250;</span></span></div>' +
+        '<div class="st-hz-row" style="cursor:pointer;" onclick="goHazardDrill()"><span>一般隐患</span><span class="n c-yellow">' + hzGeneral + ' <span class="arr">&#8250;</span></span></div>' +
+        '<div class="st-hz-row" style="cursor:pointer;" onclick="goHazardDrill()"><span>重大隐患</span><span class="n c-red">' + hzMajor + ' <span class="arr">&#8250;</span></span></div>' +
+        '<div class="st-hz-row" style="cursor:pointer;" onclick="goHazardDrill()"><span>合计</span><span class="n c-blue">' + hzTotal + ' <span class="arr">&#8250;</span></span></div>' +
         '</div></div>' +
         '<div class="st-fix-duo" style="margin-top:16px;">' +
-        '<div class="st-fix-item"><span class="ico ico-undone"><svg viewBox="0 0 28 30" fill="none"><path d="M3 3a2 2 0 012-2h12l8 8v18a2 2 0 01-2 2H5a2 2 0 01-2-2V3z" fill="#cfe2fb"/><path d="M17 1l8 8h-6a2 2 0 01-2-2V1z" fill="#a9c9f5"/><rect x="8" y="12" width="11" height="2.4" rx="1.2" fill="#fff"/><rect x="8" y="17" width="8" height="2.4" rx="1.2" fill="#fff"/></svg>' +
+        '<div class="st-fix-item" onclick="goHazardDrill()"><span class="ico ico-undone"><svg viewBox="0 0 28 30" fill="none"><path d="M3 3a2 2 0 012-2h12l8 8v18a2 2 0 01-2 2H5a2 2 0 01-2-2V3z" fill="#cfe2fb"/><path d="M17 1l8 8h-6a2 2 0 01-2-2V1z" fill="#a9c9f5"/><rect x="8" y="12" width="11" height="2.4" rx="1.2" fill="#fff"/><rect x="8" y="17" width="8" height="2.4" rx="1.2" fill="#fff"/></svg>' +
         '<span class="bdg bdg-clock"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><circle cx="6" cy="6" r="4.4"/><path d="M6 3.6V6l1.7 1"/></svg></span></span>' +
         '<span class="tx">未整改项 <b>' + hzUndone + '</b></span><span class="arr">&#8250;</span></div>' +
-        '<div class="st-fix-item"><span class="ico ico-done"><svg viewBox="0 0 28 30" fill="none"><path d="M3 3a2 2 0 012-2h12l8 8v18a2 2 0 01-2 2H5a2 2 0 01-2-2V3z" fill="#cfe2fb"/><path d="M17 1l8 8h-6a2 2 0 01-2-2V1z" fill="#a9c9f5"/><rect x="8" y="12" width="11" height="2.4" rx="1.2" fill="#fff"/><rect x="8" y="17" width="8" height="2.4" rx="1.2" fill="#fff"/></svg>' +
+        '<div class="st-fix-item" onclick="goHazardDrill()"><span class="ico ico-done"><svg viewBox="0 0 28 30" fill="none"><path d="M3 3a2 2 0 012-2h12l8 8v18a2 2 0 01-2 2H5a2 2 0 01-2-2V3z" fill="#cfe2fb"/><path d="M17 1l8 8h-6a2 2 0 01-2-2V1z" fill="#a9c9f5"/><rect x="8" y="12" width="11" height="2.4" rx="1.2" fill="#fff"/><rect x="8" y="17" width="8" height="2.4" rx="1.2" fill="#fff"/></svg>' +
         '<span class="bdg bdg-check"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.2l2.2 2.2L9 4.2"/></svg></span></span>' +
         '<span class="tx">已整改项 <b>' + hzDone + '</b></span><span class="arr">&#8250;</span></div>' +
         '</div></div>';
@@ -601,38 +633,97 @@
           '<span class="chips"><i class="r">红 ' + t.red + '</i><i class="y">黄 ' + t.yellow + '</i><i class="g">绿 ' + t.green + '</i></span></div>' +
           _ratioBar(t) + '</div>';
       }
+      /* ⑤ 人员履职：分层维度随模式（cfg.person）——rank=职级三层（basic）/ party=四方责任体切换+职级三层（project，对标参考图）
+         / duty=责任主体类型三层（special：运营商/物业公司/街道办）。UNIFIED_USERS 按序确定性分组（演示投影口径，可溯源） */
       var b5 =
         '<div class="st-card"><h3>人员履职</h3>' +
         '<div class="st-person-total">' +
         '<div class="ln1"><span>监管人员总数</span><span class="v"><b>' + users.length + '</b> 人</span></div>' +
         '<div class="ln2"><i class="r">红 ' + uAll.red + '</i><i class="y">黄 ' + uAll.yellow + '</i><i class="g">绿 ' + uAll.green + '</i></div>' +
-        '</div>' +
-        layerRow('领导层', lead) + layerRow('管理层', mgr) + layerRow('员工层', staff) +
         '</div>';
+      if (cfg.person === 'party') {
+        var PARTY_TABS = [['1', '建设单位'], ['2', '施工单位'], ['3', '监理单位'], ['4', '分包单位']];
+        var partyTabs = '<div style="margin-top:12px;"><div class="st-seg-out">' +
+          PARTY_TABS.map(function(t) {
+            return '<span class="' + (_partySeg === t[0] ? 'active' : '') + '" onclick="dashPartySeg(\'' + t[0] + '\')">' + t[1] + '</span>';
+          }).join('') +
+          '</div></div>';
+        var pUsers = users.filter(function(u, i) { return String((i % 4) + 1) === _partySeg; });
+        b5 += partyTabs +
+          layerRow('领导层', pUsers.filter(function(u) { return _layerOf(u) === 'lead'; })) +
+          layerRow('管理层', pUsers.filter(function(u) { return _layerOf(u) === 'mgr'; })) +
+          layerRow('员工层', pUsers.filter(function(u) { return _layerOf(u) === 'staff'; }));
+      } else if (cfg.person === 'duty') {
+        var DUTY_LAYERS = ['运营商', '物业公司', '街道办'];
+        DUTY_LAYERS.forEach(function(lb, di) {
+          var dUsers = users.filter(function(u, i) { return i % 3 === di; });
+          b5 += layerRow(lb, dUsers);
+        });
+      } else {
+        b5 += layerRow('领导层', lead) + layerRow('管理层', mgr) + layerRow('员工层', staff);
+      }
+      b5 += '</div>';
 
-      /* ⑥ 街道安全码专题统计：govStreetGroups 全量区划投影（STREETS 字典 9 项=8 街道+前海合作区；无数据区划也占行：红0 黄0 绿0+空色条），行箭头下钻街道统计页 */
-      var stGroups = (typeof govStreetGroups === 'function') ? govStreetGroups(entObjs) : [];
-      var streetRows = '';
-      stGroups.forEach(function(g) {
-        var t = _tallyOf(g.objs);
-        var stName = g.street.indexOf('街道') > -1 ? g.street + '办' : g.street; /* 「南山街道」→「南山街道办」；非街道区划（前海合作区）不加「办」 */
-        streetRows +=
-          '<div class="st-street-row" onclick="goAreaDrill(\'' + _escAttr(g.street) + '\')">' +
-          '<div class="hd"><span class="nm">' + _escHtml(stName) + '</span>' +
-          '<span class="chips"><i class="r">红 ' + t.red + '</i><i class="y">黄 ' + t.yellow + '</i><i class="g">绿 ' + t.green + '</i></span>' +
-          '<span class="arr">&#8250;</span></div>' + _ratioBar(t) + '</div>';
-      });
-      if (!streetRows) streetRows = '<div class="st-note">该领域对象暂无街道归属数据</div>';
-      var b6 = '<div class="st-card"><h3>街道安全码专题统计</h3>' + streetRows + '</div>';
+      /* ⑥ 分组统计区块（cfg.group6）：street=街道安全码专题统计（basic/special——govStreetGroups 已过滤前海 8 街道 T-007 拍板②；
+         special 街道=场所档案 street 真实投影）/ supgroup=监督组安全码统计（project——档案 supervisionGroupName 真实投影，
+         行下钻待真实系统确认 §8 记待补，点击 toast） */
+      var b6 = '';
+      if (cfg.group6 === 'supgroup') {
+        var supGroups = (typeof govSupGroups === 'function') ? govSupGroups(entObjs) : [];
+        var supRows = '';
+        supGroups.forEach(function(g) {
+          var t = _tallyOf(g.objs);
+          supRows +=
+            '<div class="st-street-row" onclick="doDashToast(\'监督组统计下钻待对接（演示到组统计）\')">' +
+            '<div class="hd"><span class="nm">' + _escHtml(g.group) + '</span>' +
+            '<span class="chips"><i class="r">红 ' + t.red + '</i><i class="y">黄 ' + t.yellow + '</i><i class="g">绿 ' + t.green + '</i></span>' +
+            '<span class="arr">&#8250;</span></div>' + _ratioBar(t) + '</div>';
+        });
+        if (!supRows) supRows = '<div class="st-note">项目暂无监督组归属数据</div>';
+        b6 = '<div class="st-card"><h3>监督组安全码统计</h3>' + supRows + '</div>';
+      } else {
+        var stGroups = (typeof govStreetGroups === 'function') ? govStreetGroups(entObjs) : [];
+        var streetRows = '';
+        stGroups.forEach(function(g) {
+          var t = _tallyOf(g.objs);
+          var stName = g.street.indexOf('街道') > -1 ? g.street + '办' : g.street; /* 「南山街道」→「南山街道办」 */
+          streetRows +=
+            '<div class="st-street-row" onclick="goAreaDrill(\'' + _escAttr(g.street) + '\')">' +
+            '<div class="hd"><span class="nm">' + _escHtml(stName) + '</span>' +
+            '<span class="chips"><i class="r">红 ' + t.red + '</i><i class="y">黄 ' + t.yellow + '</i><i class="g">绿 ' + t.green + '</i></span>' +
+            '<span class="arr">&#8250;</span></div>' + _ratioBar(t) + '</div>';
+        });
+        if (!streetRows) streetRows = '<div class="st-note">该领域对象暂无街道归属数据</div>';
+        b6 = '<div class="st-card"><h3>街道安全码专题统计</h3>' + streetRows + '</div>';
+      }
 
-      /* ⑦ 任务配置：ⓘ指标解释 + 两均值 + 管控对象数/配置率切换 + TOP5（企业序号确定性投影） */
-      function _proj(name, i) {
-        var codes = 3 + (i % 5);            /* 管控对象数（企业码+场所码+危险源码，确定性投影） */
-        var tables = 1 + ((i * 2 + 1) % 4); /* 检查表数 */
+      /* ⑦ 任务配置（cfg.task——special 无此区块）：ⓘ指标解释 + 两均值 + 管控对象数/配置率切换 + TOP5
+         真实统计（2026-12-20 拍板 B：弃序号投影编造——管控对象数=主体下场所+危险源档案数；
+         检查表数=对象扫码配置检查表名去重并集〔scans.name/scan_configs.cl_id 兼容〕；
+         配置率=未设置检查表对象数/管控对象数。无对象主体 0 占行=真实口径） */
+      var b7 = '';
+      if (cfg.task) {
+      function _proj(name) {
+        var pls = [], hzs = [];
+        if (_subcat.mode === 'project') {
+          var ud = window.UNIFIED_DEMO_DATA || {};
+          pls = (ud.projectPlaces || []).filter(function(x) { return x.projectName === name && String(x.status) !== '停用'; });
+          hzs = (ud.projectHazards || []).filter(function(x) { return x.projectName === name && String(x.status) !== '停用'; });
+        } else if (name === '深圳市天道医药有限公司') {
+          pls = (typeof getUnifiedPlaces === 'function') ? getUnifiedPlaces().filter(function(x) { return String(x.status) !== '停用'; }) : [];
+          hzs = (typeof getUnifiedHazards === 'function') ? getUnifiedHazards() : [];
+        }
+        var codes = pls.length + hzs.length;
+        var cls = {};
+        pls.concat(hzs).forEach(function(x) {
+          (x.scans || []).forEach(function(sc) { if (sc.name) cls[sc.name] = 1; });
+          (x.scan_configs || []).forEach(function(sc) { if (sc.cl_id) cls[sc.cl_id] = 1; });
+        });
+        var tables = Object.keys(cls).length;
         var unset = Math.max(codes - tables, 0);
         return { codes: codes, tables: tables, unset: unset, rate: codes ? Math.round(unset / codes * 100) : 0 };
       }
-      var projRows = entObjs.slice(0, 8).map(function(o, i) { return { name: o.name, p: _proj(o.name, i) }; });
+      var projRows = entObjs.slice(0, 8).map(function(o) { return { name: o.name, p: _proj(o.name) }; });
       projRows.sort(function(a, b) { return a.p.rate - b.p.rate; });
       var top5 = projRows.slice(0, 5);
       var avgCodes = projRows.length ? Math.round(projRows.reduce(function(s, x) { return s + x.p.codes; }, 0) / projRows.length) : 0;
@@ -665,6 +756,7 @@
         '<span class="' + (_taskSeg === 'rate' ? 'active' : '') + '" onclick="dashTaskSeg(\'rate\')">配置率</span></div></div>' +
         '<div class="st-task-rows">' + taskRows + '</div>' +
         '</div>';
+      }
 
       /* 顶部安全场景标签已去（2026-12-17 用户红框拍板：实际系统无此元素，标题由导航承担） */
       box.innerHTML = b1 + b2 + b3 + b4 + b5 + b6 + b7;
@@ -673,19 +765,39 @@
     /* 看板交互状态（点击重渲染） */
     function dashCkSeg(v) { _ckSeg = v; renderStats(); }
     function dashCkRange(v) { _ckRange = v; renderStats(); }
-    function dashHzRange(v) { _hzRange = v; renderStats(); }
+    function dashHzRange(v) { _hzRange = v; try { localStorage.setItem('doHzRange', v); } catch (e) {} renderStats(); }
     function dashTaskSeg(v) { _taskSeg = v; renderStats(); }
+    /* project 模式四方责任体切换（T-007：建设单位|施工单位|监理单位|分包单位） */
+    function dashPartySeg(v) { _partySeg = v; renderStats(); }
 
-    /* 隐患 donut：只体现整改两态——绿=已整改占比，浅灰=未整改（2026-12-18 用户拍板：不分一般/重大三色） */
+    /* 页内轻量 toast（监督组行等「待对接」提示）——不引 mobile-session.js，避免激活会话过滤改变现有候选口径 */
+    function doDashToast(msg) {
+      var t = document.getElementById('doToast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'doToast';
+        t.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:99;background:rgba(0,0,0,0.75);color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;max-width:80%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;';
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(function() { t.style.opacity = '0'; }, 1800);
+    }
+
+    /* 隐患 donut：只体现整改两态——绿=已整改占比，浅灰=未整改（2026-12-18 用户拍板：不分一般/重大三色）
+       ⚠ 真实比例渲染（2026-12-18 用户反馈修复）：整组 rotate(-90) 把路径 0 点（3 点钟）转到 12 点，
+       绿弧 dasharray="lenC, C" 从参数 0 起顺时针连续绘制——任意 len∈[0,1] 不跨周期边界；
+       旧式 offset=C/4 会让 dash wrap 劈成两段（12 点一小段+右侧一段），观感比例失真 */
     function _dashDonut(total, done, pct) {
       var R = 34, C = 2 * Math.PI * R;
       var doneP = total ? done / total : 0;
-      function seg(off, len, color) {
-        return '<circle cx="44" cy="44" r="' + R + '" fill="none" stroke="' + color + '" stroke-width="14" stroke-linecap="butt" stroke-dasharray="' + (len * C) + ' ' + C + '" stroke-dashoffset="' + (C / 4 - off * C) + '"/>';
-      }
+      var len = Math.max(Math.min(doneP, 1), 0);
       return '<svg viewBox="0 0 88 88" style="width:88px;height:88px;display:block;">' +
+        '<g transform="rotate(-90 44 44)">' +
         '<circle cx="44" cy="44" r="' + R + '" fill="none" stroke="#e8ecf2" stroke-width="14"/>' +
-        seg(0, Math.max(doneP, 0), '#12bf70') +
+        '<circle cx="44" cy="44" r="' + R + '" fill="none" stroke="#12bf70" stroke-width="14" stroke-linecap="butt" stroke-dasharray="' + (len * C) + ' ' + C + '" stroke-dashoffset="0"/>' +
+        '</g>' +
         '</svg>';
     }
 
@@ -709,11 +821,35 @@
       }
     }
 
+    /* 隐患下钻（2026-12-18）：合计口径进入 domain-hazard-stats 轻页——一般/重大/合计行 + 未整改/已整改块同入口
+       （2026-12-18 用户拍板：页内不按等级过滤）；传参带当前时间档（返回保持） */
+    function goHazardDrill() {
+      try {
+        localStorage.setItem('domainHazardDrill', JSON.stringify({
+          subcatId: _subcat.id, subcatName: _subcat.name, range: _hzRange, mode: _subcat.mode
+        }));
+      } catch (e) {}
+      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+        window.parent.mobileNavNeutral('domain-hazard-stats');
+        try {
+          var _p = window.parent;
+          if (typeof _p.setMobileNavTitle === 'function') _p.setMobileNavTitle('隐患统计');
+          if (typeof _p.setMobileInfoPage === 'function') _p.setMobileInfoPage('隐患统计');
+        } catch (e) {}
+      } else {
+        window.location.href = 'domain-hazard-stats.html';
+      }
+    }
+
     /* ========== 渲染 ========== */
     function render() {
       _subcat = loadSubcat();
       var body = document.getElementById('doBody');
       var nav = document.getElementById('doNav');
+
+      /* 双 Tab 次文案随模式（2026-12-19 T-007 拍板③：basic=企业列表/project=统计列表/special=场所列表） */
+      var listTabEl = document.querySelector('.do-tab[data-tab="list"]');
+      if (listTabEl && _subcat) listTabEl.textContent = (MODE_DASH_CONFIG[_subcat.mode] || {}).listTab || '企业列表';
 
       if (!_subcat) {
         if (!IN_SHELL && nav) {
