@@ -609,15 +609,22 @@ function orgMetaHTML(n,sec){
 function stageTimelineHTML(sec,n){
   const o=parseStageItems(sec,n);
   if(!o.items.length)return null;
+  /* 2026-12-22 用户红框：阶段时间轴对齐门户「重要时期」pt-* 形态（三态圆点竖线+卡片），
+     旧 tp-time 形态废止；三态映射 doing→current 与门户节点同款 */
   const html=o.items.map(it=>{
     const r=stageRange(it.d||it.t),st=stageState(r);
-    const ps=splitBodyPoints(it.s).map(q=>'<p>'+esc(q)+'</p>').join("");
-    return '<div class="tp-time '+st+'"><b>'+esc(it.t)+
-      '<span class="tp-time-st '+st+'">'+STAGE_LABEL[st]+'</span></b>'+
-      (it.d&&it.d!==it.t?'<em>'+esc(it.d)+'</em>':'')+ps+'</div>';
-  }).join("");
+    const cls=st==='doing'?'current':st;
+    const ps=splitBodyPoints(it.s).map(x=>'<p>'+esc(x)+'</p>').join('');
+    const date=(it.d&&it.d!==it.t)?it.d:'';
+    return '<div class="period-item '+cls+'">'+
+      '<div class="pt-axis"><span class="pt-dot"></span></div>'+
+      '<div class="pt-card"><div class="pt-head"><span class="pt-name">'+esc(it.t)+'</span>'+
+      '<span class="pt-tag '+cls+'">'+STAGE_LABEL[st]+'</span></div>'+
+      (date?'<div class="pt-meta"><span class="pt-time">'+esc(date)+'</span></div>':'')+
+      ps+'</div></div>';
+  }).join('');
   return (o.lead?'<div class="tp-body">'+esc(o.lead)+'</div>':'')+
-    '<div class="tp-timeline">'+html+'</div>'+
+    '<div class="period-timeline">'+html+'</div>'+
     (o.tail.length?sectionBodyHTML(o.tail):'');
 }
 function parseStageItems(sec,n){
