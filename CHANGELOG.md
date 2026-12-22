@@ -2,6 +2,25 @@
 
 所有版本的变更记录。
 
+## modules/mobile/gov-portal.html
+
+### V1.0.2-cardheight - 2026-12-22
+- [样式] 攻坚专题（Tab3）plain-card 列表统一卡高（T-010R2 步骤3b，用户确认，提交 76f6daa）
+  - 卡高 `min-height:96px` → `height:84px;min-height:0`（紧凑基准，17 卡实测全部 84.00px）
+  - 名称区 `pc-name` 固定预留两行：`line-clamp:2` 超长截断省略号、`line-height:1.4`、`min-height:39.2px`——两行名称不撑破卡高
+  - 新增 `pc-body`（纵向 flex + space-between）：牵头单位副行贴卡底对齐，单行名空隙落在名称与副行之间（结构化留白），单行/两行卡副行纵向一致
+  - 覆盖规则限定 `.plain-card` 作用域，不影响页内其他 pc-* 用法（领域详情层/休眠渲染器）
+- [影响] 仅 Tab3 卡片几何；HTML 无结构变化（渲染模板 `pc-top→pc-body` 一处类名替换）
+
+### V1.0.2-icons - 2026-12-22
+- [样式] 门户展开/收起按钮全局统一（用户确认，提交 9c17029，联动 action-detail.html + js/shared/topic-plan-kit.js v=20261222b）
+  - 统一口径：lucide 描边 chevron-down SVG（viewBox 24 / stroke currentColor / stroke-width 2）、14×14、中性蓝灰 `#5d6b82`、展开态 `rotate(180deg)`
+  - `tp-fold-arrow`：文本 `▾`（10px #93b4f5）→ SVG（kit 共享模板改一处，gov-portal 专题面板与 action-detail 两端生效）
+  - `fc-arrow`（领域详情⑤板块）：文本 `▾` → SVG；`cd-arw`（监管码下钻分组，4 处）：文本 `⌄` → SVG
+  - `ad-fold-toggle`（部门分工明细）：12→14px 对齐全局，`chevron-right+90°` → `chevron-down+180°`
+  - 范围边界：各行末尾 `›` 为「进入下级」导航指示，非展开控件，不在统一范围
+- [影响] 仅图标形态；折叠/展开交互逻辑与动效时长不变
+
 ## modules/government/gov-org.html
 
 ### V7.0.11-review-fix2 - 2026-06-18
