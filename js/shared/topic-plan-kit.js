@@ -397,7 +397,7 @@ function bodyHTML(b){
 function foldHTML(title,body){
   return '<div class="tp-fold">'+
     '<div class="tp-fold-hd" onclick="toggleFold(this)">'+
-      '<i class="tp-fold-dot"></i><b>'+esc(title)+'</b><span class="tp-fold-arrow">▾</span>'+
+      '<i class="tp-fold-dot"></i><b>'+esc(title)+'</b><span class="tp-fold-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>'+
     '</div>'+
     '<div class="tp-fold-bd">'+body+'</div>'+
   '</div>';
