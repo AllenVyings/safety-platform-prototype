@@ -218,7 +218,7 @@
 
   /* 状态标签（专题四态，PC 看板同款）与进度口径 */
   var ST_STATUS = { done: ["已完成", "done"], doing: ["进行中", "doing"], todo: ["待开展", "todo"] };
-  function topicStatus(t) { return t.lag ? ["延期·滞后", "lag"] : (ST_STATUS[t.status] || ST_STATUS.doing); }
+  function topicStatus(t) { return t.status === "done" ? ["已完成", "done"] : t.status === "todo" ? ["未开始", "todo"] : ["进行中", "doing"]; } /* T-010R2 步骤3（2026-12-22 拍板）：设计稿三态，四态 lag 废止 */
   function topicProg(t) { return t.status === "todo" ? 0 : t.prog; }
 
   /* 领域风险底数的街道分布（与 PC 看板 fieldStreetBase 同构） */
