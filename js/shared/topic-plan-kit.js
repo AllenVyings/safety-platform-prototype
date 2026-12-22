@@ -566,18 +566,7 @@ function topicProgressHTML(d,n){
   ).join("");
   return topicSubtabs("progress")+
     '<div class="sec"><div class="sec-t">月度工作进展报送（'+rep.length+' 条）'+
-    '<span class="pr-add-mini" onclick="toggleProgressForm()">新增</span></div>'+
-    '<div class="pr-form" id="prForm">'+
-      '<div class="pr-form-t">新增月度工作进展</div>'+
-      '<label class="pr-label">报送月份</label>'+
-      '<input class="pr-input" id="prDate" type="month" value="2027-03">'+
-      '<label class="pr-label">工作进展描述</label>'+
-      '<textarea class="pr-input pr-textarea" id="prText" placeholder="填写本月工作进展、隐患整改情况与下步安排"></textarea>'+
-      '<label class="pr-label">佐证材料</label>'+
-      '<div class="pr-pick" onclick="showToast(\'已打开附件选择（演示）\')">＋ 选择文件或图片'+
-      '<span>支持 docx、pdf、xlsx、jpg、png</span></div>'+
-      '<div class="pr-form-btns"><span onclick="toggleProgressForm()">取消</span>'+
-      '<b onclick="submitProgressForm()">提交报送</b></div></div>'+
+    '</div>'+ /* 2026-12-22 用户红框：新增按钮去除 */
     '<div class="pr-list">'+listHTML+'</div>'+
     '<div class="five-sub" style="margin-top:8px">由牵头单位每月上传维护，'+(p.owner||"区安委办")+'统筹汇总，按报送日期倒序展示</div></div>';
 }
