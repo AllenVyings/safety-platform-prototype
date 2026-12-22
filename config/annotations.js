@@ -2145,8 +2145,8 @@ var ANNOTATIONS_CONFIG = {
     {
       id: 'mp-001', selector: '.portal-hero', position: 'top-right',
       title: '头部形象区', category: '交互说明', categoryColor: 'info',
-      description: '南山实景照片+蓝色渐变叠加（照片 308px/垂直偏移 -50px：塔尖完整、顶部留天空、楼群居中）；口号胶囊「一码统管 · 安全强安」右对齐位于水面带，避开外壳小程序胶囊按钮区。外壳 transparentNav 白字叠加。',
-      prdRef: 'AC-MP-05 南山门户-PRD V1.6a'
+      description: '南山实景照片+蓝色渐变叠加（照片 308px/垂直偏移 -50px：塔尖完整、顶部留天空、楼群居中）；口号胶囊「一码统管 码上安全」（2026-12-21 拍板更新）右对齐位于水面带，避开外壳小程序胶囊按钮区。外壳 transparentNav 白字叠加。',
+      prdRef: 'AC-MP-05 南山门户-PRD V1.9'
     },
     {
       id: 'mp-002', selector: '.seg-tabs', position: 'top-right',
@@ -2155,22 +2155,16 @@ var ANNOTATIONS_CONFIG = {
       prdRef: 'AC-MP-02 / AC-MP-09'
     },
     {
-      id: 'mp-003', selector: '.portal-filter', position: 'top-right',
-      title: '筛选条：搜索 + 部门/街道', category: '交互说明', categoryColor: 'info',
-      description: '搜索框支持领域/专题名称模糊查询（即时过滤、清空恢复、不继承详情页）；部门/街道底部抽屉单选（含全部），选中后清单统计联动刷新——缩放系数与 PC 看板一致（双选 ×0.16 / 仅部门 ×0.42 / 仅街道 ×0.30）；筛选条件随种子带入领域/专题详情页（头部筛选标签 + KPI 缩放）。',
-      prdRef: '南山门户-PRD V1.6a §3.1 筛选条行'
-    },
-    {
       id: 'mp-004', selector: '#panel-period', position: 'top-right',
-      title: '六大时期时间轴（三态）', category: '业务规则', categoryColor: 'warning',
-      description: '按行动总体方案 §二 划分 6 大时期（原 6 节点实为岁末年初期内节点，已收进时期①详情）。三态统一蓝色系：已完成=蓝点白勾+浅蓝轴线段；进行中=环套实心圆+双层晕+浅蓝渐变卡；未开始=灰空心点+内容灰化。状态标签固定 48px 等宽（已完成/进行中/未开始）；时间具体年月日显示卡片右下角。演示口径拨第 2 期三态同屏，真实运行由数据驱动。',
-      prdRef: 'AC-MP-10 / PRD §4.1 口径勘误'
+      title: '重要时期：轮播 6 卡+两块联动', category: '业务规则', categoryColor: 'warning',
+      description: '当前时期提示行 + Banner 轮播 6 卡（横滑/点击切换+圆点指示器；卡=序号水印+时期名+阶段+状态徽章+起止时间）；下方「专项行动总体进度/重要节点安全防范」两块随选中时期局部重绘联动。旧六大时期时间轴已移除（V1.9）。演示口径拨第 2 期。',
+      prdRef: 'AC-MP-10 / PRD V1.9 §3.1'
     },
     {
       id: 'mp-005', selector: '#panel-domain', position: 'top-right',
-      title: '重点领域清单', category: '交互说明', categoryColor: 'info',
-      description: '12 个领域条目（区级真实清单，名称全文不缩写）；行 = 图标+领域名+统计副行「发现隐患 N 处 · 整改率 N%」，随部门/街道筛选联动缩放。点击行进入领域详情页。',
-      prdRef: 'PRD §3.1 清单列表行 / §4.2'
+      title: '重点领域三列宫格', category: '交互说明', categoryColor: 'info',
+      description: '12 个领域（区级真实清单）三列宫格排布，一格 = 图标+领域短名+牵头单位短名（大型群众活动留空）。点击格打开领域详情页内覆盖层（五个全面五编号卡）。旧「图标+领域名+统计副行」形态已废止（V1.9）。',
+      prdRef: 'PRD V1.9 §3.1 清单列表行 / §4.2'
     },
     {
       id: 'mp-006', selector: '#panel-topic', position: 'top-right',
