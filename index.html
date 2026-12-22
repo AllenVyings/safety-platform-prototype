@@ -269,8 +269,9 @@
             <div class="mobile-nav-section-label">南山门户</div>
             <!-- 门户属政府上下文：入口种 gov 会话，监管码 FAB→企业码按 gov 渲染正确落地（2026-12-08） -->
             <a class="mobile-nav-item" onclick="mobileNavGov('gov-portal')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>门户</a>
-            <!-- 攻坚行动详情页（C2 2026-12-09）：门户三类条目下钻（时期/领域/专题），中性导航不绑会话；种子传参见 action-detail.html -->
-            <a class="mobile-nav-item" onclick="mobileNav('action-detail')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>行动详情</a>
+            <!-- 行动详情菜单直达已废（V1.13f 用户拍板：纯下钻页不进菜单，页面保留给门户专题下钻） -->
+            <!-- 应急管理基层基础（V1.13 门户内切换视图）：菜单直达=种 grassViewSeed + gov 会话进门户，门户初始化读种子自动切基层基础视图 -->
+            <a class="mobile-nav-item" data-grass="1" onclick="localStorage.setItem('grassViewSeed','1');mobileNavGov('gov-portal','应急管理基层基础')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v5c0 4.6-3.2 8.3-8 10-4.8-1.7-8-5.4-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>应急管理基层基础</a>
           </div>
           <!-- 政府端 Tab 页面（与企业端同框架五 tab；复用共享页面按 gov 会话渲染，登录落地页为南山门户） -->
           <div class="mobile-nav-section">
@@ -709,6 +710,8 @@
       // 门户下钻三类型（时期/领域/专题）；transparentNav 照片头部（同门户）；
       // 返回用外壳导航键（mobileBack 导航栈回退，自绘返回键会被透明 navBar 拦截点击）
       'action-detail':  {section:'南山门户-PRD', name:'行动详情', isTab:false, navTitle:'', transparentNav:true},
+      // 基层基础（V1.13）：门户底栏右项页内切换视图（openGrassroots），不再独立注册——
+      // V1.12 独立页方案废止（外壳 navTitle 与页内大标题同名重复 + 双下钻双返回），注册条目撤
       // 项目信息下钻页（G4，2026-12-16；项目码模式-PRD V1.2 §8 G4 定案）：
       // 项目码首页快捷入口下钻；transparentNav 蓝渐变头部（同企业码品牌）；
       // 返回用外壳导航键（setMobileNavTitle 设标题，自绘返回键仅独立打开兜底）
@@ -1068,6 +1071,16 @@
         }
       } catch (e) { /* 种子失败时按现有会话导航 */ }
     }
+    // 南山门户双入口高亮通知（V1.13g）：门户内底栏切换视图时同步菜单高亮（页内切换不经 mobileNav）
+    window.updateGovMenuHighlight = function(grass) {
+      document.querySelectorAll('#mobileNavPanel .mobile-nav-item').forEach(function(n) {
+        var oc = n.getAttribute('onclick') || '';
+        var isPortal = /mobileNavGov\('gov-portal'/.test(oc) && !n.getAttribute('data-grass');
+        var isGrass = n.getAttribute('data-grass') === '1';
+        if (!isPortal && !isGrass) return;
+        n.classList.toggle('active', grass ? isGrass : isPortal);
+      });
+    };
     window.mobileNavGov = function(mod, displayName) {
       seedPortalSession('gov');
       _navKind = 'gov';
@@ -1113,8 +1126,10 @@
       if (mod === 'domain-objects') {
         try { _doMode = localStorage.getItem('domainDashboardActiveMode') || 'basic'; } catch (e) { _doMode = 'basic'; }
       }
+
       // Update nav panel active
       document.querySelectorAll('#mobileNavPanel .mobile-nav-item').forEach(function(n) {
+        if (n.getAttribute('data-grass')) return;  /* V1.13g：基层基础入口不参与 mod 匹配，由 updateGovMenuHighlight 专管 */
         n.classList.remove('active');
         // 高亮按「入口函数 + 模块」联合匹配：gov/ent/proj 同模块多首页条目，
         // 须按菜单上下文区分（共用导航按模块宽松匹配）（2026-12-08）；
@@ -1134,6 +1149,12 @@
           n.classList.add('active');
         }
       });
+      // V1.13g：gov-portal 双入口恒定互斥——按种子态决定基层基础入口亮灭（页内切换走 updateGovMenuHighlight 通知）
+      if (mod === 'gov-portal') {
+        var _gs = false;
+        try { _gs = localStorage.getItem('grassViewSeed') === '1'; } catch (e) { _gs = false; }
+        if (window.updateGovMenuHighlight) window.updateGovMenuHighlight(_gs);
+      }
       // Update tab bar active & visibility
       var ti = tabModules.indexOf(mod);
       if (ti >= 0) {

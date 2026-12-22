@@ -2169,20 +2169,32 @@ var ANNOTATIONS_CONFIG = {
     {
       id: 'mp-006', selector: '#panel-topic', position: 'top-right',
       title: '攻坚专题清单', category: '交互说明', categoryColor: 'info',
-      description: '17 个专题按方案序号 1-17 排列；行 = 图标+专题名+状态标签四态（已完成绿/进行中蓝/待开展灰/延期·滞后红，沿用 PC 口径）+细进度条+%+副行（发现隐患 N 处 · 牵头单位）。点击行进入专题详情页。',
+      description: '17 个专题按方案序号 1-17 排列；plain-card 卡 = 编号+专题名+状态标签三态（已完成绿/进行中蓝/未开始灰，V1.10 口径）+牵头单位副行（无进度条无隐患数）。点击卡进入专题详情页（独立页双子页）。',
       prdRef: 'PRD §3.1 清单列表行 / §4.3'
     },
     {
-      id: 'mp-007', selector: '.portal-fab', position: 'top-right',
-      title: '唯一浮钮「监管码」', category: '交互说明', categoryColor: 'info',
-      description: '门户⇄监管码互跳特殊按钮（右下 right 16 / bottom 64，58px 蓝渐变）。原「码上排查」浮钮已换装删除，门户不再有码上排查直达入口。点击经外壳跳转监管码首页（gov 模式渲染）。',
-      prdRef: 'AC-MP-06 / PRD V1.5 浮钮合并'
+      id: 'mp-007', selector: '#bottomBar', position: 'top-right',
+      title: '底部导航栏（三入口）', category: '交互说明', categoryColor: 'info',
+      description: '设计稿三入口底栏（68px 固定于清单区下方）：左「61217专项看板」看板视图标识（on 态，点击切回看板）/ 中「监管码」凸起圆钮（62px 凸出底栏 20px，点击经外壳跳转既有监管码页——门户⇄监管码互跳机制不变）/ 右「应急管理基层基础」（V1.13 页内切换视图：Tab 区隐藏、门户头部/底栏恒在、on 态互斥转移；V1.12 独立页方案废止——外壳 navTitle 与页内大标题同名重复+双下钻双返回）。原右下监管码浮钮已随底栏退役。',
+      prdRef: 'PRD §3.5 底部导航栏 / AC-MP-06'
     },
     {
       id: 'mp-008', selector: '.portal-body', position: 'top-right',
       title: '滚动模型', category: '交互说明', categoryColor: 'info',
-      description: '头部固定（照片+Tab 恒定可见），仅清单区滚动（唯一滚动容器，隐藏滚动条）。底部留白 24px——不为浮钮特地避让（P15 已回退，浮钮悬浮内容上属标准 FAB 行为，末行被压属自然交互）。',
+      description: '头部固定（照片+Tab 恒定可见），仅清单区滚动（唯一滚动容器，隐藏滚动条）。底部导航栏（68px）固定于清单区下方不入滚动；领域详情覆盖层（z-index 80）盖过底栏（z-index 22）；基层基础详情覆盖层（z-index 80）同款。',
       prdRef: 'AC-MP-03 / BR-MP-06'
+    },
+    {
+      id: 'mp-009', selector: '.portal-hero', position: 'top-right',
+      title: '基层基础视图（底栏右项切换）', category: '交互说明', categoryColor: 'info',
+      description: '底栏右项「应急管理基层基础」页内切换的第二视图（V1.13）：Tab 区隐藏；头部照片区承载基层基础内容（V1.13b——照片背景不变，标题+副题+台账类别/资源总数/覆盖街道三格概要叠加显示，区名/平台名/口号替换隐藏；切回看板恢复）+ 10 类清单。on 态底栏互斥转移（右项亮左项灭）。V1.12 独立页方案废止（页名重复+双下钻双返回）。',
+      prdRef: 'PRD V1.13 §3.3 / §3.5'
+    },
+    {
+      id: 'mp-010', selector: '.gr-list', position: 'top-right',
+      title: '10 类资源台账清单与下钻', category: '业务规则', categoryColor: 'warning',
+      description: '10 类基层应急资源台账行（蓝色图标+类别名+总数+箭头）点击 → 详情覆盖层（z-index 80 盖过底栏：ad-head 头部〔裸箭头返回+类型名「应急管理基层基础」居中+顶栏标题=选中台账名（动态）+照片区描述文本（V1.13h 牵头胶囊删→V1.13j 顶栏标题改台账名、大标题行删——头部两段收口），复用看板领域详情 v3FieldHead 同套类〕+3 格统计+基本信息 kv+明细条目+状态标签）。覆盖层顶部「‹ 返回」为唯一返回出口（回清单，无外壳栈参与——单级下钻单返回）。数据为演示口径（§8 G7 待真实台账核对）。',
+      prdRef: 'BR-MP-05 / AC-MP-06 / PRD §3.5'
     }
   ],
 

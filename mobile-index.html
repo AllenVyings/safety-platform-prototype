@@ -76,8 +76,8 @@
       <div class="nav-section-label">南山门户</div>
       <!-- 门户属政府上下文：入口种 gov 会话，监管码 FAB 链路正确落地（2026-12-08） -->
       <a class="nav-item" onclick="navigateToGov('gov-portal')">🏛️ 南山门户</a>
-      <!-- 攻坚行动详情页（C2 2026-12-09）：门户下钻（时期/领域/专题），中性导航 -->
-      <a class="nav-item" onclick="navigateTo('action-detail')">📋 行动详情</a>
+      <!-- 行动详情菜单直达已废（V1.13f）；应急管理基层基础：种 grassViewSeed 进门户自动切视图 -->
+      <a class="nav-item" data-grass="1" onclick="localStorage.setItem('grassViewSeed','1');navigateToGov('gov-portal')">🛡️ 应急管理基层基础</a>
     </div>
     <!-- 政府端 Tab 页面（与企业端同框架五 tab；复用共享页面按 gov 会话渲染） -->
     <div class="nav-section">
@@ -330,6 +330,16 @@
         }
       } catch (e) { /* 种子失败时按现有会话导航 */ }
     }
+    // 南山门户双入口高亮通知（V1.13g）：门户内底栏切换视图时同步菜单高亮
+    window.updateGovMenuHighlight = function(grass) {
+      document.querySelectorAll('.nav-item').forEach(function(n) {
+        var oc = n.getAttribute('onclick') || '';
+        var isPortal = /navigateToGov\('gov-portal'/.test(oc) && !n.getAttribute('data-grass');
+        var isGrass = n.getAttribute('data-grass') === '1';
+        if (!isPortal && !isGrass) return;
+        n.classList.toggle('active', grass ? isGrass : isPortal);
+      });
+    };
     function navigateToGov(mod, displayName) {
       seedPortalSession('gov');
       _navKind = 'gov';
@@ -434,7 +444,9 @@
       if (mod === 'domain-objects') {
         try { _doMode = localStorage.getItem('domainDashboardActiveMode') || 'basic'; } catch (e) { _doMode = 'basic'; }
       }
+
       navItems.forEach(function(n){
+        if (n.getAttribute('data-grass')) return;  /* V1.13g：基层基础入口不参与 mod 匹配，由 updateGovMenuHighlight 专管 */
         n.classList.remove('active');
         // 高亮按「入口函数 + 模块」联合匹配（与 index.html 外壳同款，2026-12-08）；
         // 非锚定匹配——领域看板入口 onclick 前置 seed 写入，调用不在串首（2026-12-17）
@@ -453,6 +465,12 @@
           n.classList.add('active');
         }
       });
+      // V1.13g：gov-portal 双入口恒定互斥——按种子态决定基层基础入口亮灭（页内切换走 updateGovMenuHighlight 通知）
+      if (mod === 'gov-portal') {
+        var _gs = false;
+        try { _gs = localStorage.getItem('grassViewSeed') === '1'; } catch (e) { _gs = false; }
+        if (window.updateGovMenuHighlight) window.updateGovMenuHighlight(_gs);
+      }
       var ti = tabModules.indexOf(mod);
       if(ti >= 0){ tabs.forEach(function(t){t.classList.remove('active');}); tabs[ti].classList.add('active'); }
       // Navigation bar for secondary pages

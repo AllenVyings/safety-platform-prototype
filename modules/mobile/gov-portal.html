@@ -124,7 +124,7 @@
        P15 底部避让留白已回退（用户 2026-12-10「不需要底部特地留白给悬浮按钮」）——浮钮悬浮于内容之上
        是标准 FAB 行为，末行被浮钮压住属自然交互，回退到 P7④ 原值 */
     .portal-body {
-      position: relative; background: var(--wc-page-bg); padding: 12px 14px 24px;
+      position: relative; background: var(--wc-page-bg); padding: 12px 14px 8px; /* V1.13e 底部到导航栏间距收口：24→8（原与内容末尾 margin 叠出 48~64px） */
       flex: 1; min-height: 0; overflow-y: auto;
       scrollbar-width: none;
     }
@@ -223,19 +223,6 @@
     .prm-sub { flex: 1; min-width: 0; font-size: 11px; color: #8a94a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .prm-sub b { color: #1550cf; font-weight: 600; }
 
-    /* ---- 悬浮按钮：监管码（门户⇄监管码互跳；P14d 2026-12-09 由码上排查换装，白色小浮钮已删） ---- */
-    /* P7②：bottom 24→64，不贴屏幕底（预留 Home 指示条区，悬浮位更从容） */
-    .portal-fab {
-      position: fixed; right: 16px; bottom: 64px; z-index: 90;
-      width: 58px; height: 58px; border-radius: 50%;
-      background: linear-gradient(160deg, #2b6be0, #1550cf);
-      box-shadow: 0 6px 16px rgba(21,80,207,0.4);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      color: #fff; cursor: pointer;
-    }
-    .portal-fab:active { transform: scale(0.95); }
-    .portal-fab svg { width: 20px; height: 20px; }
-    .portal-fab span { font-size: 10px; line-height: 1.2; margin-top: 2px; font-weight: 600; }
 
   
 
@@ -288,7 +275,9 @@
   /* ---- T-010R2 步骤2b：领域详情头部=原型旧头部（action-detail ad-head 同款移植）---- */
   .ad-head { flex: none; background-image: linear-gradient(180deg, rgba(11,50,140,0.55) 0%, rgba(13,58,165,0.40) 30%, rgba(17,68,185,0.72) 72%, #1550cf 100%), url('images/portal-nanshan-bg.jpg'); background-size: 100% 100%, auto 308px; background-position: 0 0, center -50px; background-repeat: no-repeat, no-repeat; padding: 16px 16px 14px; color: #fff; }
   /* 覆盖层在 iframe 顶（状态栏浮层压顶）——padding-top 避让状态栏 44px */
-  #v3Detail .ad-head { padding-top: 60px; }
+  #v3Detail .ad-head, #grassDetail .ad-head { padding-top: 60px; }
+  /* V1.13d 头部下与首卡间距对齐领域详情口径（12px——同 [data-v3host] 首卡规则） */
+  #grassDetailBody > .gr-wrap { padding-top: 12px; }
   .ad-topbar { display: flex; align-items: center; gap: 8px; height: 40px; }
   
 
@@ -360,6 +349,7 @@
   .ad-back:active { opacity: .7; }
   .ad-top-title { flex: 1; text-align: center; font-size: 17px; font-weight: 600; color: #fff; margin-right: 34px; }
   .ad-title { margin-top: 8px; font-size: 24px; font-weight: 700; line-height: 1.35; text-shadow: 0 1px 6px rgba(10,40,110,.35); }
+  .ad-desc { margin-top: 8px; font-size: 12px; line-height: 1.65; color: rgba(255,255,255,.94); text-shadow: 0 1px 5px rgba(10,40,110,.4); max-width: 320px; } /* V1.13i 头部描述文本（标题下一体） */
   .ad-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   #v3DetailBody::-webkit-scrollbar { display: none; }
   /* 卡片与两侧边框留间距（不占满页面）——板块容器继承 12px 左右内距 */
@@ -883,85 +873,24 @@
   .reg-btn{position:relative;right:auto;bottom:auto;z-index:23;flex:0 0 62px;margin-top:-20px;width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(145deg,#4b8cf7,#1d4ed8);color:#fff;box-shadow:0 10px 24px rgba(29,78,216,.38);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:800;font-family:inherit;cursor:pointer}
   .reg-btn:active{transform:scale(.95)}
   .reg-btn svg{width:20px;height:20px}
-  .toast{position:absolute;z-index:40;left:50%;bottom:92px;transform:translateX(-50%) translateY(8px);background:rgba(15,23,42,.9);color:#fff;font-size:11px;padding:8px 14px;border-radius:16px;opacity:0;pointer-events:none;transition:.2s;white-space:nowrap}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  /* ===== 底栏跳转页：监管码 / 应急管理基层基础（全屏层） ===== */
-  .fullpage{position:absolute;inset:0;z-index:30;background:#f2f6fd;display:none;flex-direction:column;overflow:hidden}
-  .fullpage.open{display:flex}
-  .fp-scroll{flex:1;overflow-y:auto;scrollbar-width:none}
-  .fp-scroll::-webkit-scrollbar{display:none}
-  /* 监管码页：蓝色科技感头图 */
-  .rc-hero{flex:0 0 106px;position:relative;overflow:hidden;color:#fff;background:linear-gradient(118deg,#0b57cf 0%,#2079e6 48%,#54a6f5 100%)}
-  .rc-deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .rc-status{position:relative;z-index:2;height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:12px;font-weight:700}
-  .rc-capsule{width:88px;height:29px;border-radius:16px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);display:flex;align-items:center;justify-content:space-around;color:#16315f;font-size:14px;font-weight:700}
-  .rc-capsule .dot{width:12px;height:12px;border:2px solid #16315f;border-radius:50%;display:flex;align-items:center;justify-content:center}
-  .rc-capsule .dot i{width:5px;height:5px;border-radius:50%;background:#16315f}
-  .rc-title{position:relative;z-index:2;text-align:center;font-size:16px;font-weight:700;letter-spacing:3px;margin-top:6px}
-  .rc-back{position:absolute;left:12px;bottom:11px;z-index:3;display:flex;align-items:center;gap:3px;background:rgba(255,255,255,.20);border:1px solid rgba(255,255,255,.62);border-radius:15px;padding:5px 11px 5px 8px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.18)}
-  .rc-back i{font-size:18px;font-style:normal;line-height:1}
-  .rc-back:active{background:rgba(255,255,255,.34)}
-  .rc-main{padding:0 12px 10px}
-  .rc-card{background:#fff;border-radius:16px;padding:14px 16px 16px;box-shadow:0 6px 20px rgba(20,60,130,.08);margin-top:-6px;position:relative;z-index:2}
-  .rc-card-hd{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:800;color:#1b2434}
-  .rc-card-hd .ic{display:flex;gap:14px;color:#22304a}
-  .rc-card-hd svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
-  .rc-qrbox{width:196px;height:196px;margin:10px auto 0;padding:7px;background:#fff;border:1px solid #eaf0fa;border-radius:12px;box-shadow:0 3px 14px rgba(30,80,160,.06)}
-  .rc-qrbox svg{width:100%;height:100%;display:block}
-  .rc-btns{display:flex;justify-content:center;gap:14px;margin-top:12px}
-  .rc-btns button{height:38px;min-width:96px;border-radius:6px;font-size:14px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
-  .rc-btns svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .rc-dl{background:#2563eb;color:#fff;border:1px solid #2563eb}
-  .rc-sh{background:#fff;color:#2563eb;border:1px solid #2563eb}
-  .rc-panel{background:#fff;border-radius:14px;padding:12px;margin-top:10px;box-shadow:0 4px 16px rgba(20,60,130,.06)}
-  .rc-tabs{display:flex;border:1px solid #2563eb;border-radius:7px;overflow:hidden}
-  .rc-tabs button{flex:1;height:42px;border:0;background:#fff;color:#2563eb;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
-  .rc-tabs button.on{background:#2563eb;color:#fff}
-  .rc-pane{padding:12px 6px 4px}
-  .rc-ent{display:flex;align-items:center;justify-content:space-between}
-  .rc-ent .l{font-size:17px;color:#1f2937;font-weight:700}
-  .rc-ent .num{font-size:26px;font-weight:800;color:#111827;display:block;margin-top:8px}
-  .rc-ent .ar{color:#9ca3af;font-size:20px;margin-left:6px}
-  .rc-donut{width:118px;height:118px;flex:0 0 118px}
-  .rc-legend{display:flex;justify-content:space-between;gap:6px;font-size:13px;color:#334155;margin:12px 0 12px}
-  .rc-legend span{display:flex;align-items:center;gap:6px}
-  .rc-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
-  .rc-rate-t{font-size:13px;font-weight:700;color:#334155;margin-bottom:8px}
-  .rc-chart{width:100%;height:78px;display:block}
-  .rc-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:4px 0 14px}
-  .rc-mini div{background:#f4f8ff;border:1px solid #e7effc;border-radius:10px;padding:12px 8px;text-align:center}
-  .rc-mini b{display:block;font-size:20px;font-weight:800;color:#1d4ed8}
-  .rc-mini span{font-size:11px;color:#64748b}
-  .rc-bars{margin-top:6px}
-  .rc-bar{display:flex;align-items:center;gap:9px;font-size:12px;color:#475569;margin-bottom:11px}
-  .rc-bar .n{width:88px;flex:0 0 88px}
-  .rc-bar .tr{flex:1;height:9px;border-radius:6px;background:#eef2f8;overflow:hidden}
-  .rc-bar .tr i{display:block;height:100%;border-radius:6px;background:#2563eb}
-  .rc-bar .v{width:44px;text-align:right;font-weight:700;color:#1f2937}
-  /* 监管码页底部导航 */
-  .rc-tabbar{flex:0 0 58px;height:58px;background:#fff;border-top:1px solid #e6edf8;display:flex;align-items:center;justify-content:space-around;padding-bottom:3px}
-  .rc-tb{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#9aa7b8;font-family:inherit;background:none;border:0;cursor:pointer;width:60px}
-  .rc-tb svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .rc-tb.on{color:#2563eb;font-weight:800}
-  .rc-tb .badge{position:absolute;top:-3px;right:12px;min-width:15px;height:15px;border-radius:8px;background:#ef4444;color:#fff;font-size:9px;line-height:15px;text-align:center}
-  /* 应急管理基层基础页 */
-  .gr-bar{flex:0 0 48px;height:48px;background:#2563eb;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px;font-weight:800;letter-spacing:.5px}
-  .gr-back{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);border-radius:15px;padding:5px 10px;cursor:pointer}
-  .gr-bar .side{width:56px}
-  .gr-wrap{padding:14px 12px 24px}
-  .gr-tip{font-size:11.5px;color:#64748b;line-height:1.6;margin-bottom:11px}
-  /* 类别列表：蓝色图标 + 类别名称 + 右侧箭头 */
+  /* ===== V1.13b 基层基础视图头部：照片区承载（背景不变，内容叠加；南山区/平台名/口号替换隐藏） ===== */
+  .gr-hero-inner{display:none;color:#fff}
+  .gr-hero-inner .t{font-size:24px;font-weight:800;letter-spacing:1px;text-shadow:0 2px 10px rgba(10,40,110,.45)}
+  .gr-hero-inner .s{font-size:12px;opacity:.95;margin-top:8px;line-height:1.6;max-width:300px;text-shadow:0 1px 8px rgba(10,40,110,.5)}
+  .gr-hero-inner .n{display:flex;gap:22px;margin-top:14px}
+  .gr-hero-inner .n div b{display:block;font-size:20px;font-weight:800;text-shadow:0 1px 8px rgba(10,40,110,.5)}
+  .gr-hero-inner .n div span{font-size:10px;opacity:.85}
+  .gr-wrap{padding:0 0 8px} /* V1.13b 间距对齐看板视图：portal-body 14px 留白+顶距 12px 直接过账，gr-wrap 零叠加 */
   .gr-list{display:flex;flex-direction:column;gap:10px}
   .gr-row{display:flex;align-items:center;gap:14px;background:#fff;border-radius:12px;padding:11px 14px;cursor:pointer;box-shadow:0 3px 12px rgba(30,60,110,.05);transition:background .16s,transform .16s}
   .gr-row:active{background:#f4f8ff;transform:scale(.99)}
   .gr-ico{flex:0 0 42px;width:42px;height:42px;display:flex;align-items:center;justify-content:center}
   .gr-ico svg{width:40px;height:40px;display:block}
   .gr-row .nm{flex:1;min-width:0;font-size:16px;font-weight:500;color:#1f2937;letter-spacing:.3px;line-height:1.4}
+  .gr-row .ct{flex:none;font-size:11px;color:#64748b}
   .gr-row .ar{flex:0 0 14px;color:#b6c0cd;font-size:22px;line-height:1}
-  .gr-d-hd{background:linear-gradient(135deg,#1b57d6,#3b82f6);color:#fff;border-radius:14px;padding:16px;margin-bottom:12px}
-  .gr-d-hd .t{font-size:21px;font-weight:800;margin-bottom:6px}
-  .gr-d-hd .s{font-size:11.5px;opacity:.94;line-height:1.6}
+  /* 详情覆盖层内容（z 80 同 v3Detail 判例：盖过底栏，‹ 返回为唯一返回） */
   .gr-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
   .gr-stat div{background:#fff;border:1px solid #e6edf8;border-radius:11px;padding:12px 6px;text-align:center}
   .gr-stat b{display:block;font-size:19px;font-weight:800;color:#1d4ed8}
@@ -973,8 +902,11 @@
   .gr-item .x b{display:block;font-size:12.5px;color:#1f2937;line-height:1.4}
   .gr-item .x span{font-size:10.5px;color:#7b8798}
   .gr-item .tag{font-size:10px;font-weight:700;color:#16a34a;background:#dcfce7;border-radius:7px;padding:3px 7px;white-space:nowrap}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:8px 0;border-bottom:1px dashed #e8edf5}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:#64748b}
+  .kv b{color:#1f2937;text-align:right;max-width:64%;line-height:1.5}
   .gr-kv{background:#fff;border:1px solid #e6edf8;border-radius:11px;padding:4px 12px}
-  .gr-kv .kv:last-child{border-bottom:0}
 
   @media(max-width:900px){.design-note{display:none}body{padding:0}.phone{border-radius:0;box-shadow:none}} /* T-010R2 勘误：body 12px padding 即白边真根因（外壳 iframe 390<900 命中此媒体查询） */
 </style>
@@ -989,6 +921,12 @@
       <!-- 口号文案 2026-12-21 用户拍板更新为设计稿 V3.0 版（原 12-08 定稿「一码统管 · 安全强安」）；右对齐幽灵胶囊样式 -->
       <div class="portal-slogan-row">
         <div class="portal-slogan-line">一码统管 码上安全</div>
+      </div>
+      <!-- V1.13b 基层基础视图头部（照片区承载）：视图切换时显示本块、隐藏区名/平台名/口号 -->
+      <div class="gr-hero-inner" id="grHeroInner">
+        <div class="t">应急管理基层基础</div>
+        <div class="s">10 类基层应急资源台账 · 覆盖 8 个街道，支撑辖区突发事件的先期处置与联动响应。</div>
+        <div class="n" id="grassHeadStats"></div>
       </div>
     </div>
 
@@ -1020,16 +958,38 @@
       <!-- Tab3 攻坚专题（P1 数据渲染：状态标签+进度条+筛选联动） -->
       <div class="portal-panel" id="panel-topic"></div>
 
-    <!-- 特殊按钮：跳转监管码首页（政府端 门户⇄监管码 互跳）
-         P14d（用户 2026-12-09）：主浮钮由「码上排查」换成「监管码」（原上方白色小浮钮删除）——
-         门户右下角只保留一个浮钮，码上排查直达入口从门户撤下 -->
-    <div class="portal-fab" onclick="navTo('enterprise-code')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1v3h-1zM14 20h3v1h-3zM20 20h1v1h-1z"/></svg>
-      <span>监管码</span>
-    </div>
+      <!-- V1.13 基层基础视图：底栏右项页内切换（顶部门户头部保留，Tab 区隐藏；portal-panel 机制互斥显示） -->
+      <div class="portal-panel" id="grassView">
+        <div class="gr-wrap"><div class="gr-list" id="grassList"></div></div>
+      </div>
 
   </div>
 
+    <!-- 底部导航栏（2026-12-22 设计稿三入口，原右下浮钮退役）：61217专项看板 / 监管码 / 应急管理基层基础
+         监管码凸起钮跳既有监管码页（复用门户⇄监管码互跳机制，设计稿内嵌简化视图不采） -->
+    <div class="bottom-bar" id="bottomBar">
+      <button class="bb-item on" id="bbBoard" onclick="openBoardView()" title="61217专项看板">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>
+        <span>61217专项看板</span>
+      </button>
+      <div class="bb-mid">
+        <button class="reg-btn" onclick="navTo('enterprise-code')" title="进入监管码工作台">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>监管码</span>
+        </button>
+      </div>
+      <button class="bb-item" id="bbGrass" onclick="openGrassroots()" title="切换到应急管理基层基础视图">
+        <svg viewBox="0 0 24 24"><path d="M12 3l8 3v5c0 4.6-3.2 8.3-8 10-4.8-1.7-8-5.4-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>应急管理基层基础</span>
+      </button>
+    </div>
+
+    <!-- V1.13 基层基础详情覆盖层（z 80 同 v3Detail 判例：盖过底栏；‹ 返回为唯一返回出口） -->
+    <div id="grassDetail" style="position:fixed;inset:0;z-index:80;background:#f2f6fc;display:none;flex-direction:column;">
+      <!-- V1.13d 头部照领域详情 ad-head 形态（裸箭头+类型名居中+大标题+牵头副行，照片背景） -->
+      <div id="grassDetailHead" style="flex:none;"></div>
+      <div id="grassDetailBody" style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 14px 24px;"></div>
+    </div>
   <script src="../../js/shared/mobile-action-data.js">
 
 </script>
@@ -2261,10 +2221,10 @@ function renderTopicDetail(n){
     '<div class="sec"><div class="sec-t">数据统计</div><div class="kv"><span>累计出动</span><b>'+fmt(t.times)+' 人次</b></div><div class="kv"><span>巡查对象</span><b>'+fmt(t.ent)+' 家次</b></div><div class="kv"><span>发现隐患</span><b>'+fmt(t.hidden)+' 处</b></div><div class="kv"><span>整改率</span><b>'+t.rate+'%</b></div></div>';
 }
 
-/* ===== 底栏跳转：61217专项看板 / 监管码 / 应急管理基层基础 ===== */
-let rcTabIdx=0,grassIdx=-1;
 
-/* 应急管理基层基础：按图中 10 类台账，下钻明细为演示口径 */
+/* ===== V1.13 底栏三入口：看板视图 ⇄ 基层基础视图（页内切换，底栏/门户头部恒在） ===== */
+
+/* 基层基础 10 类台账（演示口径，V1.12 独立页引擎平移回；真实台账口径挂 PRD §8 G7） */
 const GRASS_DATA=[
  {name:"应急队伍",unit:"支",total:36,streets:8,dept:"区应急管理局",update:"2026-12-15",tag:"已纳管",
   desc:"统筹区级综合救援、街道专职与社区志愿应急力量，实行分级调用与常态化拉练。",
@@ -2297,8 +2257,6 @@ const GRASS_DATA=[
   desc:"年度区级综合演练、街道专项演练与企业桌面推演统一备案，形成复盘整改清单。",
   items:[["区级综合应急演练","4 场 · 多部门联动","全区"],["街道专项演练","62 场 · 防汛/消防/疏散","8 个街道"],["企业现场处置演练","126 场 · 重点单位","8 个街道"],["桌面推演与复盘","22 场 · 形成整改清单","全区"]]}
 ];
-
-/* 基层基础 10 类蓝色图标（与 GRASS_DATA 顺序一致） */
 const GRASS_ICONS=[
  '<g fill="#4b8cf7"><circle cx="12" cy="6.5" r="3.1"/><path d="M5.8 20v-4.8a6.2 6.2 0 0 1 12.4 0V20z"/><circle cx="4.6" cy="9.6" r="2.3"/><circle cx="19.4" cy="9.6" r="2.3"/><path d="M1.8 20v-3.2a3 3 0 0 1 3-3M22.2 20v-3.2a3 3 0 0 0-3-3" fill="none" stroke="#4b8cf7" stroke-width="2" stroke-linecap="round"/></g>',
  '<g><rect x="3" y="7" width="18" height="13" rx="2" fill="#4b8cf7"/><path d="M3 11h18" stroke="#fff" stroke-width="1.6"/><path d="M10 7V4.5h4V7" fill="none" stroke="#4b8cf7" stroke-width="2"/><path d="M12 13v5M9.5 15.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>',
@@ -2311,131 +2269,77 @@ const GRASS_ICONS=[
  '<g><path d="M12 2.5l8 3v5.6c0 5-3.4 8.8-8 10.4-4.6-1.6-8-5.4-8-10.4V5.5z" fill="#4b8cf7"/><path d="M9 16l3-7 3 7M10.2 13.6h3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>',
  '<g><path d="M5 3v18" stroke="#4b8cf7" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M6 4h12l-3 4 3 4H6z" fill="#4b8cf7"/><circle cx="17" cy="17" r="2.2" fill="#4b8cf7"/><path d="M14 21v-1.5a3 3 0 0 1 6 0V21z" fill="#4b8cf7"/></g>'];
 function grassIcon(i){return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'+GRASS_ICONS[i]+'</svg>'}
-
-/* 绿码二维码：确定性伪随机模块 + 三个标准定位角 */
-function qrSVG(){
-  const N=25,C=10,S=N*C;let seed=20261216,d="";
-  const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
-  const inF=(x,y)=>(x<8&&y<8)||(x>=N-8&&y<8)||(x<8&&y>=N-8);
-  const put=(x,y)=>{d+="M"+x*C+" "+y*C+"h"+C+"v"+C+"h-"+C+"z"};
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!inF(x,y)&&rnd()<0.52)put(x,y)}
-  [[0,0],[N-7,0],[0,N-7]].forEach(c=>{
-    const ox=c[0],oy=c[1];
-    for(let i=0;i<7;i++){put(ox+i,oy);put(ox+i,oy+6);put(ox,oy+i);put(ox+6,oy+i)}
-    for(let y=2;y<5;y++)for(let x=2;x<5;x++)put(ox+x,oy+y);
-  });
-  return '<svg viewBox="0 0 '+S+' '+S+'" xmlns="http://www.w3.org/2000/svg"><path fill="#00c853" d="'+d+'"/></svg>';
-}
-function rcDonut(){
-  const c=2*Math.PI*44,g=1881/2216,y=253/2216,r=54/2216;
-  const arc=(v,off,color)=>'<circle cx="59" cy="59" r="44" fill="none" stroke="'+color+'" stroke-width="16" stroke-dasharray="'+(c*v).toFixed(1)+' '+c.toFixed(1)+'" stroke-dashoffset="'+(-c*off).toFixed(1)+'" transform="rotate(-90 59 59)"/>';
-  return '<svg class="rc-donut" viewBox="0 0 118 118"><circle cx="59" cy="59" r="44" fill="none" stroke="#eef2f8" stroke-width="16"/>'+
-    arc(g,0,"#38c97b")+arc(y,g,"#fbbf24")+arc(r,g+y,"#ef4444")+'</svg>';
-}
-function rcRateChart(){
-  const pts=[[8,66],[62,62],[116,58],[170,57],[224,50],[278,45],[332,42]];
-  return '<svg class="rc-chart" viewBox="0 0 340 86" preserveAspectRatio="none">'+
-    '<g stroke="#dde5f0" stroke-dasharray="4 4" stroke-width="1"><path d="M0 12H340M0 42H340M0 72H340"/></g>'+
-    '<text x="2" y="16" font-size="9" fill="#94a3b8">100</text><text x="2" y="46" font-size="9" fill="#94a3b8">90</text>'+
-    '<polyline points="'+pts.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+
-    pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#fff" stroke="#22c55e" stroke-width="2"/>').join("")+'</svg>';
-}
-function rcBars(rows){
-  return '<div class="rc-bars">'+rows.map(x=>'<div class="rc-bar"><span class="n">'+x[0]+'</span><span class="tr"><i style="width:'+x[1]+'%"></i></span><span class="v">'+x[2]+'</span></div>').join("")+'</div>';
-}
-function rcPaneHTML(i){
-  if(i===1)return '<div class="rc-pane"><div class="rc-mini"><div><b>3286</b><span>应履职人数</span></div><div><b>2941</b><span>已履职人数</span></div><div><b>89.5%</b><span>履职率</span></div></div><div class="rc-rate-t">各领域履职完成率</div>'+
-    rcBars([["工程建设",92,"92%"],["城区消防",88,"88%"],["道路交通",90,"90%"],["城镇燃气",95,"95%"],["工贸船舶",84,"84%"]])+'</div>';
-  if(i===2)return '<div class="rc-pane"><div class="rc-mini"><div><b>1841</b><span>隐患总数</span></div><div><b>1698</b><span>已整改</span></div><div><b>92.2%</b><span>整改率</span></div></div><div class="rc-rate-t">隐患分类统计</div>'+
-    rcBars([["一般隐患",93,"1712"],["重大隐患",4,"74"],["超期未改",8,"143"],["复查通过",88,"1620"]])+'</div>';
-  return '<div class="rc-pane"><div class="rc-ent"><div><span class="l">企业码</span><span class="num">2216 <span class="ar">›</span></span></div>'+rcDonut()+'</div>'+
-    '<div class="rc-legend"><span><i style="background:#22c55e"></i>绿码 1881</span><span><i style="background:#fbbf24"></i>黄码 253</span><span><i style="background:#ef4444"></i>红码 54</span></div>'+
-    '<div class="rc-rate-t">绿码率 %</div>'+rcRateChart()+'</div>';
-}
-function rcTabsHTML(){
-  return '<div class="rc-tabs">'+["安全管控","人员履职","隐患统计"].map((x,i)=>'<button class="'+(i===rcTabIdx?"on":"")+'" onclick="switchRcTab('+i+')">'+x+'</button>').join("")+'</div>';
-}
-const RC_NAV=["首页","列表","工作台","任务","我的"];
-const RC_NAV_ICONS=[
- '<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
- '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
- '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
- '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6"/>',
- '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'];
-function rcTabbarHTML(){
-  return '<div class="rc-tabbar">'+RC_NAV.map((x,i)=>'<button class="rc-tb'+(i===0?" on":"")+'" onclick="rcNav('+i+')">'+
-    '<svg viewBox="0 0 24 24">'+RC_NAV_ICONS[i]+'</svg>'+(i===3?'<span class="badge">3</span>':"")+'<span>'+x+'</span></button>').join("")+'</div>';
-}
-function regCodeHTML(){
-  const deco='<svg class="rc-deco" viewBox="0 0 390 116" preserveAspectRatio="xMidYMid slice">'+
-    '<g fill="none" stroke="rgba(255,255,255,.26)" stroke-width="1.2"><circle cx="28" cy="78" r="60"/><circle cx="28" cy="78" r="45"/><circle cx="28" cy="78" r="30"/>'+
-    '<circle cx="92" cy="8" r="24"/><path d="M68 8a24 24 0 0 1 46 8"/><path d="M188 116L306 -12M222 116L340 -12"/>'+
-    '<circle cx="352" cy="16" r="36" stroke-dasharray="4 7"/><path d="M300 96l42-42 20 20"/></g>'+
-    '<text x="92" y="12" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">85%</text>'+
-    '<g fill="rgba(255,255,255,.45)"><circle cx="148" cy="36" r="2.5"/><circle cx="196" cy="18" r="2.5"/><circle cx="258" cy="66" r="2.5"/><circle cx="326" cy="82" r="2.5"/></g>'+
-    '<rect x="284" y="34" width="52" height="92" rx="8" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.32)" transform="rotate(24 310 80)"/></svg>';
-  const icLoc='<svg viewBox="0 0 24 24" onclick="showToast(\'定位（演示）\')"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-  const icScan='<svg viewBox="0 0 24 24" onclick="showToast(\'扫一扫（演示）\')"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4M4 12h16"/></svg>';
-  const icDl='<svg viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 20h16"/></svg>';
-  const icSh='<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
-  return '<div class="rc-hero">'+deco+
-    '<div class="rc-status"><span>9:41</span><span class="rc-capsule"><span>···</span><span>−</span><span class="dot"><i></i></span></span></div>'+
-    '<div class="rc-title">监管码</div><span class="rc-back" onclick="openBoardView()" title="返回61217专项看板"><i>‹</i>返回</span></div>'+
-    '<div class="fp-scroll"><div class="rc-main"><div class="rc-card">'+
-      '<div class="rc-card-hd"><b>区应急管理局</b><span class="ic">'+icLoc+icScan+'</span></div>'+
-      '<div class="rc-qrbox">'+qrSVG()+'</div>'+
-      '<div class="rc-btns"><button class="rc-dl" onclick="showToast(\'二维码已下载（演示）\')">'+icDl+'下载</button>'+
-      '<button class="rc-sh" onclick="showToast(\'二维码已分享（演示）\')">'+icSh+'分享</button></div>'+
-    '</div><div class="rc-panel">'+rcTabsHTML()+rcPaneHTML(rcTabIdx)+'</div></div></div>'+rcTabbarHTML();
-}
-function rcNav(i){if(i===0){openBoardView();return}showToast(RC_NAV[i]+"（演示）")}
-function switchRcTab(i){
-  rcTabIdx=i;const old=$("regPage").querySelector(".fp-scroll"),t=old?old.scrollTop:0;
-  $("regPage").innerHTML=regCodeHTML();
-  const nw=$("regPage").querySelector(".fp-scroll");if(nw)nw.scrollTop=t;
-}
-
-/* 应急管理基层基础 */
 function grassKV(k,v){return '<div class="kv"><span>'+k+'</span><b>'+v+'</b></div>'}
-function grassListHTML(){
-  return '<div class="gr-bar"><span class="gr-back" onclick="openBoardView()">‹ 返回</span><b>应急管理基层基础</b><span class="side"></span></div>'+
-    '<div class="fp-scroll" id="grScroll"><div class="gr-wrap">'+
-    '<div class="gr-list">'+
-    GRASS_DATA.map((g,i)=>'<div class="gr-row" onclick="openGrassDetail('+i+')" title="查看'+g.name+'详情">'+
-      '<span class="gr-ico">'+grassIcon(i)+'</span><span class="nm">'+g.name+'</span><span class="ar">›</span></div>').join("")+
-    '</div></div></div>';
+
+/* 基层基础视图渲染（初始化一次：头部三格概要 + 10 类清单行） */
+function renderGrassView(){
+  const total=GRASS_DATA.reduce((a,g)=>a+g.total,0);
+  const head=$("grassHeadStats");
+  if(head)head.innerHTML='<div><b>'+GRASS_DATA.length+'</b><span>台账类别</span></div><div><b>'+total+'</b><span>资源总数</span></div><div><b>8</b><span>覆盖街道</span></div>';
+  const list=$("grassList");
+  if(list&&!list.dataset.rendered){
+    list.innerHTML=GRASS_DATA.map((g,i)=>'<div class="gr-row" onclick="openGrassDetail('+i+')" title="查看'+g.name+'详情">'+
+      '<span class="gr-ico">'+grassIcon(i)+'</span><span class="nm">'+g.name+'</span><span class="ct">'+g.total+' '+g.unit+'</span><span class="ar">›</span></div>').join("");
+    list.dataset.rendered='1';
+  }
 }
-function grassDetailHTML(i){
+
+/* 菜单直达种子（V1.13f）：外壳菜单「应急管理基层基础」种 grassViewSeed，门户初始化读取即消费自动切视图 */
+try { if (localStorage.getItem('grassViewSeed') === '1') { localStorage.removeItem('grassViewSeed'); openGrassroots(); } } catch (e) {}
+
+/* 底栏右项：切换到基层基础视图（Tab 区隐藏、portal-panel 互斥、on 态转移；门户头部/底栏恒在） */
+function openGrassroots(){
+  $("segTabs").style.display="none";
+  /* V1.13b 头部照片区承载：区名/平台名/口号替换为基层基础内容（照片背景不变） */
+  var hn=document.querySelector(".portal-hero-name");if(hn)hn.style.display="none";var hs=document.querySelector(".portal-hero-sub");if(hs)hs.style.display="none";
+  var sl=document.querySelector(".portal-slogan-row");if(sl)sl.style.display="none";
+  var gh=$("grHeroInner");if(gh)gh.style.display="block";
+  ["panel-period","panel-domain","panel-topic"].forEach(p=>{const el=$(p);if(el)el.classList.remove("show");});
+  renderGrassView();
+  $("grassView").classList.add("show");
+  const body=document.querySelector(".portal-body");if(body)body.scrollTop=0;
+  const lb=$("bbBoard");if(lb)lb.classList.remove("on");
+  const rb=$("bbGrass");if(rb)rb.classList.add("on");
+  try { if (window.parent && window.parent.updateGovMenuHighlight) window.parent.updateGovMenuHighlight(true); } catch (e) {}
+}
+
+/* 底栏左项：切回看板视图（恢复 Tab 区与当前 Tab 面板，on 态转回） */
+function openBoardView(){
+  $("grassView").classList.remove("show");
+  /* V1.13b 恢复看板视图 hero：区名/平台名/口号回归，基层基础内容隐藏 */
+  var hn=document.querySelector(".portal-hero-name");if(hn)hn.style.display="";var hs=document.querySelector(".portal-hero-sub");if(hs)hs.style.display="";
+  var sl=document.querySelector(".portal-slogan-row");if(sl)sl.style.display="";
+  var gh=$("grHeroInner");if(gh)gh.style.display="none";
+  const st=$("segTabs");if(st)st.style.display="";
+  const act=document.querySelector(".seg-tab.active");
+  const key=act?act.getAttribute("data-panel"):"period";
+  const p=$("panel-"+key);if(p)p.classList.add("show");
+  const body=document.querySelector(".portal-body");if(body)body.scrollTop=0;
+  const rb=$("bbGrass");if(rb)rb.classList.remove("on");
+  const lb=$("bbBoard");if(lb)lb.classList.add("on");
+  try { if (window.parent && window.parent.updateGovMenuHighlight) window.parent.updateGovMenuHighlight(false); } catch (e) {}
+}
+
+/* 清单行点击：详情覆盖层（z 80 盖过底栏；‹ 返回为唯一返回出口） */
+function openGrassDetail(i){
   const g=GRASS_DATA[i];
-  return '<div class="gr-bar"><span class="gr-back" onclick="backGrassList()">‹ 返回</span><b>'+g.name+'</b><span class="side"></span></div>'+
-    '<div class="fp-scroll"><div class="gr-wrap">'+
-    '<div class="gr-d-hd"><div class="t">'+g.name+'</div><div class="s">'+g.desc+'</div></div>'+
+  /* V1.13d 头部照领域详情 v3FieldHead 形态（复用 ad-head 全套类）：裸箭头返回+类型名居中+大标题+牵头胶囊副行；描述移基本信息「台账简介」 */
+  $("grassDetailHead").innerHTML='<div class="ad-head">'+
+    '<div class="ad-topbar">'+
+    '<span class="ad-back" onclick="closeGrassDetail()" aria-label="返回"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></span>'+
+    '<span class="ad-top-title">'+g.name+'</span></div>'+
+    '<div class="ad-desc">'+g.desc+'</div></div>'; /* V1.13j：顶栏标题=选中台账名（动态），大标题行删——头部两段=顶栏台账名+描述文本 */ /* V1.13i：头部=台账名+描述文本（图18 形态，描述自基本信息区回归头部）；V1.13h 牵头胶囊删 */
+  $("grassDetailBody").innerHTML='<div class="gr-wrap">'+
     '<div class="gr-stat"><div><b>'+g.total+'</b><span>总数（'+g.unit+'）</span></div><div><b>'+g.streets+'</b><span>覆盖街道</span></div><div><b>'+g.items.length+'</b><span>重点台账</span></div></div>'+
     '<div class="gr-d-t">基本信息</div><div class="gr-kv">'+grassKV("牵头单位",g.dept)+grassKV("台账类别","应急管理基层基础")+grassKV("最近更新",g.update)+grassKV("数据口径","演示数据")+'</div>'+
     '<div class="gr-d-t">明细信息</div>'+
     g.items.map((it,k)=>'<div class="gr-item"><div class="ico">'+(k+1)+'</div><div class="x"><b>'+it[0]+'</b><span>'+it[1]+' · '+it[2]+'</span></div><span class="tag">'+g.tag+'</span></div>').join("")+
-    '</div></div>';
+    '</div>';
+  $("grassDetailBody").scrollTop=0;
+  $("grassDetail").style.display="flex";
 }
-function openGrassroots(){
-  grassIdx=-1;$("regPage").classList.remove("open");
-  $("grassPage").innerHTML=grassListHTML();$("grassPage").classList.add("open");
-  showToast("应急管理基层基础");
-}
-function openGrassDetail(i){grassIdx=i;$("grassPage").innerHTML=grassDetailHTML(i)}
-function backGrassList(){grassIdx=-1;$("grassPage").innerHTML=grassListHTML()}
-
-/* ===== 汇总入口：三个底栏入口 ===== */
-function openBoardView(){
-  $("regPage").classList.remove("open");$("grassPage").classList.remove("open");
-  if(state.detail){state.detail=null;render()}
-  const b=$("bbBoard");if(b)b.classList.add("on");
-  showToast("61217专项看板 · 重要时期 / 重点领域 / 攻坚专题");
-}
-function openReg(){
-  rcTabIdx=0;$("grassPage").classList.remove("open");
-  $("regPage").innerHTML=regCodeHTML();$("regPage").classList.add("open");
-  showToast("正在进入监管码");
-}
+/* 详情覆盖层唯一返回出口：回基层基础清单 */
+function closeGrassDetail(){ $("grassDetail").style.display="none"; }
 
 /* ===== 总渲染 ===== */
 function render(){
@@ -2620,7 +2524,7 @@ try { v3RenderPeriod(); } catch (e) {}
       window.location.href = mod + '.html';
     }
   </script>
-  <script src="../../js/annotations.js?v=20261218a"></script>
+  <script src="../../js/annotations.js?v=20261222c"></script>
 
   <!-- T-010R2 步骤2b：领域详情页内内嵌覆盖层（设计稿 renderDetail 引擎承载——id 接管 $("scroll") 渲染目标） -->
   <div id="v3Detail" style="position:fixed;inset:0;z-index:80;background:#f2f6fc;display:none;flex-direction:column;">
