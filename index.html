@@ -834,7 +834,9 @@
           });
         }
         var backSvg = leftEl.querySelector('.mobile-nav-back svg path');
-        if (backSvg) backSvg.setAttribute('stroke', '#fff');
+        /* enterprise-code（企业码/项目码/监管码同页）照片头为浅色天空——白键隐形（2026-12-23 报障
+           「返回企业码链路丢」：键 DOM 在但白 on 白视觉不可见）；深色照片头页面（门户）维持白键 */
+        if (backSvg) backSvg.setAttribute('stroke', mod === 'enterprise-code' ? 'rgba(0,0,0,0.9)' : '#fff');
       }
       // 登录页：状态栏透明穿透背景图，黑色图标
       else if (info.loginBg) {
@@ -1261,6 +1263,10 @@
           var _bak = localStorage.getItem('selectedCodeObjectDrill');
           if (_bak && (prev === 'enterprise-code' || prev === 'charge-place' || prev === 'place-code' || prev === 'hazard-code')) {
             localStorage.setItem('selectedCodeObject', _bak);
+            /* 返回到下钻对象码页时维持端组高亮（与 mobileNavDrill 同消歧——否则回退 gov 会话亮「首页（监管码）」，
+               用户感知「链路丢了」）；备份 type=下钻对象类型 */
+            var _bakObj = JSON.parse(_bak || 'null');
+            if (_bakObj) _navKind = _bakObj.type === 'project' ? 'proj' : (_bakObj.type === 'ent' ? 'ent' : _navKind);
           }
         } catch (e) {}
         /* ⭐返回导航保栈（2026-12-23 二轮修复）：返回到 Tab 页（enterprise-code）时包装层若不带 keep
@@ -1356,7 +1362,7 @@
               if (el.getAttribute('stroke') && el.getAttribute('stroke').indexOf('0,0,0') > -1) el.setAttribute('stroke', 'rgba(255,255,255,0.7)');
             });
           }
-          if (backSvg) backSvg.setAttribute('stroke', '#fff');
+          if (backSvg) backSvg.setAttribute('stroke', currentMod === 'enterprise-code' ? 'rgba(0,0,0,0.9)' : '#fff');
           if (settingBtn) settingBtn.style.color = '#fff';
         }
       }
