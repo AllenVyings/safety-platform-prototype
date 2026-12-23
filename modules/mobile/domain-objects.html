@@ -437,16 +437,19 @@
       if (children) children.classList.toggle('collapsed');
     }
 
-    /* ========== 对象卡跳码页：selectedCodeObject 读取即消费（与主列表 goCodeObject 同机制） ========== */
+    /* ========== 对象卡跳码页：selectedCodeObject 读取即消费（与主列表 goCodeObject 同机制） ==========
+       外壳走 mobileNavDrill（2026-12-23 用户三问：Tab 页下钻保栈可返回+高亮按对象类型转端组，
+       旧外壳/无接口降级 mobileNavNeutral），独立打开直接跳 .html */
     function goCode(page, type, name, person) {
       try { localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person })); } catch (e) {}
-      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
-        window.parent.mobileNavNeutral(page);
+      var _p = (window.parent && window.parent !== window) ? window.parent : null;
+      var _nav = _p && (_p.mobileNavDrill || _p.mobileNavNeutral);
+      if (typeof _nav === 'function') {
+        _nav.call(_p, page);
       } else {
         window.location.href = page + '.html';
       }
       try {
-        var _p = (window.parent && window.parent !== window) ? window.parent : null;
         var _fn = _p && (_p.setMobileInfoPage || _p.setInfoPage);
         if (typeof _fn === 'function') _fn(name);
       } catch (e) {}

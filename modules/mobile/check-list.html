@@ -6,154 +6,183 @@
   <title>码上排查-检查表选择</title>
   <link rel="stylesheet" href="../../css/mobile.css">
   <style>
-    /* 检查信息区 */
-    .cl-info-card {
-      background: var(--wc-card-bg); border-radius: 12px; margin: var(--wc-gap-xl) var(--wc-page-padding); padding: var(--wc-page-padding);
-      box-shadow: var(--wc-shadow-card);
-    }
-    .cl-info-row {
-      display: flex; justify-content: space-between; align-items: center; padding: var(--wc-gap-lg) 0;
-      border-bottom: 0.5px solid var(--wc-track-bg); font-size: var(--wc-font-small);
-    }
-    .cl-info-row:last-child { border-bottom: none; }
-    .cl-info-label { color: var(--wc-text-placeholder); }
-    .cl-info-value { color: var(--wc-text-primary); font-weight: 500; flex: 1; min-width: 0; text-align: right; }
-    .cl-info-value.empty { color: var(--wc-text-disabled); }
-    .cl-info-title { font-size: var(--wc-font-body); font-weight: 700; color: var(--wc-text-primary); margin-bottom: var(--wc-gap-lg); }
-    /* 区块标题 */
-    .cl-section-title {
-      font-size: var(--wc-font-body); font-weight: 700; color: var(--wc-text-primary); padding: var(--wc-page-padding) var(--wc-page-padding) var(--wc-gap-md);
-    }
-    .cl-card {
-      background: var(--wc-card-bg); border-radius: 12px; padding: var(--wc-page-padding); margin: var(--wc-gap-lg) var(--wc-page-padding);
-      box-shadow: var(--wc-shadow-card); position: relative; overflow: hidden;
-      cursor: pointer; transition: background 0.15s ease;
-    }
-    .cl-card:active { background: var(--wc-page-bg); }
-    .cl-card.done:active { background: var(--wc-page-bg); }
-    /* 已完成卡片左侧绿色竖条 */
-    .cl-card.done::before {
-      content: ''; position: absolute; left: 0; top: var(--wc-gap-xl); bottom: var(--wc-gap-xl);
-      width: 3px; border-radius: 2px; background: var(--success);
-    }
-    .cl-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
-    .cl-card-name { font-size: var(--wc-font-body); font-weight: 600; color: var(--wc-text-primary); flex: 1; min-width: 0; margin-right: var(--wc-gap-md); }
-    /* 状态标签 */
-    .cl-card-status {
-      font-size: var(--wc-font-tiny); padding: 2px var(--wc-gap-md); border-radius: var(--wc-radius-sm); white-space: nowrap;
-    }
-    .cl-card-status.pending { color: var(--code-yellow); background: var(--wc-code-bg-yellow); }
-    .cl-card-status.done { color: var(--code-green); background: var(--wc-code-bg-green); }
-    .cl-card-meta { display: flex; gap: var(--wc-page-padding); margin-top: var(--wc-gap-lg); }
-    .cl-card-meta-item { font-size: var(--wc-font-small); color: var(--wc-text-placeholder); display: flex; align-items: center; gap: var(--wc-gap-sm); }
-    .cl-card-meta-item svg { width: 14px; height: 14px; }
-    .cl-card-arrow { color: var(--wc-text-disabled); font-size: 16px; margin-left: var(--wc-gap-md); align-self: center; }
-    .cl-empty {
-      text-align: center; padding: 60px var(--wc-page-padding); color: var(--wc-text-disabled);
-    }
-    .cl-empty-icon { font-size: 48px; margin-bottom: var(--wc-gap-xl); }
-    .cl-empty-text { font-size: var(--wc-font-caption); margin-bottom: var(--wc-gap-sm); }
-    .cl-empty-sub { font-size: var(--wc-font-small); color: var(--wc-text-disabled); }
+    /* ============================================================
+       码上排查 · 检查表选择（企业端，2026-12-23 实拍对标改造——与一键巡查 gov-inspect 拆页互不干扰）
+       实拍对标：《一键巡查下钻页》截图——检查信息卡（管控对象/检查时间/检查人）+
+       「检查表选择」页面级标题 + 蓝渐变检查表卡（图标+表名+频次副行+›）
+       数据口径（用户拍板「动态预填」+「接现有数据+频次文案」）：
+       - 管控对象 = 来源码页对象（inspectTarget 回写 > checkHomeEntityName > objMap 兜底）
+       - 检查时间 = 当前时间；检查人 = ent 会话 identity.userName（王五/张三，双外壳种子补字段）
+       - 检查表 = 来源对象 scans（place/hazard 精确匹配）/ 主体并集（enterprise-code、无来源；
+         proj 会话取项目池）——统一源 unified-demo-data.js
+       - 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」
+       链路：selectCheck → checkTableName → check-execute（不变）
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #f5f6fa; }
+
+    .cl-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+    .cl-body::-webkit-scrollbar { display: none; }
+
+    /* ---- 检查信息卡（实拍：白卡+深藏青区块标题+灰label黑value两端对齐）
+         字阶对齐上级页面（2026-12-23 用户反馈「下钻页字号比上级大档位突兀」——实拍绝对字号只取形态不取字号）：
+         区块标题 15/700（m-card-title 同档）/键值 label 12（--wc-font-small 档）/value 14（caption 档正文） ---- */
+    .cl-info-card { background: #fff; border-radius: 14px; margin: 12px 16px 0; padding: 18px 20px 8px; }
+    .cl-info-title { font-size: 15px; font-weight: 700; color: #1a2b50; margin-bottom: 6px; }
+    .cl-info-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; }
+    .cl-info-label { font-size: 12px; color: #8a94a6; flex: none; }
+    .cl-info-value { font-size: 14px; color: #1f2a3a; font-weight: 500; text-align: right; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cl-info-value.empty { color: #b3bac6; }
+
+    /* ---- 区块标题（实拍：页面级深藏青粗体，卡外；字阶=15/700 同上级页面区块标题档） ---- */
+    .cl-section-title { font-size: 15px; font-weight: 700; color: #1a2b50; padding: 22px 16px 0; }
+
+    /* ---- 检查表卡（实拍：蓝渐变大卡+对角光带+左白图标块+表名+频次副行+右›；表名 15/600、频次 12） ---- */
+    .cl-tbl-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #6d9bff 0%, #3a6ff0 55%, #2b5cd9 100%); cursor: pointer; }
+    .cl-tbl-card:active { filter: brightness(.96); }
+    .cl-tbl-card::after { content: ''; position: absolute; right: -30px; top: -46px; width: 150px; height: 130px; background: rgba(255,255,255,.14); transform: rotate(28deg); border-radius: 24px; pointer-events: none; }
+    .cl-tbl-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+    .cl-tbl-icon svg { width: 22px; height: 22px; }
+    .cl-tbl-main { flex: 1; min-width: 0; position: relative; z-index: 1; }
+    .cl-tbl-name { font-size: 15px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cl-tbl-freq { margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.85); }
+    .cl-tbl-arr { flex: none; color: #fff; font-size: 18px; position: relative; z-index: 1; }
+
+    /* ---- 空态（插画=既有 images/empty-data.png 180px；文案单行「暂未配置检查表」对齐真实系统实拍，2026-12-23） ---- */
+    .cl-empty { text-align: center; padding: 56px 32px 24px; }
+    .cl-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
+    .cl-empty-text { font-size: 13px; color: #6b7686; margin-bottom: 6px; }
+
+    .cl-foot { height: 28px; flex: none; }
   </style>
 </head>
 <body>
-  <div class="m-page" style="background:var(--wc-page-bg);">
-    <!-- 第一部分：检查信息 -->
-    <div class="cl-info-card">
-      <div class="cl-info-title">检查信息</div>
-      <div class="cl-info-row">
-        <span class="cl-info-label">安全管控对象</span>
-        <span class="cl-info-value empty" id="objName">--</span>
+  <div class="m-page">
+    <div class="cl-body">
+      <!-- 检查信息 -->
+      <div class="cl-info-card">
+        <div class="cl-info-title">检查信息</div>
+        <div class="cl-info-row">
+          <span class="cl-info-label">管控对象</span>
+          <span class="cl-info-value empty" id="objName">--</span>
+        </div>
+        <div class="cl-info-row">
+          <span class="cl-info-label">检查时间</span>
+          <span class="cl-info-value" id="checkTime">--</span>
+        </div>
+        <div class="cl-info-row">
+          <span class="cl-info-label">检查人</span>
+          <span class="cl-info-value" id="clChecker">--</span>
+        </div>
       </div>
-      <div class="cl-info-row">
-        <span class="cl-info-label">位置信息</span>
-        <span class="cl-info-value empty" id="objLocation">--</span>
-      </div>
-      <div class="cl-info-row">
-        <span class="cl-info-label">检查时间</span>
-        <span class="cl-info-value" id="checkTime">--</span>
-      </div>
-      <div class="cl-info-row">
-        <span class="cl-info-label">检查人</span>
-        <span class="cl-info-value">李安全</span>
+
+      <!-- 检查表选择 -->
+      <div class="cl-section-title">检查表选择</div>
+      <div id="clList"></div>
+
+      <!-- 空态（对象无检查表配置，单行文案对齐实拍） -->
+      <div class="cl-empty" id="clEmpty" style="display:none;">
+        <img class="empty-img" src="images/empty-data.png" alt="">
+        <div class="cl-empty-text">暂未配置检查表</div>
       </div>
     </div>
 
-    <!-- 第二部分：检查表选择 -->
-    <div class="cl-section-title">检查表选择</div>
-
-    <div class="cl-card" onclick="selectCheck('生产车间日常安全检查表')">
-      <div class="cl-card-top">
-        <div class="cl-card-name">生产车间日常安全检查表<span style="display:inline-block;margin-left:6px;font-size:11px;padding:1px 6px;border-radius:3px;background:var(--primary-light);color:var(--primary);vertical-align:middle;">系统推荐</span></div>
-        <span class="cl-card-status pending">待排查</span>
-      </div>
-      <div class="cl-card-meta">
-        <div class="cl-card-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
-          5项
-        </div>
-        <div class="cl-card-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          每日1次
-        </div>
-        <div class="cl-card-meta-item">上次: 昨天</div>
-      </div>
-    </div>
-
-    <div class="cl-card" onclick="selectCheck('消防设施专项检查表')">
-      <div class="cl-card-top">
-        <div class="cl-card-name">消防设施专项检查表</div>
-        <span class="cl-card-status pending">待排查</span>
-      </div>
-      <div class="cl-card-meta">
-        <div class="cl-card-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
-          3项
-        </div>
-        <div class="cl-card-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          每周1次
-        </div>
-        <div class="cl-card-meta-item">上次: 5天前</div>
-      </div>
-    </div>
-
-    <div class="cl-card done" onclick="selectCheck('电气安全季度检查表')">
-      <div class="cl-card-top">
-        <div class="cl-card-name">电气安全季度检查表</div>
-        <span class="cl-card-status done">已排查</span>
-      </div>
-      <div class="cl-card-meta">
-        <div class="cl-card-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
-          4项
-        </div>
-        <div class="cl-card-meta-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          每季度1次
-        </div>
-        <div class="cl-card-meta-item">上次: 12天前</div>
-      </div>
-    </div>
-
-    <!-- 空状态（默认隐藏） -->
-    <!--
-    <div class="cl-empty">
-      <div class="cl-empty-icon">📋</div>
-      <div class="cl-empty-text">暂无检查表</div>
-      <div class="cl-empty-sub">请联系管理员配置检查表</div>
-    </div>
-    -->
-
-    <div style="height:32px;"></div>
+    <div class="cl-foot"></div>
   </div>
 
+  <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+  <script src="../../js/mobile-session.js?v=20261208"></script>
   <script>
     var objMap = {
       'enterprise-code': { name: '深圳市天道医药有限公司', location: '深圳市南山区粤海街道麻岭社区' },
       'place-code':      { name: 'A栋生产车间', location: '深圳市南山区科技园A栋' },
       'hazard-code':     { name: '危化品存储区', location: 'A栋B1层危化品仓库' }
     };
+
+    /* 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」（实拍「1月1检」同构） */
+    function clFmtFreq(f) {
+      var m = /每(\d+)(日|周|月)检查(\d+)次/.exec(f || '');
+      if (!m) return f || '';
+      return m[1] + m[2] + m[3] + '检';
+    }
+
+    /* 会话身份（mode + userName） */
+    function clSession() {
+      var out = { mode: 'basic', userName: '' };
+      try {
+        var s = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+        if (s && s.portalType === 'ent') {
+          var ids = s.identities || [];
+          var id = null;
+          for (var i = 0; i < ids.length; i++) if (ids[i].domainId === s.activeDomainId) { id = ids[i]; break; }
+          if (!id && ids.length) id = ids[0];
+          if (id) { out.mode = id.mode || 'basic'; out.userName = id.userName || ''; }
+        }
+      } catch (e) {}
+      return out;
+    }
+
+    /* 检查表收集：[{name, freq}]（name+freq 去重）——统一源 scans（用户拍板「接现有数据」） */
+    function clCollectChecklists(src, targetName) {
+      var out = [], seen = {};
+      function push(name, freq) {
+        if (!name) return;
+        var k = name + '|' + (freq || '');
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push({ name: name, freq: freq || '' });
+      }
+      function fromScans(list) {
+        (list || []).forEach(function (x) { (x.scans || []).forEach(function (s) { push(s.name, s.freq); }); });
+      }
+      try {
+        var sess = clSession();
+        if (src === 'place-code' && targetName) {
+          /* 场所码来源：该场所 scans */
+          (typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []).some(function (p) {
+            if (p.name === targetName) { fromScans([p]); return true; }
+            return false;
+          });
+        } else if (src === 'hazard-code' && targetName) {
+          /* 危险源码来源：该危险源 scans */
+          (typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []).some(function (h) {
+            if (h.name === targetName) { fromScans([h]); return true; }
+            return false;
+          });
+        } else if (sess.mode === 'project') {
+          /* 项目会话：项目场所+危险源 scans 并集 */
+          fromScans(typeof getUnifiedProjectPlaces === 'function' ? getUnifiedProjectPlaces() : []);
+          fromScans(typeof getUnifiedProjectHazards === 'function' ? getUnifiedProjectHazards() : []);
+        } else {
+          /* 企业码来源/无来源：企业全部场所+危险源 scans 并集（管控档案表数统计同口径） */
+          fromScans(typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []);
+          fromScans(typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []);
+        }
+      } catch (e) {}
+      return out;
+    }
+
+    /* 检查表 SVG（实拍：白色线性文档图标） */
+    var CL_DOC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+
+    function clRenderList(list) {
+      var box = document.getElementById('clList');
+      if (!list.length) { box.innerHTML = ''; document.getElementById('clEmpty').style.display = ''; return; }
+      var html = '';
+      list.forEach(function (c) {
+        html +=
+          '<div class="cl-tbl-card" onclick="selectCheck(\'' + String(c.name).replace(/'/g, "\\'") + '\')">' +
+            '<div class="cl-tbl-icon">' + CL_DOC_SVG + '</div>' +
+            '<div class="cl-tbl-main">' +
+              '<div class="cl-tbl-name">' + c.name + '</div>' +
+              (c.freq ? '<div class="cl-tbl-freq">' + clFmtFreq(c.freq) + '</div>' : '') +
+            '</div>' +
+            '<div class="cl-tbl-arr">›</div>' +
+          '</div>';
+      });
+      box.innerHTML = html;
+    }
+
     (function() {
       // 检查时间自动填充当前时间
       var now = new Date();
@@ -161,18 +190,31 @@
         String(now.getMonth()+1).padStart(2,'0') + '-' +
         String(now.getDate()).padStart(2,'0') + ' ' +
         String(now.getHours()).padStart(2,'0') + ':' +
-        String(now.getMinutes()).padStart(2,'0');
+        String(now.getMinutes()).padStart(2,'0') + ':' +
+        String(now.getSeconds()).padStart(2,'0');
       var el = document.getElementById('checkTime');
       if (el) el.textContent = str;
 
+      // 检查人：ent 会话 identity.userName（双外壳种子补字段，2026-12-23）；无会话兜底李安全
+      var sess = clSession();
+      document.getElementById('clChecker').textContent = sess.userName || '李安全';
+
       // 从 parent 获取来源码页面，据此填充管控对象信息
+      var src = '';
+      var info = null;
+      var targetName = '';
       try {
-        var src = parent.previousModule || localStorage.getItem('checkListSource') || '';
+        src = parent.previousModule || localStorage.getItem('checkListSource') || '';
         if (!src && parent.mobileNavStack) {
           var stack = parent.mobileNavStack;
           if (stack && stack.length > 1) src = stack[stack.length - 2];
         }
-        var info = objMap[src];
+        info = objMap[src];
+        // 来源码页回写目标（place/hazard 码页加载时落盘）：优先真实对象名
+        try {
+          var t = JSON.parse(localStorage.getItem('inspectTarget') || 'null');
+          if (t && t.name && (src === 'place-code' || src === 'hazard-code')) { targetName = t.name; info = { name: t.name, location: (info && info.location) || '' }; }
+        } catch (e) {}
         if (src === 'enterprise-code') {
           var shownName = '';
           try { shownName = localStorage.getItem('checkHomeEntityName') || ''; } catch (e) {}
@@ -187,16 +229,15 @@
         }
         if (info) {
           var nameEl = document.getElementById('objName');
-          var locEl = document.getElementById('objLocation');
           nameEl.textContent = info.name;
           nameEl.classList.remove('empty');
-          locEl.textContent = info.location;
-          locEl.classList.remove('empty');
           // 存储给下游 check-execute 页面使用
           localStorage.setItem('checkObjName', info.name);
-          localStorage.setItem('checkObjLocation', info.location);
         }
       } catch(e) {}
+
+      // 检查表动态渲染（来源对象/主体并集，统一源 scans）
+      clRenderList(clCollectChecklists(src, targetName));
     })();
 
     // 选择检查表并进入排查执行
@@ -205,7 +246,6 @@
       navTo('check-execute');
     }
   </script>
-<script src="../../js/mobile-session.js?v=20261208"></script>
 <script src="../../js/annotations.js?v=20261223a"></script>
 </body>
 </html>

@@ -88,6 +88,11 @@
       <a class="nav-item" onclick="navigateToGov('task-list')">📌 任务</a>
       <a class="nav-item" onclick="navigateToGov('profile')">👤 我的</a>
     </div>
+    <!-- 一键巡查=政府端二级页面（2026-12-23 用户拍板分组） -->
+    <div class="nav-section">
+      <div class="nav-section-label">二级页面</div>
+      <a class="nav-item" onclick="navigateToGov('gov-inspect')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M12 2l7 3v5c0 4.4-3 8-7 9.5C8 18 5 14.4 5 10V5l7-3z"/><circle cx="17.5" cy="17.5" r="4"/><path d="M15.8 17.5l1.2 1.2 2.2-2.4"/></svg> 一键巡查</a>
+    </div>
     <!-- 领域看板分组（2026-12-17 用户拍板）：按模式四入口直达 domain-objects（domainDashboardMode seed 读取即消费）；
          domainDashboardActiveMode=当前生效模式持久镜像，高亮按 data-mode 消歧（与 index.html 外壳同款，2026-12-17 补） -->
     <div class="nav-section">
@@ -106,6 +111,11 @@
       <a class="nav-item" onclick="navigateToEnt('task-list')">📌 任务管理</a>
       <a class="nav-item" onclick="navigateToEnt('profile')">👤 我的中心</a>
     </div>
+    <!-- 基本信息=企业端二级页面（2026-12-23 用户拍板分组） -->
+    <div class="nav-section">
+      <div class="nav-section-label">二级页面</div>
+      <a class="nav-item" onclick="navigateToEnt('enterprise-info')">ℹ️ 基本信息</a>
+    </div>
     <!-- 码首页/二级页面/工作台子页均为共用页面，移入「共用页面」分组，中性导航（2026-12-08） -->
     <div class="nav-group-label">企业端-项目（项目码）</div>
     <!-- 项目模式 Tab 页面：以企业码为基础复用共享页，按 project 会话渲染（2026-12-08） -->
@@ -116,6 +126,11 @@
       <a class="nav-item" onclick="navigateToProj('workbench')">⚡ 工作台</a>
       <a class="nav-item" onclick="navigateToProj('task-list')">📌 任务</a>
       <a class="nav-item" onclick="navigateToProj('profile')">👤 我的</a>
+    </div>
+    <!-- 基本信息=项目端二级页面（2026-12-23 用户拍板分组） -->
+    <div class="nav-section">
+      <div class="nav-section-label">二级页面</div>
+      <a class="nav-item" onclick="navigateToProj('project-info')">ℹ️ 基本信息</a>
     </div>
     <div class="nav-group-label">共用页面</div>
     <!-- 以下均为三端共用页面：中性导航，不绑定端会话，当前会话是什么端就按什么端渲染（2026-12-08） -->
@@ -241,7 +256,8 @@
       'domain-objects':{section:'管控列表（政府端）-PRD',name:'管控对象'},
       'domain-area-stats':{section:'管控列表（政府端）-PRD',name:'街道安全码统计'},
       'domain-hazard-stats':{section:'管控列表（政府端）-PRD',name:'隐患统计'},
-      'domain-issue-report':{section:'管控列表（政府端）-PRD',name:'问题上报'}
+      'domain-issue-report':{section:'管控列表（政府端）-PRD',name:'问题上报'},
+      'gov-inspect':{section:'码上排查执行-PRD',name:'一键巡查'}
     };
     var tabModules = ['enterprise-code','control-list','workbench','task-list','profile'];
 
@@ -257,7 +273,8 @@
       'my-hazards': '我的隐患',
       'scan': '扫一扫',
       'domain-hazard-stats': '隐患统计',
-      'domain-issue-report': '问题上报'
+      'domain-issue-report': '问题上报',
+      'gov-inspect': '一键巡查'
     };
     function switchTab(idx, mod) {
       tabs.forEach(function(t){t.classList.remove('active');});
@@ -306,14 +323,16 @@
     // 菜单即上下文（2026-12-08 定案）：政府端入口种 gov 会话、企业端入口种 ent 会话；
     // 页面渲染模式跟随菜单而非历史会话，登录选端只决定落地页。种子与登录页写入同构。
     var MOBILE_DEMO_SESSIONS = {
-      gov: { portalType: 'gov', govOrgId: 'NS-AMB', govOrgName: '区应急管理局', phone: '13800138000' },
+      /* userName=检查发起页「检查人」动态预填（2026-12-23 一键巡查/码上排查改造，与 index.html 同批双写）：
+         gov=秦晓峰（实拍锚定）/ ent=王五（统一源同套）/ proj=张三（项目线 scans person 同源） */
+      gov: { portalType: 'gov', govOrgId: 'NS-AMB', govOrgName: '区应急管理局', userName: '秦晓峰', phone: '13800138000' },
       ent: { portalType: 'ent', phone: '13800138000',
-        identities: [{ domainId: 'CHEM_002', name: '医药化工', mode: 'basic', industry: 'CHEM', entId: 'E001', entName: '深圳市天道医药有限公司', roleTag: '安全管理人员' }],
+        identities: [{ domainId: 'CHEM_002', name: '医药化工', mode: 'basic', industry: 'CHEM', entId: 'E001', entName: '深圳市天道医药有限公司', roleTag: '安全管理人员', userName: '王五' }],
         activeDomainId: 'CHEM_002' },
       // 项目模式：复用企业码页面按 project 身份渲染（2026-12-08）；
       // 演示主体与统一演示数据对齐：南山科技园二期建设项目 / 房屋建设工程（2026-12-08）
       proj: { portalType: 'ent', phone: '13800138000',
-        identities: [{ domainId: 'CONS_001', name: '房屋建设工程', mode: 'project', industry: 'CONS', entId: 'P001', entName: '南山科技园二期建设项目', roleTag: '项目负责人' }],
+        identities: [{ domainId: 'CONS_001', name: '房屋建设工程', mode: 'project', industry: 'CONS', entId: 'P001', entName: '南山科技园二期建设项目', roleTag: '项目负责人', userName: '张三' }],
         activeDomainId: 'CONS_001' }
     };
     function seedPortalSession(kind) {
@@ -362,6 +381,27 @@
     }
     // 中性导航并清菜单上下文：页内发起的跳转（账号切换等）不残留上次菜单端别，
     // 高亮按会话端别消歧；与 index.html mobileNavNeutral 同名同构（2026-12-08）
+    // gov 列表/看板下钻对象码页（2026-12-23 用户三问，与 index.html mobileNavDrill 同名同构）：
+    // 高亮按对象类型转对应端组（企业→首页(企业码)/项目→首页(项目码)）+ Tab 页（enterprise-code）
+    // 下钻显示返回栏（标题=码类型，‹=mobileBack 弹回 previousModule=下钻来源页）
+    window.mobileNavDrill = function(mod) {
+      var _t = null;
+      try {
+        var _s = JSON.parse(localStorage.getItem('selectedCodeObject') || 'null');
+        _t = _s ? _s.type : null;
+      } catch (e) { _t = null; }
+      _navKind = _t === 'project' ? 'proj' : (_t === 'ent' ? 'ent' : null);
+      navigateTo(mod); /* 直调不清 _navKind——mobileNavNeutral 首行会清端别致高亮回退会话消歧 */
+      var _codeTitle = _t === 'project' ? '项目码' : (_t === 'ent' ? '企业码' : null);
+      if (_codeTitle) {
+        var _nb = document.querySelector('.nav-bar');
+        if (_nb) {
+          _nb.classList.add('show');
+          var _nt = _nb.querySelector('.nav-bar-title');
+          if (_nt) _nt.textContent = _codeTitle;
+        }
+      }
+    };
     window.mobileNavNeutral = function(mod, displayName) {
       _navKind = null;
       navigateTo(mod);

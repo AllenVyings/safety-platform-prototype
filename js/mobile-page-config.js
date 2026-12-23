@@ -1,6 +1,8 @@
 /**
  * MobilePageConfig — 移动端页面差异化配置
- * 版本：V1.2（对应移动端原型重构方案 V1.2）
+ * 版本：V1.4（2026-12-23 gov 会话「一键巡查」映射扩展：标签+nav 之外同步替换入口图标
+ *        img=quick-gov-inspect.png〔盾牌+对勾专属图标，用户提供的真实系统图标〕——
+ *        消费端 workbench / place-code / hazard-code 快捷入口渲染 img 优先自动生效）
  *
  * 职责：
  * 1. 为各页面提供根据 portalType / mode / activeDomainId 渲染所需的配置数据
@@ -37,6 +39,30 @@ var MobilePageConfig = (function() {
       mode = 'gov';
     }
     return { portalType: portalType, mode: mode, identity: identity, session: session };
+  }
+
+  /**
+   * 会话级快捷动作标签映射（2026-12-23）：政府（gov）会话下，企业自查语义的
+   * 「码上排查」按政府巡查语义展示为「一键巡查」，链路不变（check-list → check-execute）。
+   * 企业（ent/proj）会话原样返回；共享常量不被修改（命中项返回新对象）。
+   * 覆盖面：首页 quickActions（含 gov 列表下钻对象码页）/ 工作台常用功能 / 场所码 / 危险源码。
+   */
+  var SESSION_QUICK_LABEL_MAP = {
+    gov: { '码上排查': { label: '一键巡查', nav: 'gov-inspect', img: '../../安全码小程序/quick-gov-inspect.png' } }
+  };
+
+  function applySessionQuickLabels(actions) {
+    var portalType = _getContext().portalType;
+    var map = portalType ? SESSION_QUICK_LABEL_MAP[portalType] : null;
+    if (!map || !Array.isArray(actions)) return actions;
+    return actions.map(function (a) {
+      if (!a || !map[a.label]) return a;
+      var hit = map[a.label];
+      var out = Object.assign({}, a, { label: hit.label });
+      if (hit.nav) out.nav = hit.nav; /* 渲染型入口（place/hazard/workbench）同步换 nav → gov-inspect */
+      if (hit.img) out.img = hit.img; /* V1.4 图标同步替换：渲染端 img 优先于 icon emoji，自动生效 */
+      return out;
+    });
   }
 
   /**
@@ -216,7 +242,7 @@ var MobilePageConfig = (function() {
       gradient: gradient,
       borderColor: borderColor,
       stats: stats,
-      quickActions: quickActions,
+      quickActions: applySessionQuickLabels(quickActions),
       mainTabLabels: mainTabLabels[mode] || mainTabLabels.basic
     };
   }
@@ -363,7 +389,7 @@ var MobilePageConfig = (function() {
     return {
       portalType: ctx.portalType,
       mode: mode,
-      commonFunctions: commonFunctions[mode] || commonFunctions.basic,
+      commonFunctions: applySessionQuickLabels(commonFunctions[mode] || commonFunctions.basic),
       archiveSectionTitle: archiveSectionTitle,
       showKnowledgeBase: showKnowledgeBase,
       showMonitoring: showMonitoring
@@ -563,7 +589,7 @@ var MobilePageConfig = (function() {
     return {
       portalType: ctx.portalType,
       mode: mode,
-      place: place,
+      place: Object.assign({}, place, { quickActions: applySessionQuickLabels(place.quickActions) }),
       gradient: gradient,
       borderColor: borderColor,
       codeTypeLabel: '场所码'
@@ -663,7 +689,7 @@ var MobilePageConfig = (function() {
     return {
       portalType: ctx.portalType,
       mode: mode,
-      hazard: hazard,
+      hazard: Object.assign({}, hazard, { quickActions: applySessionQuickLabels(hazard.quickActions) }),
       gradient: gradient,
       borderColor: borderColor,
       codeTypeLabel: '危险源码'

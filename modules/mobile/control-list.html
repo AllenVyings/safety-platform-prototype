@@ -742,14 +742,20 @@
     }
 
     /* 点击下钻：写入选中对象（type/name/person），码页初始化后读取并覆盖渲染（读取即消费）；
-       goPage 走外壳中性导航联动后，外壳「页面」字段显示下钻对象名（2026-12-08） */
+       外壳走 mobileNavDrill（2026-12-23 用户三问：Tab 页下钻保栈可返回+高亮按对象类型转端组，
+       旧外壳无此接口降级 mobileNavNeutral），独立打开直接跳 .html；外壳「页面」字段显示下钻对象名 */
     function goCodeObject(page, type, name, person) {
       try {
         localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person }));
       } catch (e) {}
-      goPage(page);
+      var _p = (window.parent && window.parent !== window) ? window.parent : null;
+      var _nav = _p && (_p.mobileNavDrill || _p.mobileNavNeutral);
+      if (typeof _nav === 'function') {
+        _nav.call(_p, page);
+      } else {
+        window.location.href = page + '.html';
+      }
       try {
-        var _p = (window.parent && window.parent !== window) ? window.parent : null;
         var _fn = _p && (_p.setMobileInfoPage || _p.setInfoPage);
         if (typeof _fn === 'function') _fn(name);
       } catch (e) {}
@@ -763,7 +769,7 @@
 <script src="../../js/shared/project-data.js?v=20261208"></script>
 <script src="../../js/key-place-data.js?v=20261208"></script>
 <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
-<script src="../../js/mobile-page-config.js?v=20261216a"></script>
+<script src="../../js/mobile-page-config.js?v=20261223d"></script>
 <script src="../../js/mobile-session.js?v=20261208"></script>
 <script src="../../js/shared/gov-objects.js?v=20261219a"></script>
 <script>

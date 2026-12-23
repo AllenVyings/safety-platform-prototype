@@ -1080,6 +1080,12 @@
           }
           if (name) localStorage.setItem('checkHomeEntityName', name);
         } catch (e) {}
+        /* gov 会话分流：检查入口=一键巡查专属页 gov-inspect（2026-12-23，方案 B 拆页——
+           静态 onclick 不随 quickActions 映射换 nav，此处按会话分流；巡查目标已由 init swap 块回写） */
+        try {
+          var _gsNav = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+          if (_gsNav && _gsNav.portalType === 'gov') page = 'gov-inspect';
+        } catch (e) {}
       }
       if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
         window.parent.mobileNavNeutral(page); /* 2026-12-09 修复：原误传字面量 'page' 致外壳内下钻全部 404 */
@@ -1147,6 +1153,12 @@
         try { _selObj = JSON.parse(localStorage.getItem('selectedCodeObject') || 'null'); } catch (e) { _selObj = null; }
         if (_selObj && (_selObj.type === 'ent' || _selObj.type === 'project') && _selObj.name) {
           try { localStorage.removeItem('selectedCodeObject'); } catch (e) {}
+          /* 回写检查目标 inspectTarget：一键巡查页（gov-inspect，gov 会话）读取——
+             本页消费种子后目标丢失；企业会话码上排查对象名走 checkHomeEntityName 既有机制（2026-12-23） */
+          try {
+            var _gs = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+            if (_gs && _gs.portalType === 'gov') localStorage.setItem('inspectTarget', JSON.stringify({ type: _selObj.type === 'project' ? 'project' : 'ent', name: _selObj.name, person: _selObj.person || '' }));
+          } catch (e) {}
           var _selCfg = MobilePageConfig.getHomeConfigForMode(_selObj.type === 'project' ? 'project' : 'basic');
           config = {
             portalType: 'ent',
@@ -1160,6 +1172,13 @@
             mainTabLabels: _selCfg.mainTabLabels,
             overrideName: true
           };
+          /* 外壳导航栏标题按码类型覆盖（2026-12-23 用户三问②）：gov 下钻对象时外壳按 gov 会话
+             显示「监管码」，swap 后应随对象类型显示「企业码/项目码」（setMobileNavTitle 动态接口，
+             action-detail 同款；返回/切页时外壳 updateNavBar 重刷自动复原） */
+          try {
+            var _pn = (window.parent && window.parent !== window) ? window.parent : null;
+            if (_pn && typeof _pn.setMobileNavTitle === 'function') _pn.setMobileNavTitle(_selCfg.codeTypeLabel);
+          } catch (e) {}
         }
         if (config && config.portalType) {
           // 企业名固定按样例「深圳市天道医药有限公司」展示，不被登录会话身份覆盖；
@@ -1176,8 +1195,10 @@
             var govBtn = document.getElementById('govPortalEntry');
             if (govBtn) govBtn.style.display = '';
           }
-          if (_isGov || _isProj) {
-            // 模式品牌按公共规范模式表渲染：快捷入口与主 Tab 标签，配置源 mobile-page-config.js?v=20261216a（2026-12-08）
+          if (_isGov || _isProj || config.overrideName) {
+            /* 2026-12-23 补 overrideName：gov 列表下钻企业（mode=basic）原漏标签覆盖——
+               四入口维持静态原文（码上排查/隐患统计/检查统计），与 gov 会话一键巡查映射脱节 */
+            // 模式品牌按公共规范模式表渲染：快捷入口与主 Tab 标签，配置源 mobile-page-config.js?v=20261223d（2026-12-08）
             var _qa = config.quickActions || [];
             var _ql = document.querySelectorAll('.ec-quick-label');
             for (var qi = 0; qi < _ql.length && qi < _qa.length; qi++) _ql[qi].textContent = _qa[qi].label;
@@ -1191,6 +1212,16 @@
             /* 2026-12-16 首屏压缩：gov 隐藏整个快捷入口容器（原只隐 grid，外层 margin-top 16 仍占位） */
             if (_qg && _qg.parentElement) _qg.parentElement.style.display = 'none';
           }
+          /* 2026-12-23 一键巡查图标：gov 会话（含列表下钻对象码页——swap 后 mode=basic/project
+             快捷区恢复显示）「码上排查」入口图标同步替换为一键巡查专属图标（盾牌+对勾），
+             与 SESSION_QUICK_LABEL_MAP img 字段同规则；企业/项目会话不命中维持 quick-check.png */
+          try {
+            var _giSess = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+            if (_giSess && _giSess.portalType === 'gov') {
+              var _qcImg = document.querySelector('.ec-quick-item img[src*="quick-check.png"]');
+              if (_qcImg) _qcImg.src = '../../安全码小程序/quick-gov-inspect.png';
+            }
+          } catch (e) {}
           var codeColors = {
             basic: '#52c41a',
             project: '#52c41a',
@@ -1495,7 +1526,7 @@
   <script src="../../js/shared/project-data.js?v=20261208"></script>
   <script src="../../js/key-place-data.js?v=20261208"></script>
   <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
-  <script src="../../js/mobile-page-config.js?v=20261216a"></script>
+  <script src="../../js/mobile-page-config.js?v=20261223d"></script>
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script src="../../js/shared/gov-objects.js?v=20261219a"></script>
   <script>initHomePage();</script>

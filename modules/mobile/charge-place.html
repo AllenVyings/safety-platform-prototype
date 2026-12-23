@@ -13,7 +13,7 @@
        ③ 状态列：绿✓=本周期已完成，灰✓=本周期未检查
        ④ 履职统计加时间筛选下拉（本年度默认/本季度/本月，2026-12-03 修订原「不筛时间」决策）；隐患统计固定「本月」
        ⑤ 履职统计 Tab = 单位分节 × 月度柱线组合图（应检总数/已检查数/履职完成率，双 Y 轴）；分节 = 关联企业（运营商/物业）+ 属地街道，名称取同套数据（key-place-data.js 关联企业池 / district-data.js 街道字典）；旧「人数码色统计+环形图+单位横条」全部删除
-       本页全部为示例数据（自洽口径），未接 mobile-page-config.js?v=20261216a。用户 2026-12-03 定稿：页面内不加任何示例徽标/说明字段（含更新时间后缀、状态图例），示例语义仅由图标 hover title 承载
+       本页全部为示例数据（自洽口径），未接 mobile-page-config.js?v=20261223d。用户 2026-12-03 定稿：页面内不加任何示例徽标/说明字段（含更新时间后缀、状态图例），示例语义仅由图标 hover title 承载
        2026-12-03 15:10 preview 确认后合入主原型 */
     .m-page {
       position: relative; overflow: hidden; background-color: var(--wc-page-bg);
@@ -393,6 +393,8 @@
       try { obj = JSON.parse(raw); } catch (e) {}
       try { localStorage.removeItem('selectedCodeObject'); } catch (e) {}
       if (!obj || obj.type !== type) return;
+      /* 回写检查目标 inspectTarget：一键巡查页（gov-inspect，gov 会话）读取——本页仅 gov 下钻进入（2026-12-23） */
+      try { localStorage.setItem('inspectTarget', JSON.stringify({ type: type, name: obj.name || '', person: obj.person || '' })); } catch (e) {}
       if (obj.name) {
         var nameEl = document.getElementById(nameElId);
         if (nameEl) nameEl.textContent = obj.name;
@@ -410,6 +412,14 @@
 
     /* 页面跳转：外壳内走 parent.navigateTo，独立打开直接跳 .html（goCodeChange 同款降级） */
     function goPage(page) {
+      /* gov 会话分流：检查入口=一键巡查专属页 gov-inspect（2026-12-23；静态 onclick 不随映射换 nav，
+         此处按会话分流；巡查目标已由 applySelectedCodeObject 回写 govInspectTarget） */
+      if (page === 'check-list') {
+        try {
+          var _gs = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+          if (_gs && _gs.portalType === 'gov') page = 'gov-inspect';
+        } catch (e) {}
+      }
       if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
         window.parent.mobileNavNeutral(page);
       } else {
@@ -574,6 +584,22 @@
 
     /* 初始化后应用列表页下钻传入的选中对象 */
     applySelectedCodeObject('keyplace','cpPlaceName','cpOwnerRow','.qr-detail-name');
+
+    /* gov 会话「码上排查」→「一键巡查」（2026-12-23：政府巡查语义，链路不变 check-list→check-execute）；
+       规则同 mobile-page-config.js SESSION_QUICK_LABEL_MAP，本页未接配置层故页面内直读会话 */
+    (function () {
+      var s = null;
+      try { s = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null'); } catch (e) {}
+      if (!s || s.portalType !== 'gov') return;
+      var labels = document.querySelectorAll('.cp-quick-label');
+      for (var i = 0; i < labels.length; i++) {
+        if (labels[i].textContent === '码上排查') labels[i].textContent = '一键巡查';
+      }
+      /* 一键巡查图标同步替换（2026-12-23）：盾牌+对勾专属图标，与文案映射同规则 */
+      var cpImgs = document.querySelectorAll('.cp-quick-icon img[src*="quick-check.png"]');
+      for (var j = 0; j < cpImgs.length; j++) cpImgs[j].src = '../../安全码小程序/quick-gov-inspect.png';
+    })();
+
     cpSyncDutyNames();
     cpRenderDuty();
   </script>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>一键巡查</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       一键巡查 · gov 专属检查发起页（2026-12-23，用户拍板方案 B：与企业码上排查拆独立页互不干扰）
+       实拍对标：《一键巡查下钻页》截图（真实系统）——白导航 + 检查信息卡（管控对象/检查时间/检查人）
+       + 「检查表选择」页面级标题 + 蓝渐变检查表卡（图标+表名+频次副行「1月1检」+›）
+       数据口径（用户拍板「动态预填」）：
+       - 管控对象 = selectedCodeObject（扫码/列表下钻直达，读取即消费）
+         或 inspectTarget（来源码页加载时回写——码页读取即消费会吃掉种子，
+         place-code/hazard-code/charge-place/enterprise-code 四码页在 applySelectedCodeObject/init 时写目标）
+       - 检查时间 = 当前时间（yyyy-MM-dd HH:mm:ss，与实拍秒级格式一致）
+       - 检查人 = gov 会话 userName（MOBILE_DEMO_SESSIONS 补字段，实拍「秦晓峰」锚定）；无会话兜底同值
+       检查表来源（用户拍板「接现有数据+频次文案」）：
+       - keyplace → key-place-data loadKeyPlaceData 档案 place_name 匹配 → scan_configs (cl_name+freq)
+       - ent/project → 统一源场所+危险源 scans 并集去重（_realStat tables 同口径）
+       - place/hazard → 统一源按对象名精确匹配 → scans
+       - 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」（如 每1月检查1次 → 1月1检）
+       空态：empty-data.png 插画+单行「暂未配置检查表」（真实系统实拍口径）
+       链路：点检查表卡 → checkTableName → check-execute（与企业共用执行页，PRD 定案）
+       头部：白底导航（实拍无照片渐变头部）
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #f5f6fa; }
+
+    /* ---- 独立打开兜底导航（外壳内不渲染；白底——实拍无渐变头部） ---- */
+    .gi-nav { flex: none; display: none; align-items: center; height: 44px; background: #fff; border-bottom: 0.5px solid rgba(0,0,0,.08); padding: 0 12px; position: relative; }
+    .gi-nav.standalone { display: flex; }
+    .gi-back { display: flex; align-items: center; gap: 2px; font-size: 14px; color: #1f2a3a; cursor: pointer; padding: 6px 8px 6px 0; flex: none; }
+    .gi-back:active { opacity: .6; }
+    .gi-back svg { width: 18px; height: 18px; }
+    .gi-nav-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: #111; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .gi-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+    .gi-body::-webkit-scrollbar { display: none; }
+
+    /* ---- 检查信息卡（实拍：白卡+深藏青区块标题+灰label黑value两端对齐）
+         字阶对齐上级页面（2026-12-23 用户反馈「下钻页字号比上级大档位突兀」——实拍绝对字号只取形态不取字号）：
+         区块标题 15/700（m-card-title 同档）/键值 label 12（--wc-font-small 档）/value 14（caption 档正文） ---- */
+    .gi-info-card { background: #fff; border-radius: 14px; margin: 12px 16px 0; padding: 18px 20px 8px; }
+    .gi-info-title { font-size: 15px; font-weight: 700; color: #1a2b50; margin-bottom: 6px; }
+    .gi-info-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; }
+    .gi-info-label { font-size: 12px; color: #8a94a6; flex: none; }
+    .gi-info-value { font-size: 14px; color: #1f2a3a; font-weight: 500; text-align: right; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gi-info-value.empty { color: #b3bac6; }
+
+    /* ---- 区块标题（实拍：页面级深藏青粗体，卡外；字阶=15/700 同上级页面区块标题档） ---- */
+    .gi-section-title { font-size: 15px; font-weight: 700; color: #1a2b50; padding: 22px 16px 0; }
+
+    /* ---- 检查表卡（实拍：蓝渐变大卡+对角光带+左白图标块+表名+频次副行+右›；表名 15/600、频次 12） ---- */
+    .gi-cl-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, #6d9bff 0%, #3a6ff0 55%, #2b5cd9 100%); cursor: pointer; }
+    .gi-cl-card:active { filter: brightness(.96); }
+    .gi-cl-card::after { content: ''; position: absolute; right: -30px; top: -46px; width: 150px; height: 130px; background: rgba(255,255,255,.14); transform: rotate(28deg); border-radius: 24px; pointer-events: none; }
+    .gi-cl-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.22); display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+    .gi-cl-icon svg { width: 22px; height: 22px; }
+    .gi-cl-main { flex: 1; min-width: 0; position: relative; z-index: 1; }
+    .gi-cl-name { font-size: 15px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gi-cl-freq { margin-top: 6px; font-size: 12px; color: rgba(255,255,255,.85); }
+    .gi-cl-arr { flex: none; color: #fff; font-size: 18px; position: relative; z-index: 1; }
+
+    /* ---- 空态（插画=既有 images/empty-data.png 180px；文案单行「暂未配置检查表」对齐真实系统实拍，2026-12-23） ---- */
+    .gi-empty { text-align: center; padding: 56px 32px 24px; }
+    .gi-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
+    .gi-empty-text { font-size: 13px; color: #6b7686; margin-bottom: 6px; }
+
+    .gi-foot { height: 28px; flex: none; }
+  </style>
+</head>
+<body>
+  <div class="m-page">
+    <!-- 独立打开兜底导航 -->
+    <div class="gi-nav" id="giNav">
+      <div class="gi-back" onclick="giBackStandalone()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></div>
+      <div class="gi-nav-title">一键巡查</div>
+    </div>
+
+    <div class="gi-body">
+      <!-- 检查信息 -->
+      <div class="gi-info-card">
+        <div class="gi-info-title">检查信息</div>
+        <div class="gi-info-row">
+          <span class="gi-info-label">管控对象</span>
+          <span class="gi-info-value empty" id="giObjName">--</span>
+        </div>
+        <div class="gi-info-row">
+          <span class="gi-info-label">检查时间</span>
+          <span class="gi-info-value" id="giCheckTime">--</span>
+        </div>
+        <div class="gi-info-row">
+          <span class="gi-info-label">检查人</span>
+          <span class="gi-info-value" id="giChecker">--</span>
+        </div>
+      </div>
+
+      <!-- 检查表选择 -->
+      <div class="gi-section-title">检查表选择</div>
+      <div id="giClList"></div>
+
+      <!-- 空态（无对象或对象无检查表配置，单行文案对齐实拍） -->
+      <div class="gi-empty" id="giEmpty" style="display:none;">
+        <img class="empty-img" src="images/empty-data.png" alt="">
+        <div class="gi-empty-text">暂未配置检查表</div>
+      </div>
+    </div>
+
+    <div class="gi-foot"></div>
+  </div>
+
+  <script src="../../js/shared/district-data.js?v=20261208"></script>
+  <script src="../../js/domain-data.js?v=20261216c"></script>
+  <script src="../../js/key-place-data.js?v=20261208"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+  <script src="../../js/mobile-session.js?v=20261208"></script>
+  <script>
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+    if (!IN_SHELL) document.getElementById('giNav').classList.add('standalone');
+
+    function giBackStandalone() {
+      if (IN_SHELL && typeof window.parent.mobileBack === 'function') { window.parent.mobileBack(); return; }
+      window.location.href = 'control-list.html';
+    }
+
+    /* 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」（实拍「1月1检」同构） */
+    function giFmtFreq(f) {
+      var m = /每(\d+)(日|周|月)检查(\d+)次/.exec(f || '');
+      if (!m) return f || '';
+      return m[1] + m[2] + m[3] + '检';
+    }
+
+    /* 对象 → 检查表列表（[{name, freq}]，name+freq 去重；用户拍板「接现有数据」） */
+    function giCollectChecklists(selObj) {
+      var out = [], seen = {};
+      function push(name, freq) {
+        if (!name) return;
+        var k = name + '|' + (freq || '');
+        if (seen[k]) return;
+        seen[k] = 1;
+        out.push({ name: name, freq: freq || '' });
+      }
+      if (!selObj || !selObj.type) return out;
+      try {
+        var type = selObj.type;
+        if (type === 'keyplace') {
+          /* 重点场所：档案 place_name 匹配 → scan_configs (cl_name+freq) */
+          if (typeof loadKeyPlaceData === 'function' && typeof DOMAIN_TABLE_DATA !== 'undefined') {
+            var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+            Object.keys(store).some(function (bk) {
+              return (store[bk] || []).some(function (p) {
+                if (p.place_name === selObj.name) {
+                  (p.scan_configs || []).forEach(function (c) { push(c.cl_name, c.freq); });
+                  return true;
+                }
+                return false;
+              });
+            });
+          }
+        } else if (type === 'ent') {
+          /* 企业主体：全部场所+危险源 scans 并集（管控档案表数统计同口径，T-009） */
+          (typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []).forEach(function (p) {
+            (p.scans || []).forEach(function (s) { push(s.name, s.freq); });
+          });
+          (typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []).forEach(function (h) {
+            (h.scans || []).forEach(function (s) { push(s.name, s.freq); });
+          });
+        } else if (type === 'project') {
+          /* 项目主体：项目场所+危险源 scans 并集（按 projectName 过滤） */
+          (typeof getUnifiedProjectPlaces === 'function' ? getUnifiedProjectPlaces() : []).forEach(function (p) {
+            if (selObj.name && p.projectName !== selObj.name) return;
+            (p.scans || []).forEach(function (s) { push(s.name, s.freq); });
+          });
+          (typeof getUnifiedProjectHazards === 'function' ? getUnifiedProjectHazards() : []).forEach(function (h) {
+            if (selObj.name && h.projectName !== selObj.name) return;
+            (h.scans || []).forEach(function (s) { push(s.name, s.freq); });
+          });
+        } else if (type === 'place') {
+          (typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []).forEach(function (p) {
+            if (p.name === selObj.name) (p.scans || []).forEach(function (s) { push(s.name, s.freq); });
+          });
+        } else if (type === 'hazard') {
+          (typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []).forEach(function (h) {
+            if (h.name === selObj.name) (h.scans || []).forEach(function (s) { push(s.name, s.freq); });
+          });
+        }
+      } catch (e) {}
+      return out;
+    }
+
+    /* 检查表 SVG（实拍：白色线性文档图标） */
+    var GI_DOC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+
+    function giRenderList(list) {
+      var box = document.getElementById('giClList');
+      if (!list.length) { box.innerHTML = ''; return; }
+      var html = '';
+      list.forEach(function (c) {
+        html +=
+          '<div class="gi-cl-card" onclick="giSelectCheck(\'' + String(c.name).replace(/'/g, "\\'") + '\')">' +
+            '<div class="gi-cl-icon">' + GI_DOC_SVG + '</div>' +
+            '<div class="gi-cl-main">' +
+              '<div class="gi-cl-name">' + c.name + '</div>' +
+              (c.freq ? '<div class="gi-cl-freq">' + giFmtFreq(c.freq) + '</div>' : '') +
+            '</div>' +
+            '<div class="gi-cl-arr">›</div>' +
+          '</div>';
+      });
+      box.innerHTML = html;
+    }
+
+    /* 选择检查表 → 执行页（与企业共用链路，PRD 定案） */
+    function giSelectCheck(name) {
+      try { localStorage.setItem('checkTableName', name); } catch (e) {}
+      navTo('check-execute');
+    }
+
+    (function giInit() {
+      /* 检查时间：当前时间（秒级，实拍格式 yyyy-MM-dd HH:mm:ss） */
+      try {
+        var n = new Date();
+        var pad = function (x) { return String(x).padStart(2, '0'); };
+        document.getElementById('giCheckTime').textContent =
+          n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()) + ' ' +
+          pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
+      } catch (e) {}
+
+      /* 检查人：gov 会话 userName（MOBILE_DEMO_SESSIONS 补字段，实拍「秦晓峰」锚定） */
+      var checker = '秦晓峰';
+      try {
+        var s = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+        if (s && s.portalType === 'gov' && s.userName) checker = s.userName;
+      } catch (e) {}
+      document.getElementById('giChecker').textContent = checker;
+
+      /* 管控对象：selectedCodeObject（直达，读取即消费）→ inspectTarget（来源码页回写，读取即消费） */
+      var obj = null;
+      try {
+        var raw = localStorage.getItem('selectedCodeObject');
+        if (raw) { obj = JSON.parse(raw); localStorage.removeItem('selectedCodeObject'); }
+      } catch (e) {}
+      if (!obj || !obj.name) {
+        try {
+          var raw2 = localStorage.getItem('inspectTarget');
+          if (raw2) { obj = JSON.parse(raw2); localStorage.removeItem('inspectTarget'); }
+        } catch (e) {}
+      }
+
+      if (!obj || !obj.name) {
+        document.getElementById('giObjName').textContent = '--';
+        document.getElementById('giEmpty').style.display = '';
+        return;
+      }
+      var nameEl = document.getElementById('giObjName');
+      nameEl.textContent = obj.name;
+      nameEl.classList.remove('empty');
+
+      var list = giCollectChecklists(obj);
+      if (!list.length) {
+        document.getElementById('giEmpty').style.display = '';
+        return;
+      }
+      giRenderList(list);
+    })();
+  </script>
+  <script src="../../js/annotations.js?v=20261223a"></script>
+</body>
+</html>
