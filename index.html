@@ -1258,10 +1258,14 @@
         mobileNavStack.pop();
         var prev = mobileNavStack[mobileNavStack.length - 1];
         /* ⭐返回目标=对象码页时恢复下钻种子备份（selectedCodeObject 已被首次进入消费，
-           不恢复则重载后 swap 不生效→gov 会话直渲监管码/企业码默认视图——2026-12-23 报障修复） */
+           不恢复则重载后 swap 不生效→gov 会话直渲监管码/企业码默认视图——2026-12-23 报障修复）。
+           ⭐栈根例外（三轮修复「返回根节点没回到监管码」）：根帧的 enterprise-code 是下钻起点
+           （gov 视图）与下钻帧同名——pop 后栈长 1=回到下钻前视图，**不恢复种子**（重载 init
+           无种子→gov 会话渲染=监管码 ✓ 用户预期）；仅中间帧（栈长>1）恢复 */
+        var _isRoot = mobileNavStack.length === 1;
         try {
           var _bak = localStorage.getItem('selectedCodeObjectDrill');
-          if (_bak && (prev === 'enterprise-code' || prev === 'charge-place' || prev === 'place-code' || prev === 'hazard-code')) {
+          if (_bak && !_isRoot && (prev === 'enterprise-code' || prev === 'charge-place' || prev === 'place-code' || prev === 'hazard-code')) {
             localStorage.setItem('selectedCodeObject', _bak);
             /* 返回到下钻对象码页时维持端组高亮（与 mobileNavDrill 同消歧——否则回退 gov 会话亮「首页（监管码）」，
                用户感知「链路丢了」）；备份 type=下钻对象类型 */
