@@ -952,6 +952,10 @@
         localStorage.setItem('domainHazardDrill', JSON.stringify({
           subcatId: _subcat.id, subcatName: _subcat.name, range: _hzRange, mode: _subcat.mode
         }));
+        /* 返回上下文种子在跳转时写入（2026-12-23 治本对齐 goIssueDrill 判例）——外壳返回键只弹栈
+           不调 iframe goBack，返回时写回会在外壳键场景丢失（loadSubcat 走 fallback 回 basic）；
+           跳转时写则外壳键/页内钮双路恢复，行为对齐 PRD §3.2「返回保持状态」描述 */
+        localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: _subcat.id, name: _subcat.name }));
       } catch (e) {}
       if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
         window.parent.mobileNavNeutral('domain-hazard-stats');
