@@ -1058,12 +1058,20 @@
        project 模式「基本信息」→ 下钻 project-info.html（项目详情）；
        basic 模式「基本信息」→ 下钻 enterprise-info.html（企业详情，对称落地 2026-12-16）；
        special（场所信息）/other 等模式维持原状无跳转，避免跨模式污染 */
+    /* ⭐生效模式镜像（2026-12-23 修复「gov 下钻对象码页点基本信息无反应」）：
+       gov 列表/看板下钻对象时 init swap 按 selectedCodeObject 渲染 basic/project 品牌（overrideName），
+       但运行时重调 getHomeConfig() 拿到的是 gov 会话原始 config（mode='gov'）→ onQuickMain 落死分支静默 return；
+       修=swap 分支记录生效模式 _effHomeMode，onQuickMain 优先读它（无 swap 时为 null 走会话 config） */
+    var _effHomeMode = null;
     function onQuickMain() {
       try {
-        var cfg = (typeof MobilePageConfig !== 'undefined' && MobilePageConfig.getHomeConfig) ? MobilePageConfig.getHomeConfig() : null;
-        if (!cfg) return;
-        if (cfg.mode === 'project') safeNavigate('project-info');
-        else if (cfg.mode === 'basic') safeNavigate('enterprise-info');
+        var mode = _effHomeMode;
+        if (!mode) {
+          var cfg = (typeof MobilePageConfig !== 'undefined' && MobilePageConfig.getHomeConfig) ? MobilePageConfig.getHomeConfig() : null;
+          mode = cfg ? cfg.mode : null;
+        }
+        if (mode === 'project') safeNavigate('project-info');
+        else if (mode === 'basic') safeNavigate('enterprise-info');
       } catch (e) { /* 静默：配置缺失时维持无响应现状 */ }
     }
 
@@ -1160,6 +1168,7 @@
             if (_gs && _gs.portalType === 'gov') localStorage.setItem('inspectTarget', JSON.stringify({ type: _selObj.type === 'project' ? 'project' : 'ent', name: _selObj.name, person: _selObj.person || '' }));
           } catch (e) {}
           var _selCfg = MobilePageConfig.getHomeConfigForMode(_selObj.type === 'project' ? 'project' : 'basic');
+          _effHomeMode = _selCfg.mode; /* 生效模式镜像：运行时点击函数（onQuickMain）按 swap 后模式分流 */
           config = {
             portalType: 'ent',
             mode: _selCfg.mode,
