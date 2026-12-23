@@ -87,6 +87,12 @@
           <span class="gi-info-label">管控对象</span>
           <span class="gi-info-value empty" id="giObjName">--</span>
         </div>
+        <!-- 位置信息行（2026-12-23 拍板按对象类型分叉：企业/项目主体对象显示〔位置=主体地址〕，
+             重点场所/危险源对象不显示——实拍充电桩 3 行/华生元企业 4 行印证分叉；无地址数据不显示不虚构） -->
+        <div class="gi-info-row" id="giAddrRow" style="display:none">
+          <span class="gi-info-label">位置信息</span>
+          <span class="gi-info-value" id="giAddr">--</span>
+        </div>
         <div class="gi-info-row">
           <span class="gi-info-label">检查时间</span>
           <span class="gi-info-value" id="giCheckTime">--</span>
@@ -115,6 +121,7 @@
   <script src="../../js/domain-data.js?v=20261216c"></script>
   <script src="../../js/key-place-data.js?v=20261208"></script>
   <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+  <script src="../../js/shared/project-data.js?v=20261208"></script>
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script>
     var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
@@ -130,6 +137,28 @@
       var m = /每(\d+)(日|周|月)检查(\d+)次/.exec(f || '');
       if (!m) return f || '';
       return m[1] + m[2] + m[3] + '检';
+    }
+
+    /* 主体地址查找（2026-12-23 位置信息行分叉）：ent=统一源演示主体 name 匹配 bizAddress；
+       project=SHARED_PROJECT_DATA projectName 匹配 address（16 项目全有地址）；无匹配返回空=不显示行不虚构 */
+    function giFindAddress(obj) {
+      try {
+        if (obj.type === 'ent') {
+          if (typeof getUnifiedEnterprise === 'function') {
+            var e = getUnifiedEnterprise();
+            if (e && e.name === obj.name && e.bizAddress) return e.bizAddress;
+          }
+        } else if (obj.type === 'project') {
+          if (typeof SHARED_PROJECT_DATA !== 'undefined') {
+            for (var i = 0; i < SHARED_PROJECT_DATA.length; i++) {
+              if (SHARED_PROJECT_DATA[i].projectName === obj.name && SHARED_PROJECT_DATA[i].address) {
+                return SHARED_PROJECT_DATA[i].address;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return '';
     }
 
     /* 对象 → 检查表列表（[{name, freq}]，name+freq 去重；用户拍板「接现有数据」） */
@@ -256,6 +285,16 @@
       var nameEl = document.getElementById('giObjName');
       nameEl.textContent = obj.name;
       nameEl.classList.remove('empty');
+
+      /* 位置信息行分叉（拍板 A）：企业/项目主体对象显示（数据驱动——有地址才显示），
+         重点场所/危险源对象维持 3 行 */
+      if (obj.type === 'ent' || obj.type === 'project') {
+        var addr = giFindAddress(obj);
+        if (addr) {
+          document.getElementById('giAddr').textContent = addr;
+          document.getElementById('giAddrRow').style.display = '';
+        }
+      }
 
       var list = giCollectChecklists(obj);
       if (!list.length) {

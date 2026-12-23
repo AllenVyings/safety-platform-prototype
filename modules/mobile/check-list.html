@@ -66,6 +66,12 @@
           <span class="cl-info-label">管控对象</span>
           <span class="cl-info-value empty" id="objName">--</span>
         </div>
+        <!-- 位置信息行（2026-12-23 拍板按对象类型分叉：企业/项目主体对象显示〔位置=主体地址〕，
+             场所/危险源来源对象不显示——实拍充电桩 3 行/华生元企业 4 行印证分叉；无地址数据不显示不虚构） -->
+        <div class="cl-info-row" id="clAddrRow" style="display:none">
+          <span class="cl-info-label">位置信息</span>
+          <span class="cl-info-value" id="clAddr">--</span>
+        </div>
         <div class="cl-info-row">
           <span class="cl-info-label">检查时间</span>
           <span class="cl-info-value" id="checkTime">--</span>
@@ -235,6 +241,29 @@
           localStorage.setItem('checkObjName', info.name);
         }
       } catch(e) {}
+
+      /* 位置信息行分叉（2026-12-23 拍板）：企业/项目主体对象（enterprise-code 来源）显示——
+         proj 会话=项目地址（getUnifiedProject name 匹配）/企业会话=经营地址（getUnifiedEnterprise name 匹配，
+         objMap.location 兜底）；place/hazard 来源对象维持 3 行；无地址数据不显示不虚构 */
+      if (src === 'enterprise-code' && info && info.name) {
+        var addr = '';
+        try {
+          var sessAddr = clSession();
+          if (sessAddr.mode === 'project' && typeof getUnifiedProject === 'function') {
+            var pj = getUnifiedProject();
+            if (pj && pj.projectName === info.name && pj.address) addr = pj.address;
+          }
+          if (!addr && typeof getUnifiedEnterprise === 'function') {
+            var en = getUnifiedEnterprise();
+            if (en && en.name === info.name && en.bizAddress) addr = en.bizAddress;
+          }
+        } catch (e) {}
+        if (!addr && info.location) addr = info.location;
+        if (addr) {
+          document.getElementById('clAddr').textContent = addr;
+          document.getElementById('clAddrRow').style.display = '';
+        }
+      }
 
       // 检查表动态渲染（来源对象/主体并集，统一源 scans）
       clRenderList(clCollectChecklists(src, targetName));
