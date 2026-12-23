@@ -274,7 +274,11 @@
       'scan': '扫一扫',
       'domain-hazard-stats': '隐患统计',
       'domain-issue-report': '问题上报',
-      'gov-inspect': '一键巡查'
+      'gov-inspect': '一键巡查',
+      /* 下钻详情页（G4 双外壳注册补漏 2026-12-23：pageInfo 有条目而 navTitle 缺——中性导航进入时
+         navBar 不 show=外壳内无返回键；与 index.html mobilePageInfo navTitle 对齐） */
+      'enterprise-info': '企业详情',
+      'project-info': '项目详情'
     };
     function switchTab(idx, mod) {
       tabs.forEach(function(t){t.classList.remove('active');});
@@ -391,6 +395,12 @@
         _t = _s ? _s.type : null;
       } catch (e) { _t = null; }
       _navKind = _t === 'project' ? 'proj' : (_t === 'ent' ? 'ent' : null);
+      /* ⭐下钻种子备份（2026-12-23 报障修复，与 index.html 外壳同款）：mobileBack 弹栈回对象码页
+         重载 init 时 selectedCodeObject 已读取即消费——备份供返回恢复，swap 态还原 */
+      try {
+        var _cur = localStorage.getItem('selectedCodeObject');
+        if (_cur) localStorage.setItem('selectedCodeObjectDrill', _cur);
+      } catch (e) {}
       navigateTo(mod); /* 直调不清 _navKind——mobileNavNeutral 首行会清端别致高亮回退会话消歧 */
       var _codeTitle = _t === 'project' ? '项目码' : (_t === 'ent' ? '企业码' : null);
       if (_codeTitle) {
@@ -404,6 +414,7 @@
     };
     window.mobileNavNeutral = function(mod, displayName) {
       _navKind = null;
+      /* 备份不清（与 index.html 外壳二轮修正同款）：neutral 前进导航（对象码页→详情）是正常链路 */
       navigateTo(mod);
       if (displayName) setInfoPage(displayName);
     };
@@ -529,8 +540,17 @@
       }
     }
     function mobileBack() {
-      if (previousModule) { navigateTo(previousModule); }
-      else { navigateTo('enterprise-code'); }
+      var prev = previousModule || 'enterprise-code';
+      /* ⭐返回目标=对象码页时恢复下钻种子备份（与 index.html 外壳同款，2026-12-23 报障修复）——
+         不恢复则重载后 swap 不生效→gov 会话直渲监管码 */
+      try {
+        var _bak = localStorage.getItem('selectedCodeObjectDrill');
+        if (_bak && (prev === 'enterprise-code' || prev === 'charge-place' || prev === 'place-code' || prev === 'hazard-code')) {
+          localStorage.setItem('selectedCodeObject', _bak);
+          localStorage.removeItem('selectedCodeObjectDrill');
+        }
+      } catch (e) {}
+      navigateTo(prev);
     }
     // 兼容别名：部分页面使用 parent.mobileNav() 调用 (H2)
     window.mobileNav = navigateTo;

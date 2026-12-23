@@ -1140,6 +1140,10 @@
       try {
         var _s = JSON.parse(localStorage.getItem('selectedCodeObject') || 'null');
         _t = _s ? _s.type : null;
+        /* ⭐下钻种子备份（2026-12-23 用户报障：监管码→领域小类→企业→基本信息→返回→直回监管码）：
+           mobileBack 弹栈回对象码页时 iframe 重载、init 重跑，但 selectedCodeObject 首次进入已读取即消费——
+           swap 不生效→回退 gov 会话视图（监管码）。备份一份供返回恢复（恢复后 init 重新消费，swap 态还原） */
+        if (_s) localStorage.setItem('selectedCodeObjectDrill', localStorage.getItem('selectedCodeObject'));
       } catch (e) { _t = null; }
       _navKind = _t === 'project' ? 'proj' : (_t === 'ent' ? 'ent' : null);
       _drillKeepStack = true;
@@ -1221,6 +1225,10 @@
       var _keep = _drillKeepStack;
       _drillKeepStack = false;
       if (!_keep) _drillMode = false;
+      /* ⭐备份不清（2026-12-23 二轮修正）：neutral 前进导航（对象码页→详情页）是正常链路，
+         返回链还要用备份——首版「非 drill 清备份」把该链路备份清掉致修复无效；
+         备份语义=最近一次下钻，mobileBack 恢复仅限返回目标=对象码页（栈语义天然正确），
+         下一次 drill 覆盖备份 */
       var info = mobilePageInfo[mod] || {};
       // Tab页面切换时重置栈，二级页面入栈；下钻进入保留栈
       if (info.isTab) {
@@ -1247,6 +1255,19 @@
       if (mobileNavStack.length > 1) {
         mobileNavStack.pop();
         var prev = mobileNavStack[mobileNavStack.length - 1];
+        /* ⭐返回目标=对象码页时恢复下钻种子备份（selectedCodeObject 已被首次进入消费，
+           不恢复则重载后 swap 不生效→gov 会话直渲监管码/企业码默认视图——2026-12-23 报障修复） */
+        try {
+          var _bak = localStorage.getItem('selectedCodeObjectDrill');
+          if (_bak && (prev === 'enterprise-code' || prev === 'charge-place' || prev === 'place-code' || prev === 'hazard-code')) {
+            localStorage.setItem('selectedCodeObject', _bak);
+          }
+        } catch (e) {}
+        /* ⭐返回导航保栈（2026-12-23 二轮修复）：返回到 Tab 页（enterprise-code）时包装层若不带 keep
+           会重置栈→连续返回断链（二次 mobileBack 走 else 回企业码不回来源页）；keep 同时保 _drillMode
+           →返回到下钻 Tab 页返回键保持，可连续返回；栈已弹到根（length 1）时不 keep→Tab 常态返回键消失；
+           Tab 栏/菜单导航（非 keep）清下钻态复原 */
+        _drillKeepStack = mobileNavStack.length > 1;
         window.mobileNav(prev);
       } else {
         window.mobileNav('enterprise-code');

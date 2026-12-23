@@ -441,7 +441,12 @@
        外壳走 mobileNavDrill（2026-12-23 用户三问：Tab 页下钻保栈可返回+高亮按对象类型转端组，
        旧外壳/无接口降级 mobileNavNeutral），独立打开直接跳 .html */
     function goCode(page, type, name, person) {
-      try { localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person })); } catch (e) {}
+      try {
+        localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person }));
+        /* 跳转时写回当前小类（goIssueDrill 同款判例：外壳返回键只弹栈不调 goBack，返回时写回会丢——
+           看板经对象码页→详情→返回重载时 selectedDomainSubcat 已消费，不写回则 loadSubcat 走 fallback 回 basic） */
+        if (_subcat) localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: _subcat.id, name: _subcat.name }));
+      } catch (e) {}
       var _p = (window.parent && window.parent !== window) ? window.parent : null;
       var _nav = _p && (_p.mobileNavDrill || _p.mobileNavNeutral);
       if (typeof _nav === 'function') {
