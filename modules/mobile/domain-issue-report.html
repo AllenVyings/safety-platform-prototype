@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>问题上报</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ============================================================
+       问题上报 · 移动端 gov 劝导路口看板「问题上报」下钻轻页（2026-12-23 T-007 遗留销项）
+       入口：domain-objects.html other 看板③「问题上报」四分类格（事故类/隐患类/拥堵类/合计）
+       实拍对标：《领域小类看板-劝导路口-问题上报事故类型.png》+ 三张详情弹层图
+       传参：localStorage issueReportSeed { type: 'accident'|'hazard'|'jam'|'all' } 读取即消费（初始分类）
+       形态（实拍）：搜索框（请输入搜索关键词）+ 四 chip（全部/事故/隐患/拥堵，active 蓝底白字）+
+       问题条目列表（类型徽章灰底白字+日期时间+描述两行截断+›）→ 点击条目 →
+       底部弹层「问题详情」（类型色带橙字浅橙底+上报地址+上报时间+详情描述+问题拍照 N 张带标签）
+       头部：白底导航（2026-12-23 用户拍板：看板头部维持白底，实拍蓝渐变不采——四模式一致）
+       数据：ISSUE_DEMO 拟真演示条目（事故 4/隐患 3/拥堵 3，实拍「两车追尾」描述与时间口径锚定）；
+       看板合计数字（2903）为板块口径，列表页为演示条目抽样——PRD §8 记录
+       返回：写回 selectedDomainSubcat 恢复劝导路口上下文（同隐患统计下钻拍板：回看板保持状态），
+       外壳返回键走 mobileBack 返回栈
+       ============================================================ */
+    * { box-sizing: border-box; }
+    .m-page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #f2f6fc; }
+
+    /* ---- 独立打开兜底导航（外壳内不渲染；白底——头部拍板同看板） ---- */
+    .dh-nav { flex: none; display: none; align-items: center; height: 44px; background: #fff; border-bottom: 0.5px solid rgba(0,0,0,.08); padding: 0 12px; position: relative; }
+    .dh-nav.standalone { display: flex; }
+    .dh-back { display: flex; align-items: center; gap: 2px; font-size: 14px; color: #1f2a3a; cursor: pointer; padding: 6px 8px 6px 0; flex: none; }
+    .dh-back:active { opacity: .6; }
+    .dh-back svg { width: 18px; height: 18px; }
+    .dh-nav-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: #111; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .dh-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 10px 12px 24px; }
+    .dh-body::-webkit-scrollbar { display: none; }
+
+    /* ---- 搜索框（实拍：白底圆角大框+灰放大镜+placeholder「请输入搜索关键词」） ---- */
+    .ir-search { flex: none; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .ir-search svg { width: 17px; height: 17px; flex: none; }
+    .ir-search input { flex: 1; min-width: 0; border: none; outline: none; font-size: 15px; color: #1f2a3a; background: transparent; }
+    .ir-search input::placeholder { color: #b3bac6; }
+
+    /* ---- 四分类 chip（实拍：描边胶囊，active 蓝底白字） ---- */
+    .ir-chips { flex: none; display: flex; gap: 10px; margin-bottom: 12px; }
+    .ir-chip { padding: 5px 14px; font-size: 14px; border-radius: 8px; border: 1px solid #1677ff; color: #1677ff; background: #fff; cursor: pointer; white-space: nowrap; }
+    .ir-chip.active { background: #1677ff; color: #fff; font-weight: 600; }
+
+    /* ---- 问题条目卡（实拍：白卡+徽章+时间+描述两行截断+›） ---- */
+    .ir-item { background: #fff; border-radius: 12px; padding: 13px 14px 14px; margin-bottom: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    .ir-item:active { background: #f6f9ff; }
+    .ir-item-main { flex: 1; min-width: 0; }
+    .ir-item-hd { display: flex; align-items: center; gap: 10px; }
+    .ir-badge { flex: none; padding: 3px 9px; font-size: 13px; border-radius: 6px; background: #6b7280; color: #fff; font-weight: 500; }
+    .ir-time { font-size: 14px; color: #9aa3b2; }
+    .ir-desc { margin-top: 8px; font-size: 14px; color: #1f2a3a; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ir-item .arr { flex: none; color: #b8c0cc; font-size: 18px; }
+    .ir-empty { text-align: center; padding: 40px 0 20px; font-size: 13px; color: #9aa3b2; }
+
+    /* ---- 问题详情底部弹层（实拍：白 sheet+标题行+X+类型色带+字段组+问题拍照） ---- */
+    .ir-mask { position: absolute; inset: 0; background: rgba(15,23,42,.45); opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 90; }
+    .ir-mask.show { opacity: 1; pointer-events: auto; }
+    .ir-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 91; background: #fff; border-radius: 16px 16px 0 0; transform: translateY(100%); transition: transform .26s ease-out; max-height: 82%; display: flex; flex-direction: column; }
+    .ir-sheet.show { transform: translateY(0); }
+    .ir-sheet-hd { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 12px; border-bottom: 1px solid #eef1f6; }
+    .ir-sheet-hd b { font-size: 17px; font-weight: 700; color: #111; }
+    .ir-close { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #111; }
+    .ir-close svg { width: 18px; height: 18px; }
+    .ir-sheet-bd { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 14px 16px 22px; }
+    .ir-sheet-bd::-webkit-scrollbar { display: none; }
+
+    .ir-band { display: flex; align-items: center; gap: 12px; background: #fff1e6; border-radius: 12px; padding: 16px 16px; }
+    .ir-band svg { width: 30px; height: 30px; flex: none; }
+    .ir-band b { font-size: 18px; font-weight: 700; color: #ff7a1a; }
+
+    .ir-field { display: flex; gap: 10px; margin-top: 16px; }
+    .ir-field .ico { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+    .ir-field .bd { flex: 1; min-width: 0; }
+    .ir-field .lb { font-size: 13px; color: #8a93a3; }
+    .ir-field .v { margin-top: 5px; font-size: 15px; color: #1f2a3a; line-height: 1.55; }
+
+    .ir-photos { margin-top: 20px; }
+    .ir-photos h4 { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #111; }
+    .ir-photo-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .ir-photo { position: relative; width: 118px; height: 88px; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #8fa9c4 0%, #5d7690 55%, #3f556e 100%); }
+    .ir-photo.p2 { background: linear-gradient(135deg, #a7b8c9 0%, #7189a1 55%, #4a6178 100%); }
+    .ir-photo svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; color: rgba(255,255,255,.85); }
+    .ir-photo i { position: absolute; left: 8px; bottom: 6px; font-style: normal; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  </style>
+</head>
+<body>
+  <div class="m-page" id="mPage">
+    <div class="dh-nav" id="dhNav"></div>
+    <div class="dh-body" id="dhBody">
+      <div class="ir-search">
+        <svg viewBox="0 0 20 20" fill="none" stroke="#9aa3b2" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="6.2"/><path d="M13.6 13.6L17 17"/></svg>
+        <input id="irKw" type="text" placeholder="请输入搜索关键词" oninput="renderList()">
+      </div>
+      <div class="ir-chips" id="irChips"></div>
+      <div id="irList"></div>
+    </div>
+    <div class="ir-mask" id="irMask" onclick="closeSheet()"></div>
+    <div class="ir-sheet" id="irSheet"></div>
+  </div>
+  <script>
+    var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
+
+    /* ========== 传参：issueReportSeed 读取即消费（看板③四格点击写入——初始分类） ========== */
+    var _seedType = 'all';
+    try {
+      var _seed = JSON.parse(localStorage.getItem('issueReportSeed') || 'null');
+      localStorage.removeItem('issueReportSeed');
+      if (_seed && _seed.type) _seedType = _seed.type;
+    } catch (e) {}
+
+    /* ========== 类型元数据：徽章文案/色带文案/图标（实拍三类同套浅橙色带，图标形态各异） ========== */
+    var TYPE_META = {
+      accident: { badge: '事故', band: '事故类' },
+      hazard:   { badge: '隐患', band: '隐患类' },
+      jam:      { badge: '拥堵', band: '拥堵类' }
+    };
+    var CHIP_ORDER = ['all', 'accident', 'hazard', 'jam'];
+    var CHIP_LABEL = { all: '全部', accident: '事故', hazard: '隐患', jam: '拥堵' };
+
+    /* ========== 演示条目（拟真：实拍「两车追尾」描述与 05-15 11:00 时间口径锚定） ========== */
+    var ISSUE_DEMO = [
+      { id: 1,  type: 'accident', time: '05-15 11:00', date: '2026-05-15 11:00:30', addr: '南山区南山大道与深南大道交汇处', desc: '两车追尾，占用左侧车道通行，路面碰撞严重，轻微漏油，无人员受伤，需拖车。', photos: ['事故全景', '车辆受损'] },
+      { id: 2,  type: 'accident', time: '05-12 09:20', date: '2026-05-12 09:20:00', addr: '南山区科苑大道与深南大道交汇处', desc: '电动车与轿车碰撞，电动车轻微受损，人员无碍，现场已引导撤离。', photos: ['现场全景', '车辆受损'] },
+      { id: 3,  type: 'accident', time: '05-08 17:45', date: '2026-05-08 17:45:12', addr: '南山区南海大道怡园路口', desc: '三车追尾占用两条车道，路面碎片散落，交警到场处置。', photos: ['事故全景', '路面碎片'] },
+      { id: 4,  type: 'accident', time: '05-02 08:10', date: '2026-05-02 08:10:41', addr: '南山区沙河西路与留仙大道交汇处', desc: '货车变道剐蹭轿车，车辆轻微受损，无人员受伤。', photos: ['剐蹭部位', '现场全景'] },
+      { id: 5,  type: 'hazard',   time: '05-15 11:00', date: '2026-05-15 11:00:30', addr: '南山区南山大道与深南大道交汇处', desc: '路口信号灯故障闪烁黄灯，早晚高峰通行混乱，存在冲突风险。', photos: ['信号灯故障', '路口全景'] },
+      { id: 6,  type: 'hazard',   time: '05-11 14:30', date: '2026-05-11 14:30:05', addr: '南山区留仙大道塘朗山路口', desc: '路口减速提示标识缺失，车辆通过速度较快，存在安全隐患。', photos: ['标识缺失', '路口全景'] },
+      { id: 7,  type: 'hazard',   time: '05-06 10:05', date: '2026-05-06 10:05:22', addr: '南山区宝深路科苑南路口', desc: '路面坑洼破损，雨天积水易溅湿行人，非机动车绕行借用机动车道。', photos: ['路面破损', '积水区域'] },
+      { id: 8,  type: 'jam',      time: '05-15 11:00', date: '2026-05-15 11:00:30', addr: '南山区南山大道与深南大道交汇处', desc: '早晚高峰车流叠加，路口排队长度超 300 米，通行效率低。', photos: ['高峰排队', '路口全景'] },
+      { id: 9,  type: 'jam',      time: '05-13 16:20', date: '2026-05-13 16:20:18', addr: '南山区科苑南路高新南路口', desc: '地铁施工占道围挡，路口通行能力下降，出现短时拥堵。', photos: ['施工占道', '排队车流'] },
+      { id: 10, type: 'jam',      time: '05-09 08:35', date: '2026-05-09 08:35:44', addr: '南山区南海大道东滨路口', desc: '事故处理未完毕临时管制，后方车流积压约 200 米。', photos: ['临时管制', '车流积压'] }
+    ];
+
+    var _curType = _seedType;
+    var _curItem = null;
+
+    function _esc(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    /* 分类图标（实拍：事故=实心三角警告/隐患=三角!/拥堵=路障；色带统一橙系） */
+    function bandIcon(type) {
+      if (type === 'accident') return '<svg viewBox="0 0 30 30" fill="none"><path d="M15 4L27 25H3L15 4z" fill="#ff9d4d"/><path d="M15 11v7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="15" cy="21.4" r="1.5" fill="#fff"/></svg>';
+      if (type === 'hazard') return '<svg viewBox="0 0 30 30" fill="none"><path d="M15 5.5L26 24.5H4L15 5.5z" fill="#ff8a3d" fill-opacity=".92"/><path d="M15 12v6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="15" cy="21" r="1.6" fill="#fff"/></svg>';
+      return '<svg viewBox="0 0 30 30" fill="none"><path d="M6 24V10h4v14H6z" fill="#ff8a3d"/><path d="M14 24V6h4v18h-4z" fill="#ff9d4d"/><path d="M22 24v-9h4v9h-4z" fill="#ff8a3d"/><path d="M4 24h24" stroke="#ffb87a" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    }
+    function fieldIco(kind) {
+      if (kind === 'addr') return '<svg viewBox="0 0 18 18" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 16s5.5-4.6 5.5-8.7A5.5 5.5 0 009 1.8a5.5 5.5 0 00-5.5 5.5C3.5 11.4 9 16 9 16z"/><circle cx="9" cy="7.2" r="1.9"/></svg>';
+      if (kind === 'time') return '<svg viewBox="0 0 18 18" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="9" r="7"/><path d="M9 5.2V9l2.6 1.6"/></svg>';
+      return '<svg viewBox="0 0 18 18" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round"><rect x="2.6" y="3" width="12.8" height="12" rx="1.6"/><path d="M5.6 6.6h6.8M5.6 9.4h6.8M5.6 12.2h4"/></svg>';
+    }
+    function photoIco() {
+      return '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="20" height="15" rx="2.4"/><path d="M3 12h20"/><circle cx="13" cy="16.6" r="3.2"/></svg>';
+    }
+
+    /* ========== 渲染：chip + 列表（chip 筛选 + 搜索即输即筛） ========== */
+    function renderChips() {
+      document.getElementById('irChips').innerHTML = CHIP_ORDER.map(function(t) {
+        return '<span class="ir-chip' + (t === _curType ? ' active' : '') + '" data-type="' + t + '" onclick="pickChip(\'' + t + '\')">' + CHIP_LABEL[t] + '</span>';
+      }).join('');
+    }
+
+    function pickChip(t) {
+      _curType = t;
+      renderChips();
+      renderList();
+    }
+
+    function renderList() {
+      var kw = (document.getElementById('irKw').value || '').trim().toLowerCase();
+      var rows = ISSUE_DEMO.filter(function(it) {
+        if (_curType !== 'all' && it.type !== _curType) return false;
+        if (!kw) return true;
+        return (it.addr + it.desc).toLowerCase().indexOf(kw) >= 0;
+      });
+      if (!rows.length) {
+        document.getElementById('irList').innerHTML = '<div class="ir-empty">当前条件下暂无问题上报记录</div>';
+        return;
+      }
+      document.getElementById('irList').innerHTML = rows.map(function(it) {
+        var meta = TYPE_META[it.type];
+        return '<div class="ir-item" onclick="openSheet(' + it.id + ')">' +
+          '<div class="ir-item-main">' +
+          '<div class="ir-item-hd"><span class="ir-badge">' + meta.badge + '</span><span class="ir-time">' + it.time + '</span></div>' +
+          '<div class="ir-desc">' + _esc(it.desc) + '</div>' +
+          '</div><span class="arr">&#8250;</span></div>';
+      }).join('');
+    }
+
+    /* ========== 详情底部弹层（实拍四组：类型色带/上报地址/上报时间/详情描述 + 问题拍照） ========== */
+    function openSheet(id) {
+      var it = ISSUE_DEMO.filter(function(x) { return x.id === id; })[0];
+      if (!it) return;
+      _curItem = it;
+      var meta = TYPE_META[it.type];
+      document.getElementById('irSheet').innerHTML =
+        '<div class="ir-sheet-hd"><b>问题详情</b>' +
+        '<span class="ir-close" onclick="closeSheet()"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l10 10M14 4L4 14"/></svg></span></div>' +
+        '<div class="ir-sheet-bd">' +
+        '<div class="ir-band">' + bandIcon(it.type) + '<b>' + meta.band + '</b></div>' +
+        '<div class="ir-field"><span class="ico">' + fieldIco('addr') + '</span><div class="bd"><div class="lb">上报地址</div><div class="v">' + _esc(it.addr) + '</div></div></div>' +
+        '<div class="ir-field"><span class="ico">' + fieldIco('time') + '</span><div class="bd"><div class="lb">上报时间</div><div class="v">' + it.date + '</div></div></div>' +
+        '<div class="ir-field"><span class="ico">' + fieldIco('desc') + '</span><div class="bd"><div class="lb">详情描述</div><div class="v">' + _esc(it.desc) + '</div></div></div>' +
+        '<div class="ir-photos"><h4>问题拍照（' + it.photos.length + '张）</h4><div class="ir-photo-row">' +
+        it.photos.map(function(p, i) {
+          return '<div class="ir-photo' + (i % 2 ? ' p2' : '') + '">' + photoIco() + '<i>' + _esc(p) + '</i></div>';
+        }).join('') +
+        '</div></div></div>';
+      document.getElementById('irMask').classList.add('show');
+      document.getElementById('irSheet').classList.add('show');
+    }
+
+    function closeSheet() {
+      document.getElementById('irMask').classList.remove('show');
+      document.getElementById('irSheet').classList.remove('show');
+    }
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeSheet(); });
+
+    /* ========== 返回（同隐患统计拍板：回看板保持状态——写回劝导路口上下文） ========== */
+    function goBack() {
+      try { localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: 'TRANS_001', name: '劝导路口' })); } catch (e) {}
+      if (window.parent && window.parent !== window) {
+        if (typeof window.parent.mobileBack === 'function') { window.parent.mobileBack(); return; }
+        if (typeof window.parent.mobileNavNeutral === 'function') { window.parent.mobileNavNeutral('domain-objects'); return; }
+        if (typeof window.parent.navigateTo === 'function') { window.parent.navigateTo('domain-objects'); return; }
+      }
+      window.location.href = 'domain-objects.html';
+    }
+
+    /* ========== 独立打开兜底导航 + 渲染 ========== */
+    var nav = document.getElementById('dhNav');
+    if (!IN_SHELL && nav) {
+      nav.className = 'dh-nav standalone';
+      nav.innerHTML =
+        '<span class="dh-back" onclick="goBack()"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg>返回</span>' +
+        '<span class="dh-nav-title">问题上报</span>';
+    }
+    renderChips();
+    renderList();
+  </script>
+  <script src="../../js/annotations.js?v=20261223a"></script>
+</body>
+</html>

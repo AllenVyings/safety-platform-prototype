@@ -153,12 +153,21 @@
     .st-check-grid { display: flex; align-items: center; margin-top: 12px; column-gap: 6px; }
     .st-check-grid .cell { flex: 1; text-align: center; }
     .st-check-grid .cell .n { font-size: 18px; font-weight: 800; color: #1f2a3a; line-height: 1.15; }
-    .st-check-grid .cell .lb { font-size: 13px; color: #8a93a3; margin-top: 3px; }
+    .st-check-grid .cell .lb { font-size: 13px; color: #8a93a3; margin-top: 3px; white-space: nowrap; }
     /* 履职完成率：数字与标签上下居中；浅蓝文档图标作为底衬，完整覆盖「数字+标签」两行（约 1.6 倍文字块高） */
     .st-rate { flex: none; position: relative; text-align: center; margin: 0 6px 0 10px; min-width: 112px; min-height: 104px; display: flex; flex-direction: column; justify-content: center; }
     .st-rate .doc-ico { position: absolute; left: 50%; top: 50%; width: 108px; height: 100px; margin: -50px 0 0 -54px; z-index: 0; pointer-events: none; opacity: .9; }
     .st-rate .n { position: relative; z-index: 1; font-size: 20px; font-weight: 800; color: #12b866; letter-spacing: -.3px; line-height: 1.1; }
     .st-rate .lb { position: relative; z-index: 1; font-size: 13px; color: #1f2a3a; margin-top: 4px; }
+    /* other 模式问题上报四分类格（2026-12-23 实拍对标：donut 居中在上+四格 2×2 全宽在下，白底描边圆角） */
+    .st-issue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .st-issue-cell { display: flex; align-items: center; background: #fff; border: 1px solid #e4ebf5; border-radius: 10px; padding: 13px 14px; }
+    .st-issue-cell .lb { font-size: 14px; color: #5a6472; }
+    .st-issue-cell b { margin-left: auto; font-size: 16px; font-weight: 700; color: #8a93a3; }
+    .st-issue-cell b.c-warn { color: #ff9f1c; }
+    .st-issue-cell b.c-risk { color: #ff4d4f; }
+    .st-issue-cell b.c-blue { color: #2f7bff; }
+    .st-issue-cell .arr { margin-left: 8px; color: #b6bdc9; font-size: 15px; }
 
     /* 隐患情况：donut + 右侧描边行 */
     .st-hz { display: flex; align-items: center; gap: 12px; }
@@ -309,7 +318,11 @@
     var MODE_DASH_CONFIG = {
       basic:   { listTab: '企业列表', mainType: 'ent',      totalLabel: '企业总数', duo: true,  task: true,  person: 'rank',  group6: 'street' },
       project: { listTab: '统计列表', mainType: 'project',  totalLabel: '项目总数', duo: true,  task: true,  person: 'party', group6: 'supgroup' },
-      special: { listTab: '场所列表', mainType: 'keyplace', totalLabel: '总数',     duo: false, task: false, person: 'duty',  group6: 'street' }
+      special: { listTab: '场所列表', mainType: 'keyplace', totalLabel: '总数',     duo: false, task: false, person: 'duty',  group6: 'street' },
+      /* other=劝导路口看板（2026-12-23 实拍对标「领域小类看板-劝导路口.png」）：4 区块独立渲染（renderOtherStats）——
+         ①底数（路口总数）②打卡情况 ③问题上报 ⑥街道路口码专题统计；Tab=「路口列表」（第五种文案）；
+         无②场所危险源底数/⑤人员履职/⑦任务配置（实拍未出现） */
+      other:   { listTab: '路口列表', mainType: 'ent',      totalLabel: '路口总数', duo: false, task: false, person: 'none',  group6: 'street', otherMode: true, streetTitle: '街道路口码专题统计' }
     };
 
     /* ========== 传参：selectedDomainSubcat 读取即消费（id 为主、name 兜底）；
@@ -492,6 +505,108 @@
       return (b - t) <= days * 86400000;
     }
 
+    /* ========== other 模式（劝导路口）看板拟真演示数据（2026-12-23 实拍对标）==========
+       劝导路口无管控对象档案（govCollectObjects 仅聚合企业/项目/重点场所三类）——数字为拟真演示口径：
+       实拍关键数字锚定（底数 1980/20/360/1600、打卡应打卡 3740+完成率 84.5%、问题合计 2903）+
+       其余自洽推算（scan+unscan=should、accident+hazard+jam=total、8 街道合计=底数）；
+       真实数据接入挂 PRD §8 G6 待办（同 G7 基层基础口径） */
+    var OTHER_DEMO = {
+      base: { total: 1980, red: 20, yellow: 360, green: 1600 },
+      clock: {
+        d7:  { scan: 812,   unscan: 148,  should: 960 },
+        d30: { scan: 3161,  unscan: 579,  should: 3740 },
+        y1:  { scan: 13126, unscan: 2364, should: 15490 }
+      },
+      issue: {
+        d7:  { accident: 670,   hazard: 6,  jam: 8,   done: 632 },
+        d30: { accident: 2847,  hazard: 20, jam: 36,  done: 2685 },
+        y1:  { accident: 10984, hazard: 88, jam: 290, done: 10497 }
+      },
+      streets: [
+        { street: '南山街道', red: 6,  yellow: 118, green: 528 },
+        { street: '南头街道', red: 4,  yellow: 82,  green: 346 },
+        { street: '西丽街道', red: 2,  yellow: 25,  green: 108 },
+        { street: '桃源街道', red: 3,  yellow: 18,  green: 96 },
+        { street: '粤海街道', red: 1,  yellow: 26,  green: 130 },
+        { street: '沙河街道', red: 2,  yellow: 45,  green: 172 },
+        { street: '招商街道', red: 1,  yellow: 24,  green: 108 },
+        { street: '蛇口街道', red: 1,  yellow: 22,  green: 112 }
+      ]
+    };
+
+    /* ========== other 模式（劝导路口）真实看板渲染（2026-12-23 T-007 遗留销项）==========
+       4 区块（实拍对标）：①基础底数（路口总数+三色）/②打卡情况（时间档三档+打卡口径四指标，
+       无「企业检查|政府检查」双切换——路口打卡不分检查主体）/③问题上报（已处理率 donut 两态+
+       四分类格：事故类/隐患类/拥堵类/合计，批次 2 接下钻链）/⑥街道路口码专题统计（8 街道办，
+       标题随模式变体，行点击下钻同 basic ⑥）。数据=OTHER_DEMO 拟真演示口径 */
+    function renderOtherStats(cfg, box) {
+      var D = OTHER_DEMO;
+
+      /* ① 基础底数：路口总数+三色（实拍同构） */
+      var b1 =
+        '<div class="st-card"><h3>基础底数</h3>' +
+        '<div class="st-kpis">' +
+        '<div class="st-kpi"><div class="num">' + D.base.total + '</div><div class="lb">' + cfg.totalLabel + '</div></div>' +
+        '<div class="st-kpi c-red"><div class="num">' + D.base.red + '</div><div class="lb">红码</div></div>' +
+        '<div class="st-kpi c-yellow"><div class="num">' + D.base.yellow + '</div><div class="lb">黄码</div></div>' +
+        '<div class="st-kpi c-green"><div class="num">' + D.base.green + '</div><div class="lb">绿码</div></div>' +
+        '</div></div>';
+
+      /* ② 打卡情况：时间档三档（复用 _ckRange 状态机）+四指标打卡口径 */
+      var ck = D.clock[_ckRange] || D.clock.d30;
+      var ckRate = ck.should ? Math.round(ck.scan / ck.should * 1000) / 10 : 0;
+      var rangeTabs = '<div class="st-times">' +
+        '<span class="' + (_ckRange === 'd7' ? 'active' : '') + '" onclick="dashCkRange(\'d7\')">最近7天</span>' +
+        '<span class="' + (_ckRange === 'd30' ? 'active' : '') + '" onclick="dashCkRange(\'d30\')">最近30天</span>' +
+        '<span class="' + (_ckRange === 'y1' ? 'active' : '') + '" onclick="dashCkRange(\'y1\')">最近一年</span></div>';
+      var b2 =
+        '<div class="st-card"><div class="st-task-head"><h3 style="margin:0;">打卡情况</h3>' + rangeTabs + '</div>' +
+        '<div class="st-check-grid">' +
+        '<div class="cell"><div class="n">' + ck.scan + '</div><div class="lb">打卡次数</div></div>' +
+        '<div class="cell"><div class="n">' + ck.unscan + '</div><div class="lb">未打卡次数</div></div>' +
+        '<div class="cell"><div class="n">' + ck.should + '</div><div class="lb">应打卡次数</div></div>' +
+        '<div class="st-rate">' +
+        '<svg class="doc-ico" viewBox="0 0 24 26" preserveAspectRatio="none" fill="none"><path d="M4 3a2 2 0 012-2h8l6 6v16a2 2 0 01-2 2H6a2 2 0 01-2-2V3z" fill="#dceafc"/><path d="M14 1l6 6h-5a1 1 0 01-1-1V1z" fill="#bcd7f7"/><rect x="7.5" y="12" width="9" height="1.8" rx="0.9" fill="#fff"/><rect x="7.5" y="16" width="9" height="1.8" rx="0.9" fill="#fff"/></svg>' +
+        '<div class="n">' + ckRate + '%</div><div class="lb">打卡完成率</div></div>' +
+        '</div></div>';
+
+      /* ③ 问题上报：已处理率 donut（复用 _dashDonut 两态）+四分类格（实拍色：隐患橙/拥堵红/合计蓝） */
+      var is = D.issue[_hzRange] || D.issue.d30;
+      var isTotal = is.accident + is.hazard + is.jam;
+      var isDone = Math.min(is.done, isTotal);
+      var isPct = isTotal ? Math.round(isDone / isTotal * 1000) / 10 : 0;
+      var hzRangeTabs = '<div class="st-times">' +
+        '<span class="' + (_hzRange === 'd7' ? 'active' : '') + '" onclick="dashHzRange(\'d7\')">最近7天</span>' +
+        '<span class="' + (_hzRange === 'd30' ? 'active' : '') + '" onclick="dashHzRange(\'d30\')">最近30天</span>' +
+        '<span class="' + (_hzRange === 'y1' ? 'active' : '') + '" onclick="dashHzRange(\'y1\')">最近一年</span></div>';
+      function issueCell(label, cls, n, type) {
+        return '<div class="st-issue-cell" style="cursor:pointer;" onclick="goIssueDrill(\'' + type + '\')"><span class="lb">' + label + '</span><b class="' + cls + '">' + n + '</b><span class="arr">&#8250;</span></div>';
+      }
+      var b3 =
+        '<div class="st-card"><div class="st-task-head"><h3 style="margin:0;">问题上报</h3>' + hzRangeTabs + '</div>' +
+        '<div style="display:flex;justify-content:center;margin-top:16px;">' +
+        '<div class="st-donut">' + _dashDonut(isTotal, isDone, isPct) + '<div class="pct" style="font-size:21px;">' + isPct + '%</div></div>' +
+        '</div>' +
+        '<div class="st-issue-grid">' +
+        issueCell('事故类', '', is.accident, 'accident') + issueCell('隐患类', 'c-warn', is.hazard, 'hazard') +
+        issueCell('拥堵类', 'c-risk', is.jam, 'jam') + issueCell('合计', 'c-blue', isTotal, 'all') +
+        '</div></div>';
+
+      /* ⑥ 街道路口码专题统计：8 街道办（名称+「办」后缀同 basic 口径；行点击下钻同构） */
+      var streetRows = '';
+      D.streets.forEach(function(s) {
+        var t = { red: s.red, yellow: s.yellow, green: s.green, total: s.red + s.yellow + s.green };
+        streetRows +=
+          '<div class="st-street-row" onclick="goAreaDrill(\'' + _escAttr(s.street) + '\')">' +
+          '<div class="hd"><span class="nm">' + _escHtml(s.street + '办') + '</span>' +
+          '<span class="chips"><i class="r">红 ' + s.red + '</i><i class="y">黄 ' + s.yellow + '</i><i class="g">绿 ' + s.green + '</i></span>' +
+          '<span class="arr">&#8250;</span></div>' + _ratioBar(t) + '</div>';
+      });
+      var b6 = '<div class="st-card"><h3>' + (cfg.streetTitle || '街道路口码专题统计') + '</h3>' + streetRows + '</div>';
+
+      box.innerHTML = b1 + b2 + b3 + b6;
+    }
+
     function renderStats() {
       var box = document.getElementById('panelStats');
       if (!box || !_subcat) return;
@@ -501,6 +616,8 @@
       /* 看板名与菜单「领域看板」四入口一致（2026-12-17 用户拍板：企业看板/项目看板/重点场所看板/劝导路口看板） */
       var DASHBOARD_NAMES = { basic: '企业看板', project: '项目看板', special: '重点场所看板', other: '劝导路口看板' };
       var cfg = MODE_DASH_CONFIG[_subcat.mode];
+      /* other（劝导路口）4 区块独立渲染——实拍对标结构差异大（无⑤人员/②duo/⑦task，新增②打卡③问题上报） */
+      if (cfg && cfg.otherMode) { renderOtherStats(cfg, box); return; }
       if (!cfg) {
         var modeName = DASHBOARD_NAMES[_subcat.mode] || (modeLabel.replace('码', '') + '模式看板');
         box.innerHTML =
@@ -666,7 +783,7 @@
 
       /* ⑥ 分组统计区块（cfg.group6）：street=街道安全码专题统计（basic/special——govStreetGroups 已过滤前海 8 街道 T-007 拍板②；
          special 街道=场所档案 street 真实投影）/ supgroup=监督组安全码统计（project——档案 supervisionGroupName 真实投影，
-         行下钻待真实系统确认 §8 记待补，点击 toast） */
+         行为纯统计展示**不可点击**（2026-12-23 实际系统确认：监督组行无下钻，无箭头）） */
       var b6 = '';
       if (cfg.group6 === 'supgroup') {
         var supGroups = (typeof govSupGroups === 'function') ? govSupGroups(entObjs) : [];
@@ -674,10 +791,10 @@
         supGroups.forEach(function(g) {
           var t = _tallyOf(g.objs);
           supRows +=
-            '<div class="st-street-row" onclick="doDashToast(\'监督组统计下钻待对接（演示到组统计）\')">' +
+            '<div class="st-street-row">' +
             '<div class="hd"><span class="nm">' + _escHtml(g.group) + '</span>' +
             '<span class="chips"><i class="r">红 ' + t.red + '</i><i class="y">黄 ' + t.yellow + '</i><i class="g">绿 ' + t.green + '</i></span>' +
-            '<span class="arr">&#8250;</span></div>' + _ratioBar(t) + '</div>';
+            '</div>' + _ratioBar(t) + '</div>';
         });
         if (!supRows) supRows = '<div class="st-note">项目暂无监督组归属数据</div>';
         b6 = '<div class="st-card"><h3>监督组安全码统计</h3>' + supRows + '</div>';
@@ -770,19 +887,26 @@
     /* project 模式四方责任体切换（T-007：建设单位|施工单位|监理单位|分包单位） */
     function dashPartySeg(v) { _partySeg = v; renderStats(); }
 
-    /* 页内轻量 toast（监督组行等「待对接」提示）——不引 mobile-session.js，避免激活会话过滤改变现有候选口径 */
-    function doDashToast(msg) {
-      var t = document.getElementById('doToast');
-      if (!t) {
-        t = document.createElement('div');
-        t.id = 'doToast';
-        t.style.cssText = 'position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:99;background:rgba(0,0,0,0.75);color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;max-width:80%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;';
-        document.body.appendChild(t);
+    /* 问题上报四分类格下钻（2026-12-23 实拍确认可点击——其他模式③→问题列表页）：
+       种子写入初始分类（读取即消费）→ domain-issue-report 独立页（goHazardDrill 同款跳转机制）。
+       ⭐ 返回上下文种子在跳转时写入（非返回时）——外壳返回键只弹栈不调 iframe goBack，
+       返回时写回会在外壳键场景丢失（loadSubcat 走 fallback 回 basic）；跳转时写 selectedDomainSubcat
+       则外壳键/页内钮双路均恢复劝导路口上下文 */
+    function goIssueDrill(type) {
+      try {
+        localStorage.setItem('issueReportSeed', JSON.stringify({ type: type }));
+        if (_subcat) localStorage.setItem('selectedDomainSubcat', JSON.stringify({ id: _subcat.id, name: _subcat.name }));
+      } catch (e) {}
+      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+        window.parent.mobileNavNeutral('domain-issue-report');
+        try {
+          var _p = window.parent;
+          if (typeof _p.setMobileNavTitle === 'function') _p.setMobileNavTitle('问题上报');
+          if (typeof _p.setMobileInfoPage === 'function') _p.setMobileInfoPage('问题上报');
+        } catch (e) {}
+      } else {
+        window.location.href = 'domain-issue-report.html';
       }
-      t.textContent = msg;
-      t.style.opacity = '1';
-      clearTimeout(t._timer);
-      t._timer = setTimeout(function() { t.style.opacity = '0'; }, 1800);
     }
 
     /* 隐患 donut：只体现整改两态——绿=已整改占比，浅灰=未整改（2026-12-18 用户拍板：不分一般/重大三色）
