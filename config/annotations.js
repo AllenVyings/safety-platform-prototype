@@ -2146,7 +2146,7 @@ var ANNOTATIONS_CONFIG = {
       id: 'mp-001', selector: '.portal-hero', position: 'top-right',
       title: '头部形象区', category: '交互说明', categoryColor: 'info',
       description: '南山实景照片+蓝色渐变叠加（照片 308px/垂直偏移 -50px：塔尖完整、顶部留天空、楼群居中）；口号胶囊「一码统管 码上安全」（2026-12-21 拍板更新）右对齐位于水面带，避开外壳小程序胶囊按钮区。外壳 transparentNav 白字叠加。',
-      prdRef: 'AC-MP-05 南山门户-PRD V1.9'
+      prdRef: 'AC-MP-05 南山门户-PRD V1.14'
     },
     {
       id: 'mp-002', selector: '.seg-tabs', position: 'top-right',
@@ -2158,25 +2158,25 @@ var ANNOTATIONS_CONFIG = {
       id: 'mp-004', selector: '#panel-period', position: 'top-right',
       title: '重要时期：轮播 6 卡+两块联动', category: '业务规则', categoryColor: 'warning',
       description: '当前时期提示行 + Banner 轮播 6 卡（横滑/点击切换+圆点指示器；卡=序号水印+时期名+阶段+状态徽章+起止时间）；下方「专项行动总体进度/重要节点安全防范」两块随选中时期局部重绘联动。旧六大时期时间轴已移除（V1.9）。演示口径拨第 2 期。',
-      prdRef: 'AC-MP-10 / PRD V1.9 §3.1'
+      prdRef: 'AC-MP-10 / PRD V1.14 §3.1'
     },
     {
       id: 'mp-005', selector: '#panel-domain', position: 'top-right',
       title: '重点领域三列宫格', category: '交互说明', categoryColor: 'info',
       description: '12 个领域（区级真实清单）三列宫格排布，一格 = 图标+领域短名+牵头单位短名（大型群众活动留空）。点击格打开领域详情页内覆盖层（五个全面五编号卡）。旧「图标+领域名+统计副行」形态已废止（V1.9）。',
-      prdRef: 'PRD V1.9 §3.1 清单列表行 / §4.2'
+      prdRef: 'PRD V1.14 §3.1 清单列表行 / §4.2'
     },
     {
       id: 'mp-006', selector: '#panel-topic', position: 'top-right',
       title: '攻坚专题清单', category: '交互说明', categoryColor: 'info',
       description: '17 个专题按方案序号 1-17 排列；plain-card 卡 = 编号+专题名+状态标签三态（已完成绿/进行中蓝/未开始灰，V1.10 口径）+牵头单位副行（无进度条无隐患数）。点击卡进入专题详情页（独立页双子页）。',
-      prdRef: 'PRD §3.1 清单列表行 / §4.3'
+      prdRef: 'PRD V1.14 §3.1 清单列表行 / §4.3'
     },
     {
       id: 'mp-007', selector: '#bottomBar', position: 'top-right',
       title: '底部导航栏（三入口）', category: '交互说明', categoryColor: 'info',
       description: '设计稿三入口底栏（68px 固定于清单区下方）：左「61217专题看板」看板视图标识（on 态，点击切回看板）/ 中「监管码」凸起圆钮（62px 凸出底栏 20px，点击经外壳跳转既有监管码页——门户⇄监管码互跳机制不变）/ 右「应急管理基层基础」（V1.13 页内切换视图：Tab 区隐藏、门户头部/底栏恒在、on 态互斥转移；V1.12 独立页方案废止——外壳 navTitle 与页内大标题同名重复+双下钻双返回）。原右下监管码浮钮已随底栏退役。',
-      prdRef: 'PRD §3.5 底部导航栏 / AC-MP-06'
+      prdRef: 'PRD V1.14 §3.5 底部导航栏 / AC-MP-06'
     },
     {
       id: 'mp-008', selector: '.portal-body', position: 'top-right',
@@ -2188,13 +2188,13 @@ var ANNOTATIONS_CONFIG = {
       id: 'mp-009', selector: '.portal-hero', position: 'top-right',
       title: '基层基础视图（底栏右项切换）', category: '交互说明', categoryColor: 'info',
       description: '底栏右项「应急管理基层基础」页内切换的第二视图（V1.13）：Tab 区隐藏；头部照片区承载基层基础内容（V1.13b——照片背景不变，标题+副题+台账类别/资源总数/覆盖街道三格概要叠加显示，区名/平台名/口号替换隐藏；切回看板恢复）+ 10 类清单。on 态底栏互斥转移（右项亮左项灭）。V1.12 独立页方案废止（页名重复+双下钻双返回）。',
-      prdRef: 'PRD V1.13 §3.3 / §3.5'
+      prdRef: 'PRD V1.14 §3.3 / §3.5'
     },
     {
       id: 'mp-010', selector: '.gr-list', position: 'top-right',
       title: '10 类资源台账清单与下钻', category: '业务规则', categoryColor: 'warning',
       description: '10 类基层应急资源台账行（蓝色图标+类别名+总数+箭头）点击 → 详情覆盖层（z-index 80 盖过底栏：ad-head 头部〔裸箭头返回+类型名「应急管理基层基础」居中+顶栏标题=选中台账名（动态）+照片区描述文本（V1.13h 牵头胶囊删→V1.13j 顶栏标题改台账名、大标题行删——头部两段收口），复用看板领域详情 v3FieldHead 同套类〕+3 格统计+基本信息 kv+明细条目+状态标签）。覆盖层顶部「‹ 返回」为唯一返回出口（回清单，无外壳栈参与——单级下钻单返回）。数据为演示口径（§8 G7 待真实台账核对）。',
-      prdRef: 'BR-MP-05 / AC-MP-06 / PRD §3.5'
+      prdRef: 'BR-MP-05 / AC-MP-06 / PRD V1.14 §3.5'
     }
   ],
 
