@@ -628,7 +628,6 @@
         <div class="ce-sign-tools">
           <button onclick="clearEmbedSign()">清空</button>
           <button id="undoEmbedBtn" onclick="undoEmbedSign()" disabled>撤销</button>
-          <button class="primary" id="confirmEmbedBtn" onclick="confirmEmbedSign()">确定</button>
         </div>
         <div class="ce-sign-time" id="submitSignTime"></div>
       </div>
@@ -1326,29 +1325,16 @@
       updateEmbedTools();
     }
 
-    function confirmEmbedSign() {
-      if (!embedStrokes.length) return;
-      signatureDone = true;
-      var now = new Date();
-      var timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' +
-        String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' +
-        String(now.getMinutes()).padStart(2,'0');
-      var timeEl = document.getElementById('submitSignTime');
-      timeEl.textContent = '签署时间: ' + timeStr;
-      timeEl.style.display = 'block';
+    function updateEmbedTools() {
+      var undoBtn = document.getElementById('undoEmbedBtn');
+      if (undoBtn) undoBtn.disabled = embedStrokes.length === 0;
       updateSubmitSteps();
     }
 
-    function updateEmbedTools() {
-      var undoBtn = document.getElementById('undoEmbedBtn');
-      var okBtn = document.getElementById('confirmEmbedBtn');
-      if (undoBtn) undoBtn.disabled = embedStrokes.length === 0;
-      if (okBtn) okBtn.disabled = embedStrokes.length === 0;
-    }
-
+    /* 签名完成判定=画布有笔画（无独立「确定」——确认提交即最终动作，2026-12-25 用户拍板「确定/确认提交重复，确认按钮需补替换」） */
     function updateSubmitSteps() {
       var photoOk = sitePhotos.length > 0;
-      var signOk = signatureDone;
+      var signOk = embedStrokes.length > 0;
       document.getElementById('submitBtn').disabled = !(photoOk && signOk);
     }
 
@@ -1462,6 +1448,14 @@
       } else {
         showToast('提交成功！本次检查全部正常。（原型演示）', 'success');
       }
+      try {
+        var now = new Date();
+        var timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' +
+          String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' +
+          String(now.getMinutes()).padStart(2,'0');
+        var timeEl = document.getElementById('submitSignTime');
+        if (timeEl) { timeEl.textContent = '签署时间: ' + timeStr; timeEl.style.display = 'block'; }
+      } catch (e) {}
       try { localStorage.removeItem('checkExecuteMode'); } catch(e) {}
       /* toast 先展示（1.8s）再返回发起页：gov=一键巡查 / 企业=码上排查（同步导航会吞 toast） */
       try {
