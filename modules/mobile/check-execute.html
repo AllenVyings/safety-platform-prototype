@@ -263,6 +263,7 @@
     }
     .ce-drawer-footer {
       padding: var(--wc-gap-xl) var(--wc-page-padding); border-top: 0.5px solid var(--wc-track-bg); flex-shrink: 0;
+      display: flex; gap: var(--wc-gap-md); /* 签字三按钮并排（清空/撤销/确定，2026-12-25 用户拍板「三个按钮都在底部」） */
     }
     .ce-drawer-confirm {
       width: 100%; padding: var(--wc-gap-xl) 0; border-radius: var(--wc-btn-radius); font-size: 15px; font-weight: 500;
@@ -310,18 +311,6 @@
       width: 100%; height: 200px; border: 1px solid var(--wc-divider); border-radius: var(--wc-btn-radius);
       background: var(--wc-card-bg); touch-action: none; display: block; margin-top: var(--wc-gap-md);
     }
-    .ce-sign-tools { display: flex; gap: var(--wc-gap-md); margin-top: var(--wc-gap-md); }
-    .ce-sign-tools button {
-      flex: 1; padding: 10px 0; border-radius: var(--wc-btn-radius); font-size: var(--wc-font-caption); font-weight: 500;
-      text-align: center; cursor: pointer; border: 1px solid var(--wc-divider);
-      background: var(--wc-card-bg); color: var(--wc-text-tertiary);
-    }
-    .ce-sign-tools button:active { background: var(--wc-bg-gray); }
-    .ce-sign-tools button.primary {
-      flex: 1.6; background: var(--brand-blue); color: var(--wc-card-bg); border-color: var(--brand-blue); font-weight: 600;
-    }
-    .ce-sign-tools button.primary:active { background: var(--brand-blue-active); }
-
     /* ========== 签名面板（二级，保留 DOM 但不再使用——对标合并后废弃） ========== */
     .ce-sign-panel {
       display: none; position: fixed; inset: 0; z-index: 100; background: var(--wc-card-bg);
@@ -345,6 +334,7 @@
       flex: 1; padding: var(--wc-gap-xl) 0; border-radius: var(--wc-btn-radius); font-size: var(--wc-font-caption);
       background: var(--wc-card-bg); color: var(--wc-text-tertiary); border: 1px solid var(--wc-divider); cursor: pointer;
     }
+
     .ce-sign-clear-btn:active { background: var(--wc-bg-gray); }
     .ce-sign-confirm-btn {
       flex: 2; padding: var(--wc-gap-xl) 0; border-radius: var(--wc-btn-radius); font-size: var(--wc-font-caption); font-weight: 500;
@@ -625,15 +615,13 @@
       <div class="ce-field">
         <div class="ce-field-label">签名</div>
         <canvas class="ce-sign-canvas-embed" id="embedSignCanvas"></canvas>
-        <div class="ce-sign-tools">
-          <button onclick="clearEmbedSign()">清空</button>
-          <button id="undoEmbedBtn" onclick="undoEmbedSign()" disabled>撤销</button>
-        </div>
         <div class="ce-sign-time" id="submitSignTime"></div>
       </div>
     </div>
     <div class="ce-drawer-footer">
-      <button class="ce-drawer-confirm" id="submitBtn" onclick="doSubmit()" disabled>确认提交</button>
+      <button class="ce-sign-clear-btn" onclick="clearEmbedSign()">清空</button>
+      <button class="ce-sign-clear-btn" id="undoEmbedBtn" onclick="undoEmbedSign()" disabled>撤销</button>
+      <button class="ce-sign-confirm-btn" id="submitBtn" onclick="doSubmit()">确定</button>
     </div>
   </div>
 
@@ -1335,7 +1323,8 @@
     function updateSubmitSteps() {
       var photoOk = sitePhotos.length > 0;
       var signOk = embedStrokes.length > 0;
-      document.getElementById('submitBtn').disabled = !(photoOk && signOk);
+      var btn = document.getElementById('submitBtn');
+      if (btn) btn.disabled = !(photoOk && signOk); // 底部「确定」=最终提交（拍照+有笔画激活）
     }
 
     /* 会话读取（原生 localStorage 读法——本页内联脚本先于 mobile-session.js 加载）。
