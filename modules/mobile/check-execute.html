@@ -302,28 +302,27 @@
     }
     .ce-submit-photo-add:active { background: var(--wc-track-bg); }
     .ce-submit-photo-add svg { width: 18px; height: 18px; }
-    .ce-sign-placeholder {
-      height: 72px; border: 1px dashed var(--wc-divider); border-radius: var(--wc-btn-radius);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--wc-text-pending); font-size: var(--wc-font-caption); cursor: pointer; background: #fafafa; margin-top: var(--wc-gap-md);
-    }
-    .ce-sign-placeholder:active { background: var(--wc-track-bg); }
-    .ce-sign-done {
-      height: 72px; border-radius: var(--wc-btn-radius); background: var(--success-light); border: 1px solid var(--code-green);
-      display: none; align-items: center; justify-content: center;
-      position: relative; cursor: pointer; margin-top: var(--wc-gap-md);
-    }
     .ce-sign-time { font-size: 11px; color: var(--code-green); margin-top: 6px; display: none; }
-    .ce-check-icon {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 18px; height: 18px; border-radius: 50%; margin-right: 4px; font-size: 11px;
-    }
-    .ce-check-icon.done { background: var(--code-green); color: var(--wc-card-bg); }
-    .ce-check-icon.pending { background: var(--wc-track-bg); color: var(--wc-text-placeholder); }
-    .ce-step-row { display: flex; align-items: center; font-size: 13px; color: var(--wc-text-tertiary); margin-bottom: 6px; }
-    .ce-step-row.done { color: var(--code-green); }
 
-    /* ========== 签名面板 ========== */
+    /* ========== 签字单面板（2026-12-25 对标真实系统合并：抽屉内嵌签名画布直写，
+       删二级签名面板跳转/✓步骤行；底部清空/撤销/确定三按钮，撤销=逐笔回退） ========== */
+    .ce-sign-canvas-embed {
+      width: 100%; height: 200px; border: 1px solid var(--wc-divider); border-radius: var(--wc-btn-radius);
+      background: var(--wc-card-bg); touch-action: none; display: block; margin-top: var(--wc-gap-md);
+    }
+    .ce-sign-tools { display: flex; gap: var(--wc-gap-md); margin-top: var(--wc-gap-md); }
+    .ce-sign-tools button {
+      flex: 1; padding: 10px 0; border-radius: var(--wc-btn-radius); font-size: var(--wc-font-caption); font-weight: 500;
+      text-align: center; cursor: pointer; border: 1px solid var(--wc-divider);
+      background: var(--wc-card-bg); color: var(--wc-text-tertiary);
+    }
+    .ce-sign-tools button:active { background: var(--wc-bg-gray); }
+    .ce-sign-tools button.primary {
+      flex: 1.6; background: var(--brand-blue); color: var(--wc-card-bg); border-color: var(--brand-blue); font-weight: 600;
+    }
+    .ce-sign-tools button.primary:active { background: var(--brand-blue-active); }
+
+    /* ========== 签名面板（二级，保留 DOM 但不再使用——对标合并后废弃） ========== */
     .ce-sign-panel {
       display: none; position: fixed; inset: 0; z-index: 100; background: var(--wc-card-bg);
       flex-direction: column;
@@ -610,16 +609,12 @@
   <div class="ce-drawer-mask" id="submitDrawerMask" onclick="closeSubmitDrawer()"></div>
   <div class="ce-drawer" id="submitDrawer">
     <div class="ce-drawer-header">
-      <div class="ce-drawer-title">提交检查结果</div>
+      <div class="ce-drawer-title">签字</div>
       <button class="ce-drawer-close" onclick="closeSubmitDrawer()">✕</button>
     </div>
     <div class="ce-drawer-body">
       <div class="ce-field">
-        <div class="ce-field-label">现场拍照</div>
-        <div class="ce-step-row" id="photoStep">
-          <span class="ce-check-icon pending">✓</span>
-          <span>请拍摄现场照片</span>
-        </div>
+        <div class="ce-field-label">拍照打卡</div>
         <div class="ce-submit-photo-area" id="sitePhotos">
           <div class="ce-submit-photo-add" onclick="addSitePhoto()">
             <svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -628,32 +623,18 @@
         </div>
       </div>
       <div class="ce-field">
-        <div class="ce-field-label">电子签名</div>
-        <div class="ce-step-row" id="signStep">
-          <span class="ce-check-icon pending">✓</span>
-          <span>请完成电子签名</span>
+        <div class="ce-field-label">签名</div>
+        <canvas class="ce-sign-canvas-embed" id="embedSignCanvas"></canvas>
+        <div class="ce-sign-tools">
+          <button onclick="clearEmbedSign()">清空</button>
+          <button id="undoEmbedBtn" onclick="undoEmbedSign()" disabled>撤销</button>
+          <button class="primary" id="confirmEmbedBtn" onclick="confirmEmbedSign()">确定</button>
         </div>
-        <div class="ce-sign-placeholder" id="submitSignPlaceholder" onclick="openSignPanel()">点击签名</div>
-        <div class="ce-sign-done" id="submitSignDone" onclick="openSignPanel()"></div>
         <div class="ce-sign-time" id="submitSignTime"></div>
       </div>
     </div>
     <div class="ce-drawer-footer">
       <button class="ce-drawer-confirm" id="submitBtn" onclick="doSubmit()" disabled>确认提交</button>
-    </div>
-  </div>
-
-  <!-- 签名面板 -->
-  <div class="ce-sign-panel" id="signPanel">
-    <div class="ce-sign-panel-header">
-      <div class="ce-sign-panel-title">手写签名</div>
-    </div>
-    <div class="ce-sign-panel-body">
-      <canvas class="ce-sign-canvas" id="signCanvas"></canvas>
-    </div>
-    <div class="ce-sign-panel-footer">
-      <button class="ce-sign-clear-btn" onclick="clearSign()">清除</button>
-      <button class="ce-sign-confirm-btn" onclick="confirmSign()">确认签名</button>
     </div>
   </div>
 
@@ -1235,12 +1216,11 @@
       closeConfirm();
       sitePhotos = [];
       signatureDone = false;
-      document.getElementById('submitSignPlaceholder').style.display = 'flex';
-      document.getElementById('submitSignDone').style.display = 'none';
       document.getElementById('submitSignTime').style.display = 'none';
       document.getElementById('sitePhotos').innerHTML =
         '<div class="ce-submit-photo-add" onclick="addSitePhoto()">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>拍照</div>';
+      initEmbedSign(); // 内嵌画布重置（2026-12-25 签字单面板对标）
       updateSubmitSteps();
       document.getElementById('submitDrawerMask').classList.add('show');
       document.getElementById('submitDrawer').classList.add('show');
@@ -1257,23 +1237,118 @@
       updateSubmitSteps();
     }
 
-    function updateSubmitSteps() {
-      var photoStep = document.getElementById('photoStep');
-      var signStep = document.getElementById('signStep');
-      var photoIcon = photoStep.querySelector('.ce-check-icon');
-      var signIcon = signStep.querySelector('.ce-check-icon');
+    /* ========== 签字单面板：内嵌画布 + 笔画栈撤销（2026-12-25 对标真实系统合并） ========== */
+    var embedCanvas, embedCtx, embedDrawing = false, embedStrokes = [], embedCur = null;
 
+    function initEmbedSign() {
+      embedCanvas = document.getElementById('embedSignCanvas');
+      if (!embedCanvas) return;
+      embedCtx = embedCanvas.getContext('2d');
+      resizeEmbedCanvas();
+      if (!embedCanvas._bound) {
+        embedCanvas.addEventListener('pointerdown', embedStart);
+        embedCanvas.addEventListener('pointermove', embedMove);
+        embedCanvas.addEventListener('pointerup', embedEnd);
+        embedCanvas.addEventListener('pointerleave', embedEnd);
+        embedCanvas._bound = true;
+      }
+    }
+
+    function resizeEmbedCanvas() {
+      var rect = embedCanvas.getBoundingClientRect();
+      if (rect.width === 0) return;
+      /* 高分屏清晰度：画布像素尺寸=显示尺寸×dpr，绘制坐标按 dpr 缩放 */
+      var dpr = window.devicePixelRatio || 1;
+      embedCanvas.width = rect.width * dpr;
+      embedCanvas.height = rect.height * dpr;
+      embedCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      embedCtx.strokeStyle = '#333';
+      embedCtx.lineWidth = 2;
+      embedCtx.lineCap = 'round';
+      embedCtx.lineJoin = 'round';
+      redrawEmbed();
+    }
+
+    function embedPos(e) {
+      var rect = embedCanvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function embedStart(e) {
+      embedDrawing = true;
+      embedCur = [embedPos(e)];
+      var rect = embedCanvas.getBoundingClientRect();
+      embedCtx.beginPath();
+      embedCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+    }
+
+    function embedMove(e) {
+      if (!embedDrawing) return;
+      var pt = embedPos(e);
+      embedCur.push(pt);
+      embedCtx.lineTo(pt.x, pt.y);
+      embedCtx.stroke();
+    }
+
+    function embedEnd() {
+      if (!embedDrawing) return;
+      embedDrawing = false;
+      if (embedCur && embedCur.length) embedStrokes.push(embedCur);
+      embedCur = null;
+      updateEmbedTools();
+    }
+
+    function redrawEmbed() {
+      if (!embedCtx) return;
+      embedCtx.clearRect(0, 0, embedCanvas.width, embedCanvas.height);
+      embedStrokes.forEach(function (stroke) {
+        if (!stroke.length) return;
+        embedCtx.beginPath();
+        embedCtx.moveTo(stroke[0].x, stroke[0].y);
+        if (stroke.length === 1) {
+          embedCtx.lineTo(stroke[0].x + 0.5, stroke[0].y); // 单点=点痕
+        } else {
+          stroke.forEach(function (pt) { embedCtx.lineTo(pt.x, pt.y); });
+        }
+        embedCtx.stroke();
+      });
+    }
+
+    function clearEmbedSign() {
+      embedStrokes = [];
+      redrawEmbed();
+      updateEmbedTools();
+    }
+
+    function undoEmbedSign() {
+      embedStrokes.pop(); // 逐笔回退
+      redrawEmbed();
+      updateEmbedTools();
+    }
+
+    function confirmEmbedSign() {
+      if (!embedStrokes.length) return;
+      signatureDone = true;
+      var now = new Date();
+      var timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' +
+        String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' +
+        String(now.getMinutes()).padStart(2,'0');
+      var timeEl = document.getElementById('submitSignTime');
+      timeEl.textContent = '签署时间: ' + timeStr;
+      timeEl.style.display = 'block';
+      updateSubmitSteps();
+    }
+
+    function updateEmbedTools() {
+      var undoBtn = document.getElementById('undoEmbedBtn');
+      var okBtn = document.getElementById('confirmEmbedBtn');
+      if (undoBtn) undoBtn.disabled = embedStrokes.length === 0;
+      if (okBtn) okBtn.disabled = embedStrokes.length === 0;
+    }
+
+    function updateSubmitSteps() {
       var photoOk = sitePhotos.length > 0;
       var signOk = signatureDone;
-
-      photoIcon.className = 'ce-check-icon ' + (photoOk ? 'done' : 'pending');
-      photoStep.className = 'ce-step-row' + (photoOk ? ' done' : '');
-      photoStep.querySelector('span:last-child').textContent = photoOk ? '已拍摄' + sitePhotos.length + '张现场照片' : '请拍摄现场照片';
-
-      signIcon.className = 'ce-check-icon ' + (signOk ? 'done' : 'pending');
-      signStep.className = 'ce-step-row' + (signOk ? ' done' : '');
-      signStep.querySelector('span:last-child').textContent = signOk ? '已完成签名' : '请完成电子签名';
-
       document.getElementById('submitBtn').disabled = !(photoOk && signOk);
     }
 
@@ -1394,99 +1469,6 @@
           navTo(isGov ? 'gov-inspect' : 'check-list');
         }, 1800);
       } catch(e) {}
-    }
-
-    /* ========== 签名面板 ========== */
-    var signCanvas, signCtx, drawing = false;
-
-    function openSignPanel() {
-      var panel = document.getElementById('signPanel');
-      panel.classList.add('show');
-      if (!signCanvas) {
-        signCanvas = document.getElementById('signCanvas');
-        signCtx = signCanvas.getContext('2d');
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
-        signCanvas.addEventListener('pointerdown', startDraw);
-        signCanvas.addEventListener('pointermove', draw);
-        signCanvas.addEventListener('pointerup', stopDraw);
-        signCanvas.addEventListener('pointerleave', stopDraw);
-      }
-    }
-
-    function resizeCanvas() {
-      if (!signCanvas) return;
-      var rect = signCanvas.parentElement.getBoundingClientRect();
-      signCanvas.width = rect.width - 32;
-      signCanvas.height = rect.height - 32;
-      signCtx.strokeStyle = '#333';
-      signCtx.lineWidth = 2;
-      signCtx.lineCap = 'round';
-      signCtx.lineJoin = 'round';
-    }
-
-    function startDraw(e) {
-      drawing = true;
-      signCtx.beginPath();
-      var rect = signCanvas.getBoundingClientRect();
-      signCtx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
-    }
-
-    function draw(e) {
-      if (!drawing) return;
-      var rect = signCanvas.getBoundingClientRect();
-      signCtx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
-      signCtx.stroke();
-    }
-
-    function stopDraw() { drawing = false; }
-
-    function clearSign() {
-      if (signCtx) signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height);
-    }
-
-    function confirmSign() {
-      if (signCtx && signCanvas) {
-        try {
-          var data = signCtx.getImageData(0, 0, signCanvas.width, signCanvas.height).data;
-          var blank = true;
-          for (var i = 3; i < data.length; i += 4) { if (data[i] > 0) { blank = false; break; } }
-          if (blank) { showToast('请先签名', 'warning'); return; }
-        } catch(e) {}
-      }
-
-      // 生成签名缩略图到提交面板
-      if (signCtx) {
-        var data = signCanvas.toDataURL('image/png');
-        var img = new Image();
-        img.onload = function() {
-          var done = document.getElementById('submitSignDone');
-          done.innerHTML = '';
-          var mini = document.createElement('canvas');
-          mini.width = done.offsetWidth || 300;
-          mini.height = done.offsetHeight || 80;
-          var mctx = mini.getContext('2d');
-          mctx.drawImage(img, 0, 0, mini.width, mini.height);
-          done.style.backgroundImage = 'url(' + mini.toDataURL() + ')';
-          done.style.backgroundSize = 'contain';
-          done.style.backgroundPosition = 'center';
-          done.style.backgroundRepeat = 'no-repeat';
-        };
-        img.src = data;
-      }
-
-      signatureDone = true;
-      document.getElementById('submitSignPlaceholder').style.display = 'none';
-      document.getElementById('submitSignDone').style.display = 'flex';
-      var now = new Date();
-      var timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' +
-        String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' +
-        String(now.getMinutes()).padStart(2,'0');
-      var timeEl = document.getElementById('submitSignTime');
-      timeEl.textContent = '签署时间: ' + timeStr;
-      timeEl.style.display = 'block';
-      document.getElementById('signPanel').classList.remove('show');
-      updateSubmitSteps();
     }
 
     document.getElementById('dLibSearch').addEventListener('input', renderLibList);
