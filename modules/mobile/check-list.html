@@ -13,9 +13,10 @@
        数据口径（用户拍板「动态预填」+「接现有数据+频次文案」）：
        - 管控对象 = 来源码页对象（inspectTarget 回写 > checkHomeEntityName > objMap 兜底）
        - 检查时间 = 当前时间；检查人 = ent 会话 identity.userName（王五/张三，双外壳种子补字段）
-       - 检查表 = 来源对象 scans（place/hazard 精确匹配）/ 主体并集（enterprise-code、无来源；
-         proj 会话取项目池）——统一源 unified-demo-data.js
-       - 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」
+       - 检查表 = 来源码页对象 scans（place/hazard 精确匹配）；企业码/无来源 = 企业码扫码配置
+         检查表（js/shared/enterprise-scan-data.js，与 PC hazard-list 企业码配置卡同源——
+         2026-12-25 口径改造，旧「企业全部场所+危险源 scans 并集」废止）；proj 会话取项目池
+       - 频次展示转换：兼容「每1月检查1次」「每1季检查1次」等 → 「N单位M检」
        链路：selectCheck → checkTableName → check-execute（不变）
        ============================================================ */
     * { box-sizing: border-box; }
@@ -53,27 +54,40 @@
     .cl-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
     .cl-empty-text { font-size: 13px; color: #6b7686; margin-bottom: 6px; }
 
-    /* ---- 现场检查悬浮按钮（2026-12-25 四改定稿 C1：对齐移动端系统主色——FAB=漂浮的 .m-btn-primary，
-         底色 var(--primary) #1677ff、active 变 var(--primary-active) #0958d9（与全站按钮行为一致）；
-         2px 白亮边承担蓝渐变卡上的边界分离（#1677ff 与卡明度接近，本体仅 ~1.5:1），
-         浅灰空态页本体 3.8:1 不依赖亮边。历史：蓝底融色→白底脱离语言→白底蓝章（v3）→系统主色 C1） ---- */
+    /* ---- 现场检查悬浮按钮（2026-12-25 五改：C1 立体化——球面渐变 #2e8aff→#1677ff→#0958d9
+         （全取系统主色族，与检查表卡渐变语言同族）+ 顶部内高光/底部内阴影（体积感）+
+         双层外投影（近贴地影+远漂浮蓝晕）；按压抑高光、内阴影加深=凹按感。
+         白亮边保留（蓝卡边界）。历史：蓝底融色→白底脱离语言→白底蓝章→C1 实底→C1 立体化） ---- */
     .cl-fab {
       position: fixed; right: 16px; bottom: 64px; z-index: 90;
       width: 58px; height: 58px; border-radius: 50%;
-      background: var(--primary, #1677ff);
-      box-shadow: 0 6px 16px rgba(22,119,255,.35), 0 0 0 2px rgba(255,255,255,.9);
+      background: linear-gradient(160deg, #2e8aff 0%, #1677ff 48%, #0958d9 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.28),
+        inset 0 -3px 6px rgba(9,88,217,.30),
+        0 2px 4px rgba(9,88,217,.26),
+        0 8px 20px rgba(22,119,255,.40),
+        0 0 0 2px rgba(255,255,255,.9);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #fff; cursor: pointer;
-      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      transition: transform .15s ease, box-shadow .15s ease;
     }
     .cl-fab:active {
       transform: scale(.94);
       background: var(--primary-active, #0958d9);
-      box-shadow: 0 3px 9px rgba(22,119,255,.30), 0 0 0 2px rgba(255,255,255,.9);
+      box-shadow:
+        inset 0 2px 5px rgba(6,60,150,.45),
+        0 1px 3px rgba(9,88,217,.30),
+        0 0 0 2px rgba(255,255,255,.9);
     }
     .cl-fab:hover {
       transform: translateY(-2px);
-      box-shadow: 0 10px 22px rgba(22,119,255,.42), 0 0 0 2px rgba(255,255,255,.9);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.28),
+        inset 0 -3px 6px rgba(9,88,217,.30),
+        0 3px 6px rgba(9,88,217,.28),
+        0 12px 26px rgba(22,119,255,.46),
+        0 0 0 2px rgba(255,255,255,.9);
     }
     .cl-fab svg { width: 20px; height: 20px; }
     .cl-fab span { font-size: 10px; line-height: 1.2; margin-top: 3px; font-weight: 600; letter-spacing: .5px; }
@@ -128,6 +142,7 @@
   </div>
 
   <script src="../../js/shared/unified-demo-data.js?v=20261225a"></script>
+  <script src="../../js/shared/enterprise-scan-data.js?v=20261225b"></script>
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script>
     var objMap = {
@@ -136,11 +151,12 @@
       'hazard-code':     { name: '危化品存储区', location: 'A栋B1层危化品仓库' }
     };
 
-    /* 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」（实拍「1月1检」同构） */
+    /* 频次展示转换 → 「N单位M检」：
+       兼容「每1月检查1次」（统一源）/「每1季检查1次」（企业码配置）等；季/年无数词按 1 计 */
     function clFmtFreq(f) {
-      var m = /每(\d+)(日|周|月)检查(\d+)次/.exec(f || '');
+      var m = /每(\d+)?(日|周|月|季度?|年)检查(\d+)次/.exec(String(f || ''));
       if (!m) return f || '';
-      return m[1] + m[2] + m[3] + '检';
+      return (m[1] || '1') + m[2].replace('季度', '季') + m[3] + '检';
     }
 
     /* 会话身份（mode + userName） */
@@ -159,7 +175,11 @@
       return out;
     }
 
-    /* 检查表收集：[{name, freq}]（name+freq 去重）——统一源 scans（用户拍板「接现有数据」） */
+    /* 检查表收集：[{name, freq}]（name+freq 去重）
+       2026-12-25 口径改造（用户拍板）：企业码来源/无来源 = 企业端「安全管控对象管理」企业码
+       扫码配置的检查表（js/shared/enterprise-scan-data.js，PC hazard-list 同源）——
+       旧「企业全部场所+危险源 scans 并集」口径废止（那些是场所/危险源级表，只在对应码页来源显示）；
+       场所码/危险源码来源维持该对象自己的 scans；项目会话维持项目池并集 */
     function clCollectChecklists(src, targetName) {
       var out = [], seen = {};
       function push(name, freq) {
@@ -191,9 +211,9 @@
           fromScans(typeof getUnifiedProjectPlaces === 'function' ? getUnifiedProjectPlaces() : []);
           fromScans(typeof getUnifiedProjectHazards === 'function' ? getUnifiedProjectHazards() : []);
         } else {
-          /* 企业码来源/无来源：企业全部场所+危险源 scans 并集（管控档案表数统计同口径） */
-          fromScans(typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []);
-          fromScans(typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []);
+          /* 企业码来源/无来源：企业码扫码配置检查表（enterprise-scan-data.js 共享源） */
+          var cfg = typeof getEnterpriseScanConfig === 'function' ? getEnterpriseScanConfig() : null;
+          ((cfg && cfg.checks) || []).forEach(function (row) { push(row.name, row.freq); });
         }
       } catch (e) {}
       return out;

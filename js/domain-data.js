@@ -522,9 +522,9 @@ var GOV_CONFIG_DATA = {
       { name: '建筑施工安全检查表', frequency: '每周检查1次', checklistType: 'system', person: '陈敏', dept: '危化品监管和执法科', enabled: true },
       { name: '高处作业检查表', frequency: '每月检查1次', checklistType: 'system', person: '刘洋', dept: '危化品监管和执法科', enabled: true },
       { name: '临时用电检查表', frequency: '每月检查1次', checklistType: 'custom', person: '王强', dept: '危化品监管和执法科', enabled: true },
-      { name: '施工现场每日安全巡检表', frequency: '每日检查1次', checklistType: 'custom', person: '张伟', dept: '危化品监管和执法科', enabled: true },
+      { name: '施工现场每日安全巡检表', frequency: '每日检查1次', checklistType: 'custom', person: '张伟', dept: '危化品监管和执法科', enabled: true, assignedObjects: ['南山科技园二期建设项目'] },
       { name: '建筑施工季度综合检查表', frequency: '每季度检查1次', checklistType: 'custom', person: '陈敏', dept: '危化品监管和执法科', enabled: true },
-      { name: '建筑工程年度安全评估表', frequency: '每年检查1次', checklistType: 'custom', person: '刘洋', dept: '危化品监管和执法科', enabled: true }
+      { name: '建筑工程年度安全评估表', frequency: '每年检查1次', checklistType: 'custom', person: '刘洋', dept: '危化品监管和执法科', enabled: true, assignedObjects: ['前海金融中心项目'] }
     ]
   },
   'domain-persuade': {
@@ -549,8 +549,8 @@ var GOV_CONFIG_DATA = {
     checklists: [
       { name: '医药化工安全检查表', frequency: '每月检查1次', checklistType: 'system', person: '张伟', dept: '危化品监管和执法科', enabled: true },
       { name: '医药化工每日安全巡检表', frequency: '每日检查1次', checklistType: 'system', person: '李娜', dept: '危化品监管和执法科', enabled: true },
-      { name: '医药化工周安全巡查表', frequency: '每周检查1次', checklistType: 'custom', person: '王强', dept: '危化品监管和执法科', enabled: true },
-      { name: '医药化工季度专项检查表', frequency: '每季度检查1次', checklistType: 'custom', person: '陈敏', dept: '危化品监管和执法科', enabled: true },
+      { name: '医药化工周安全巡查表', frequency: '每周检查1次', checklistType: 'custom', person: '王强', dept: '危化品监管和执法科', enabled: true, assignedObjects: ['深圳市天道医药有限公司'] },
+      { name: '医药化工季度专项检查表', frequency: '每季度检查1次', checklistType: 'custom', person: '陈敏', dept: '危化品监管和执法科', enabled: true, assignedObjects: ['南山医药化工A'] },
       { name: '医药化工年度安全评估表', frequency: '每年检查1次', checklistType: 'custom', person: '张伟', dept: '危化品监管和执法科', enabled: true }
     ]
   },

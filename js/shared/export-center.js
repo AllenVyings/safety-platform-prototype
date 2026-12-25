@@ -442,13 +442,15 @@
     var result = currentData();
     var count = result.data.values.length;
     document.getElementById('ecSubmit').disabled = count === 0;
-    /* 范围条 2.0 文案（参考文件形态）：导出范围：{scope}（共 N 条）＋勾选提示 */
+    /* 范围条 2.0 文案（参考文件形态）：导出范围：{scope}（共 N 条）＋勾选提示。
+       recordCount()：记录数口径（如「按隐患展开」页——列表 1 条检查记录导出可能展开多行，条数按记录计防误解） */
+    var shown = config.recordCount ? config.recordCount() : count;
     var scopeEl = document.getElementById('ecScopeValue');
     if (scopeEl) {
       var base = config.scopeSummary ? config.scopeSummary({}) : '当前筛选范围';
-      var sel = Math.min(pendingSelectedCount, count);
-      scopeEl.innerHTML = '导出范围：' + esc(base) + '（共 <b>' + count + '</b> 条）' +
-        (count && sel > 0 ? '，已勾选 <b>' + sel + '</b> 条，按勾选项导出' : '');
+      var sel = Math.min(pendingSelectedCount, shown);
+      scopeEl.innerHTML = '导出范围：' + esc(base) + '（共 <b>' + shown + '</b> 条）' +
+        (shown && sel > 0 ? '，已勾选 <b>' + sel + '</b> 条，按勾选项导出' : '');
     }
   }
 
@@ -493,6 +495,9 @@
         toast('暂无可导出的二维码对象');
         return;
       }
+    } else if (config.recordCount) {
+      /* 记录数口径：xlsx 按隐患展开多行，任务条数与范围条按检查记录计（用户拍板 2026-12-25） */
+      count = config.recordCount();
     }
     var fileName = exportFileName(now);
     var scope = config.scopeSummary ? config.scopeSummary(result.filters) : '';

@@ -16,11 +16,15 @@
          place-code/hazard-code/charge-place/enterprise-code 四码页在 applySelectedCodeObject/init 时写目标）
        - 检查时间 = 当前时间（yyyy-MM-dd HH:mm:ss，与实拍秒级格式一致）
        - 检查人 = gov 会话 userName（MOBILE_DEMO_SESSIONS 补字段，实拍「秦晓峰」锚定）；无会话兜底同值
-       检查表来源（用户拍板「接现有数据+频次文案」）：
-       - keyplace → key-place-data loadKeyPlaceData 档案 place_name 匹配 → scan_configs (cl_name+freq)
-       - ent/project → 统一源场所+危险源 scans 并集去重（_realStat tables 同口径）
-       - place/hazard → 统一源按对象名精确匹配 → scans
-       - 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」（如 每1月检查1次 → 1月1检）
+       检查表来源（2026-12-25 口径改造，用户拍板）：
+       - 检查表 = 政府端「领域监管」配置的检查表（js/domain-data.js GOV_CONFIG_DATA）
+       - 过滤 = 检查表勾选的管控对象（assignedObjects）包含当前管控对象主体（trim 全等）——
+         企业码带出对该企业配置的表、项目码对该项目、重点场所对该场所；不向下扩展到下属对象
+       - 无 assignedObjects = 该领域全部对象；领域解析 ent=SHARED_ENTERPRISE_DATA domainId /
+         project=SHARED_PROJECT_DATA domainName→DOMAIN_TABLE_DATA / keyplace=档案 domain_id /
+         place-hazard=归属所属主体（勾选池无场所粒度）
+       - 旧「场所/危险源 scans 并集」口径废止；domain-supervise 页内编辑不回流（原型以种子为准）
+       - 频次展示转换：兼容「每1月检查1次」「每月检查1次」「每季度检查1次」「每1季检查1次」→ N单位M检
        空态：empty-data.png 插画+单行「暂未配置检查表」（真实系统实拍口径）
        链路：点检查表卡 → checkTableName → check-execute（与企业共用执行页，PRD 定案）
        头部：白底导航（实拍无照片渐变头部）
@@ -68,27 +72,40 @@
     .gi-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
     .gi-empty-text { font-size: 13px; color: #6b7686; margin-bottom: 6px; }
 
-    /* ---- 现场检查悬浮按钮（2026-12-25 四改定稿 C1：对齐移动端系统主色——FAB=漂浮的 .m-btn-primary，
-         底色 var(--primary) #1677ff、active 变 var(--primary-active) #0958d9（与全站按钮行为一致）；
-         2px 白亮边承担蓝渐变卡上的边界分离（#1677ff 与卡明度接近，本体仅 ~1.5:1），
-         浅灰空态页本体 3.8:1 不依赖亮边。历史：蓝底融色→白底脱离语言→白底蓝章（v3）→系统主色 C1） ---- */
+    /* ---- 现场检查悬浮按钮（2026-12-25 五改：C1 立体化——球面渐变 #2e8aff→#1677ff→#0958d9
+         （全取系统主色族，与检查表卡渐变语言同族）+ 顶部内高光/底部内阴影（体积感）+
+         双层外投影（近贴地影+远漂浮蓝晕）；按压抑高光、内阴影加深=凹按感。
+         白亮边保留（蓝卡边界）。历史：蓝底融色→白底脱离语言→白底蓝章→C1 实底→C1 立体化） ---- */
     .gi-fab {
       position: fixed; right: 16px; bottom: 64px; z-index: 90;
       width: 58px; height: 58px; border-radius: 50%;
-      background: var(--primary, #1677ff);
-      box-shadow: 0 6px 16px rgba(22,119,255,.35), 0 0 0 2px rgba(255,255,255,.9);
+      background: linear-gradient(160deg, #2e8aff 0%, #1677ff 48%, #0958d9 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.28),
+        inset 0 -3px 6px rgba(9,88,217,.30),
+        0 2px 4px rgba(9,88,217,.26),
+        0 8px 20px rgba(22,119,255,.40),
+        0 0 0 2px rgba(255,255,255,.9);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #fff; cursor: pointer;
-      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      transition: transform .15s ease, box-shadow .15s ease;
     }
     .gi-fab:active {
       transform: scale(.94);
       background: var(--primary-active, #0958d9);
-      box-shadow: 0 3px 9px rgba(22,119,255,.30), 0 0 0 2px rgba(255,255,255,.9);
+      box-shadow:
+        inset 0 2px 5px rgba(6,60,150,.45),
+        0 1px 3px rgba(9,88,217,.30),
+        0 0 0 2px rgba(255,255,255,.9);
     }
     .gi-fab:hover {
       transform: translateY(-2px);
-      box-shadow: 0 10px 22px rgba(22,119,255,.42), 0 0 0 2px rgba(255,255,255,.9);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.28),
+        inset 0 -3px 6px rgba(9,88,217,.30),
+        0 3px 6px rgba(9,88,217,.28),
+        0 12px 26px rgba(22,119,255,.46),
+        0 0 0 2px rgba(255,255,255,.9);
     }
     .gi-fab svg { width: 20px; height: 20px; }
     .gi-fab span { font-size: 10px; line-height: 1.2; margin-top: 3px; font-weight: 600; letter-spacing: .5px; }
@@ -149,10 +166,11 @@
   </div>
 
   <script src="../../js/shared/district-data.js?v=20261208"></script>
-  <script src="../../js/domain-data.js?v=20261216c"></script>
+  <script src="../../js/domain-data.js?v=20261225b"></script>
   <script src="../../js/key-place-data.js?v=20261208"></script>
   <script src="../../js/shared/unified-demo-data.js?v=20261225a"></script>
   <script src="../../js/shared/project-data.js?v=20261208"></script>
+  <script src="../../js/shared/enterprise-data.js?v=20261225b"></script>
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script>
     var IN_SHELL = !!(window.parent && window.parent !== window && typeof window.parent.mobileNav === 'function');
@@ -163,11 +181,13 @@
       window.location.href = 'control-list.html';
     }
 
-    /* 频次展示转换：每N{日|周|月}检查M次 → 「N单位M检」（实拍「1月1检」同构） */
+    /* 频次展示转换 → 「N单位M检」：
+       兼容「每1月检查1次」（统一源）/「每月检查1次」「每季度检查1次」「每年检查1次」（领域监管 GOV_CONFIG_DATA）/「每1季检查1次」（企业码配置）；
+       月/季/年无数词按 1 计（每季度检查1次 → 1季1检） */
     function giFmtFreq(f) {
-      var m = /每(\d+)(日|周|月)检查(\d+)次/.exec(f || '');
+      var m = /每(\d+)?(日|周|月|季度?|年)检查(\d+)次/.exec(String(f || ''));
       if (!m) return f || '';
-      return m[1] + m[2] + m[3] + '检';
+      return (m[1] || '1') + m[2].replace('季度', '季') + m[3] + '检';
     }
 
     /* 主体地址查找（2026-12-23 位置信息行分叉）：ent=统一源演示主体 name 匹配 bizAddress；
@@ -192,7 +212,84 @@
       return '';
     }
 
-    /* 对象 → 检查表列表（[{name, freq}]，name+freq 去重；用户拍板「接现有数据」） */
+    /* 领域小类 → 领域监管 domain key 解析（2026-12-25 检查表来源口径改造）：
+       ent=SHARED_ENTERPRISE_DATA domainId（CHEM_002）→ DOMAIN_ID_MAP；
+       project=SHARED_PROJECT_DATA domainName（房屋建设工程）→ DOMAIN_TABLE_DATA name 匹配 id（CONS_001）→ DOMAIN_ID_MAP
+       〔domainCode CONS-BUILD 与 id CONS_001 是两套编码，必须走 domainName〕；
+       keyplace=loadKeyPlaceData 档案 place_name 命中 → domain_id → DOMAIN_ID_MAP（OTH_002 边坡→domain-slope 兜底）；
+       place/hazard=先查项目池命中→走 project 路径；否则归属统一演示企业（UNIFIED_ENTERPRISE.domainId）。
+       解析失败返回 null → 空态。 */
+    function giResolveDomainKey(obj) {
+      if (!obj || !obj.name) return null;
+      try {
+        var type = obj.type;
+        if (type === 'ent') {
+          var ent = (typeof SHARED_ENTERPRISE_DATA !== 'undefined' ? SHARED_ENTERPRISE_DATA : []).filter(function (e) { return e.name === obj.name; })[0];
+          var domId = ent && ent.domainId;
+          if (!domId && typeof getUnifiedEnterprise === 'function') {
+            var ue = getUnifiedEnterprise();
+            if (ue && ue.name === obj.name) domId = ue.domainId;
+          }
+          return domId ? (DOMAIN_ID_MAP[domId] || null) : null;
+        }
+        if (type === 'project') {
+          var pj = (typeof SHARED_PROJECT_DATA !== 'undefined' ? SHARED_PROJECT_DATA : []).filter(function (p) { return p.projectName === obj.name; })[0];
+          if (!pj || !pj.domainName) return null;
+          var dd = (typeof DOMAIN_TABLE_DATA !== 'undefined' ? DOMAIN_TABLE_DATA : []).filter(function (d) { return d.name === pj.domainName; })[0];
+          return dd ? (DOMAIN_ID_MAP[dd.id] || null) : null;
+        }
+        if (type === 'keyplace') {
+          if (typeof loadKeyPlaceData === 'function' && typeof DOMAIN_TABLE_DATA !== 'undefined') {
+            var hit = null;
+            var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+            Object.keys(store).some(function (bk) {
+              return (store[bk] || []).some(function (p) {
+                if (p.place_name === obj.name) { hit = p; return true; }
+                return false;
+              });
+            });
+            if (hit && hit.domain_id) return DOMAIN_ID_MAP[hit.domain_id] || 'domain-slope';
+          }
+          return null;
+        }
+        if (type === 'place' || type === 'hazard') {
+          /* 场所/危险源：先查项目池（项目主体场所），否则归属统一演示企业 */
+          var pp = typeof getUnifiedProjectPlaces === 'function' ? getUnifiedProjectPlaces().filter(function (x) { return x.name === obj.name; })[0] : null;
+          var ph = !pp && typeof getUnifiedProjectHazards === 'function' ? getUnifiedProjectHazards().filter(function (x) { return x.name === obj.name; })[0] : null;
+          if (pp || ph) {
+            var pjn = (pp || ph).projectName;
+            var pj2 = (typeof SHARED_PROJECT_DATA !== 'undefined' ? SHARED_PROJECT_DATA : []).filter(function (p) { return p.projectName === pjn; })[0];
+            if (pj2 && pj2.domainName) {
+              var dd2 = (typeof DOMAIN_TABLE_DATA !== 'undefined' ? DOMAIN_TABLE_DATA : []).filter(function (d) { return d.name === pj2.domainName; })[0];
+              if (dd2) return DOMAIN_ID_MAP[dd2.id] || null;
+            }
+            return null;
+          }
+          var ue2 = typeof getUnifiedEnterprise === 'function' ? getUnifiedEnterprise() : null;
+          return (ue2 && ue2.domainId) ? (DOMAIN_ID_MAP[ue2.domainId] || null) : null;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    /* 过滤锚点=当前管控对象自身（用户拍板：企业码带出对该企业配置的表，项目/重点场所同理）；
+       场所/危险源不是领域监管勾选粒度（企业/项目/重点场所三类），归属所属主体 */
+    function giResolveSubjectName(obj) {
+      if (!obj || !obj.name) return '';
+      if (obj.type === 'place' || obj.type === 'hazard') {
+        try {
+          var ue = typeof getUnifiedEnterprise === 'function' ? getUnifiedEnterprise() : null;
+          if (ue && ue.name) return ue.name;
+        } catch (e) {}
+        return '';
+      }
+      return obj.name;
+    }
+
+    /* 对象 → 检查表列表（[{name, freq}]，name+freq 去重）
+       2026-12-25 口径改造：检查表 = 政府端「领域监管」配置的检查表（GOV_CONFIG_DATA），
+       过滤 = 检查表勾选的管控对象（assignedObjects）包含当前对象主体（trim 全等）；
+       无 assignedObjects = 该领域全部对象。旧「场所/危险源 scans 并集」口径废止。 */
     function giCollectChecklists(selObj) {
       var out = [], seen = {};
       function push(name, freq) {
@@ -204,48 +301,15 @@
       }
       if (!selObj || !selObj.type) return out;
       try {
-        var type = selObj.type;
-        if (type === 'keyplace') {
-          /* 重点场所：档案 place_name 匹配 → scan_configs (cl_name+freq) */
-          if (typeof loadKeyPlaceData === 'function' && typeof DOMAIN_TABLE_DATA !== 'undefined') {
-            var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
-            Object.keys(store).some(function (bk) {
-              return (store[bk] || []).some(function (p) {
-                if (p.place_name === selObj.name) {
-                  (p.scan_configs || []).forEach(function (c) { push(c.cl_name, c.freq); });
-                  return true;
-                }
-                return false;
-              });
-            });
-          }
-        } else if (type === 'ent') {
-          /* 企业主体：全部场所+危险源 scans 并集（管控档案表数统计同口径，T-009） */
-          (typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []).forEach(function (p) {
-            (p.scans || []).forEach(function (s) { push(s.name, s.freq); });
-          });
-          (typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []).forEach(function (h) {
-            (h.scans || []).forEach(function (s) { push(s.name, s.freq); });
-          });
-        } else if (type === 'project') {
-          /* 项目主体：项目场所+危险源 scans 并集（按 projectName 过滤） */
-          (typeof getUnifiedProjectPlaces === 'function' ? getUnifiedProjectPlaces() : []).forEach(function (p) {
-            if (selObj.name && p.projectName !== selObj.name) return;
-            (p.scans || []).forEach(function (s) { push(s.name, s.freq); });
-          });
-          (typeof getUnifiedProjectHazards === 'function' ? getUnifiedProjectHazards() : []).forEach(function (h) {
-            if (selObj.name && h.projectName !== selObj.name) return;
-            (h.scans || []).forEach(function (s) { push(s.name, s.freq); });
-          });
-        } else if (type === 'place') {
-          (typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : []).forEach(function (p) {
-            if (p.name === selObj.name) (p.scans || []).forEach(function (s) { push(s.name, s.freq); });
-          });
-        } else if (type === 'hazard') {
-          (typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : []).forEach(function (h) {
-            if (h.name === selObj.name) (h.scans || []).forEach(function (s) { push(s.name, s.freq); });
-          });
-        }
+        var domainKey = giResolveDomainKey(selObj);
+        var cfg = domainKey && typeof GOV_CONFIG_DATA !== 'undefined' ? GOV_CONFIG_DATA[domainKey] : null;
+        var subject = giResolveSubjectName(selObj);
+        ((cfg && cfg.checklists) || []).forEach(function (c) {
+          if (c.enabled === false) return;
+          var arr = c.assignedObjects;
+          if (arr && arr.length && (!subject || !arr.some(function (n) { return String(n).trim() === subject; }))) return;
+          push(c.name, c.frequency);
+        });
       } catch (e) {}
       return out;
     }

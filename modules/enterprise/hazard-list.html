@@ -859,17 +859,18 @@ html,body{height:100%;margin:0;overflow:hidden}
 
 <script src="../../js/enterprise-profile.js"></script>
 <script src="../../js/enterprise-org.js"></script>
-<script src="../../js/domain-data.js?v=20261216c"></script>
+<script src="../../js/shared/enterprise-scan-data.js?v=20261225b"></script>
+<script src="../../js/domain-data.js?v=20261225b"></script>
 <script src="../../js/shared/district-data.js?v=20261208"></script>
 <script src="../../js/key-place-data.js?v=20261029-2"></script>
-<script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+<script src="../../js/shared/unified-demo-data.js?v=20261225a"></script>
 <script src="../../js/pagination.js"></script>
 <script src="../../js/vendor/exceljs.min.js"></script>
 <script src="../../js/shared/gov-export-data.js?v=20261212b"></script>
 <script src="../../js/vendor/qrcode.min.js"></script>
 <script src="../../js/vendor/jszip.min.js"></script>
 <script src="../../js/shared/qrcode-card-kit.js?v=20261213d"></script>
-<script src="../../js/shared/export-center.js?v=20261213c"></script>
+<script src="../../js/shared/export-center.js?v=20261225b"></script>
 <script>
 // 场所 / 危险源详情按树节点绑定。核心字段从统一数据源 unified-demo-data.js 初始化。
 var ENT_UNIT_NAME = '深圳市天道医药有限公司';
@@ -1953,20 +1954,11 @@ var CHECK_TEMPLATES = [
   ]}
 ];
 // 组织架构读企业组织架构管理的共享数据（js/enterprise-org.js，localStorage sa_enterprise_org）
+// 企业码扫码配置读共享数据源（js/shared/enterprise-scan-data.js，localStorage sa_enterprise_scan）
+// ——移动端码上排查企业码取表同源（2026-12-25 检查表来源口径改造）
 var checkPersonSel = { depts: [], users: [] };
 var checkPersonBrowse = '';
-var enterpriseScanSaved = {
-  owner: { name: '王五', phone: '139****9002' },
-  dispatcher: { name: '李四', phone: '139****9001' },
-  reviewers: [
-    { name: '李四', phone: '139****9001' },
-    { name: '王五', phone: '139****9002' }
-  ],
-  checks: [
-    { type: '安全生产部', person: '王五', freq: '每1月检查1次', name: '日常安全检查表', holiday: '是', complete: '任意一人完成', items: [{ name: '消防通道是否畅通' }, { name: '灭火器是否在有效期' }] },
-    { type: '安全生产部、技术质量部', person: '王五、李四', freq: '每1季检查1次', name: '消防安全专项检查表', holiday: '是', complete: '所有人都要完成', items: [{ name: '消火栓是否完好' }, { name: '应急照明是否正常' }] }
-  ]
-};
+var enterpriseScanSaved = getEnterpriseScanConfig();
 var checkForm = null;
 var checkFormTarget = 'enterprise';
 var checkNameList = [];
@@ -2142,6 +2134,7 @@ function confirmEnterpriseScan() {
     seen[row.name] = true;
   }
   enterpriseScanSaved = cloneScanState(data);
+  saveEnterpriseScanConfig(enterpriseScanSaved); // 共享源落盘（移动端码上排查企业码取表同源）
   renderEnterpriseScanView();
   closeEnterpriseScan();
   showToast('扫码配置已保存');
