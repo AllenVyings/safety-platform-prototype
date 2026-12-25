@@ -664,6 +664,19 @@
   <script>
 
 // showToast 已统一到 mobile-session.js?v=20261208 全局函数
+    /* 外壳导航标题会话分流（2026-12-25 用户报障①：gov 会话点现场检查下钻本页，外壳标题仍显「码上排查」）：
+       gov 会话=「一键巡查」（与发起页 gov-inspect 标签映射一致）；企业会话维持「码上排查」。
+       setMobileNavTitle 动态接口每次导航重刷复原（index.html），页内调用即覆盖本页时段 */
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+        if (s && s.portalType === 'gov') {
+          var pn = (window.parent && window.parent !== window) ? window.parent : null;
+          if (pn && typeof pn.setMobileNavTitle === 'function') pn.setMobileNavTitle('一键巡查');
+        }
+      } catch (e) {}
+    })();
+
     /* ========== 数据模型 ========== */
     var checkItems = [
       { idx:0, name:'消防设施检查', judgment:'', checkIds:['CI002','CI003','CI014'] },

@@ -403,16 +403,33 @@
       } catch (e) {}
       document.getElementById('giChecker').textContent = checker;
 
-      /* 管控对象：selectedCodeObject（直达，读取即消费）→ inspectTarget（来源码页回写，读取即消费） */
+      /* 管控对象：selectedCodeObject（直达，读取即消费）→ inspectTarget（来源码页回写，读取即消费）→
+         govInspectObjDrill 备份恢复（2026-12-25 用户报障②：点现场检查 FAB 下钻 → 外壳返回重载本页时
+         种子已被消费、对象上下文丢失——消费时同步备份，无种子时恢复，对齐「读取即消费+返回恢复」判例；
+         下一次下钻覆盖备份〔最近一次语义〕） */
       var obj = null;
       try {
         var raw = localStorage.getItem('selectedCodeObject');
-        if (raw) { obj = JSON.parse(raw); localStorage.removeItem('selectedCodeObject'); }
+        if (raw) {
+          obj = JSON.parse(raw);
+          localStorage.setItem('govInspectObjDrill', raw); // 消费时备份
+          localStorage.removeItem('selectedCodeObject');
+        }
       } catch (e) {}
       if (!obj || !obj.name) {
         try {
           var raw2 = localStorage.getItem('inspectTarget');
-          if (raw2) { obj = JSON.parse(raw2); localStorage.removeItem('inspectTarget'); }
+          if (raw2) {
+            obj = JSON.parse(raw2);
+            localStorage.setItem('govInspectObjDrill', raw2); // 消费时备份
+            localStorage.removeItem('inspectTarget');
+          }
+        } catch (e) {}
+      }
+      if (!obj || !obj.name) {
+        try {
+          var raw3 = localStorage.getItem('govInspectObjDrill');
+          if (raw3) obj = JSON.parse(raw3); // 返回恢复（备份保留，不消费——连续返回仍可用）
         } catch (e) {}
       }
 
