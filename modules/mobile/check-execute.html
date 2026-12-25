@@ -95,9 +95,9 @@
     /* ========== 隐患列表面板 ========== */
     .ce-hazard-panel { display: none; padding: var(--wc-gap-md) var(--wc-page-padding); }
     .ce-hazard-panel.show { display: block; }
-    .ce-hazard-empty { text-align: center; padding: 60px var(--wc-page-padding); color: var(--wc-text-pending); }
-    .ce-hazard-empty-icon { font-size: 48px; margin-bottom: var(--wc-gap-xl); }
-    .ce-hazard-empty-text { font-size: var(--wc-font-caption); }
+    .ce-hazard-empty { text-align: center; padding: 60px var(--wc-page-padding) 24px; color: var(--wc-text-pending); }
+    .ce-hazard-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
+    .ce-hazard-empty-text { font-size: 13px; color: #6b7686; margin-bottom: 6px; }
     .ce-hazard-card {
       background: var(--wc-card-bg); border-radius: var(--wc-card-radius); padding: 14px var(--wc-page-padding); margin-bottom: var(--wc-gap-md);
       box-shadow: var(--wc-shadow-card-sm); position: relative;
@@ -208,13 +208,14 @@
     .ce-field-textarea:focus { border-color: var(--brand-blue); }
     .ce-field-radio-group { display: flex; gap: var(--wc-gap-lg); }
     .ce-field-radio {
-      flex: 1; padding: var(--wc-gap-md) 0; border: 1px solid var(--wc-divider); border-radius: var(--wc-btn-radius);
+      flex: 1; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--wc-divider); border-radius: var(--wc-btn-radius);
       font-size: 13px; text-align: center; cursor: pointer; background: var(--wc-card-bg); color: var(--wc-text-tertiary);
     }
     .ce-field-radio.active.normal { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
     .ce-field-radio.active.major { background: var(--danger-light); border-color: var(--code-red); color: var(--code-red); }
     .ce-deadline-row { display: flex; gap: var(--wc-gap-lg); margin-top: var(--wc-gap-md); }
-    .ce-deadline-row .ce-field-radio { padding: 6px var(--wc-gap-xl); font-size: var(--wc-font-small); }
+    .ce-deadline-row .ce-field-radio { font-size: var(--wc-font-small); }
     .ce-deadline-row .ce-field-radio.active { background: var(--wc-bg-blue-hover); border-color: var(--brand-blue); color: var(--brand-blue); }
     .ce-deadline-stepper { margin-top: var(--wc-gap-lg); display: none; align-items: center; gap: var(--wc-gap-xl); }
     .ce-deadline-stepper.show { display: flex; }
@@ -341,7 +342,7 @@
     <!-- 检查信息区 -->
     <div class="ce-info">
       <div class="ce-info-title">检查信息</div>
-      <div class="ce-info-row">
+      <div class="ce-info-row" id="infoTableNameRow">
         <span class="ce-info-label">检查表</span>
         <span class="ce-info-value" id="infoTableName">--</span>
       </div>
@@ -355,7 +356,7 @@
       </div>
       <div class="ce-info-row">
         <span class="ce-info-label">检查人</span>
-        <span class="ce-info-value">王五</span>
+        <span class="ce-info-value" id="infoChecker">王五</span>
       </div>
     </div>
 
@@ -483,7 +484,7 @@
     <!-- 隐患列表面板 -->
     <div class="ce-hazard-panel" id="hazardsPanel">
       <div class="ce-hazard-empty" id="hazardEmpty">
-        <div class="ce-hazard-empty-icon">📋</div>
+        <img class="empty-img" src="images/empty-data.png" alt="">
         <div class="ce-hazard-empty-text">暂无异常记录</div>
       </div>
       <div id="hazardList"></div>
@@ -635,7 +636,7 @@
   <script src="../../js/domain-data.js?v=20261216c"></script>
   <script src="../../js/checklist-data.js?v=20261119"></script>
   <script src="../../js/hazard-lib-data.js?v=20261119"></script>
-  <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261225a"></script>
   <script>
 
 // showToast 已统一到 mobile-session.js?v=20261208 全局函数
@@ -661,9 +662,13 @@
     var drawerDays = 1;
     var drawerLibId = '';
     var drawerLibSnap = null;
+    var freeMode = false;        // 非检查表检查（现场检查）模式，init 读 checkExecuteMode 种子
+    var submitting = false;      // 防提交双击重复写库
+    var FREE_EMPTY_TEXT = '尚未录入隐患，点击下方"新增"上报';
 
     /* ========== 页签切换 ========== */
     function switchTab(tab) {
+      if (freeMode && tab === 'items') return; // free 模式无检查项，Tab 已隐藏，防脚本/手势误触
       var tabs = document.querySelectorAll('.ce-tab');
       tabs[0].classList.toggle('active', tab === 'items');
       tabs[1].classList.toggle('active', tab === 'hazards');
@@ -752,6 +757,10 @@
       q = (q || '').trim();
       var list = HAZARD_LIB.filter(function(h) { return h.status !== '停用'; });
       if (!q) {
+        /* 未输入：仅表单模式显示推荐（当前检查项关联 > 当前领域）；
+           free 模式（现场检查）无检查项可关联、领域推荐无语义依据——不显示任何推荐，
+           输入后按关键字带出（2026-12-25 用户拍板） */
+        if (freeMode) return [];
         list = list.filter(function(h) {
           return currentDrawerItemIdx >= 0 ? libLinked(h) : (h.domains || []).indexOf(placeDomain) >= 0;
         });
@@ -769,6 +778,9 @@
       var q = document.getElementById('dLibSearch').value;
       var list = searchLib(q);
       if (!list.length) {
+        /* free 未输入：整块不显示（无推荐语义）；free 有输入无结果：继续手写提示；
+           表单模式未输入：检查项关联占位（现状） */
+        if (freeMode && !q.trim()) { box.innerHTML = ''; return; }
         box.innerHTML = '<div class="ce-lib-empty">' + (q.trim() ? '没有匹配的隐患，可继续手写' : '当前检查项暂无关联隐患') + '</div>';
         return;
       }
@@ -1077,6 +1089,7 @@
 
       if (hazards.length === 0) {
         empty.style.display = 'block';
+        empty.querySelector('.ce-hazard-empty-text').textContent = freeMode ? FREE_EMPTY_TEXT : '暂无异常记录';
         list.innerHTML = '';
         return;
       }
@@ -1153,7 +1166,7 @@
       }
 
       var unjudged = 0;
-      checkItems.forEach(function(item) { if (!item.judgment) unjudged++; });
+      if (!freeMode) checkItems.forEach(function(item) { if (!item.judgment) unjudged++; });
 
       if (unjudged > 0) {
         document.getElementById('confirmMsg').textContent = '请确认余下' + unjudged + '项正常';
@@ -1213,48 +1226,123 @@
       document.getElementById('submitBtn').disabled = !(photoOk && signOk);
     }
 
+    /* 会话读取（原生 localStorage 读法——本页内联脚本先于 mobile-session.js 加载）。
+       gov=秦晓峰兜底 / ent=王五兜底，与发起页 giSession/clSession 同口径 */
+    function ceSessionInfo() {
+      var out = { portalType: '', userName: '' };
+      try {
+        var s = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+        if (s) {
+          out.portalType = s.portalType || '';
+          out.userName = s.userName || '';
+          if (!out.userName && Array.isArray(s.identities)) {
+            var act = s.identities.filter(function(i) { return i.active; })[0] || s.identities[0];
+            if (act) out.userName = act.userName || '';
+          }
+        }
+      } catch (e) {}
+      return out;
+    }
+
+    /* 对象名 → 统一源 objectId 解析（场所/危险源精确匹配 → 企业主体 → 兜底企业根节点）。
+       兜底 'enterprise' 使 PC 端左树根节点（默认选中）必可见，优于旧硬编码 'place-1' */
+    function resolveObjectId(name) {
+      var n = name || '';
+      try {
+        if (typeof window.getUnifiedPlaces === 'function') {
+          var p = window.getUnifiedPlaces().filter(function(x) { return x.name === n; })[0];
+          if (p && p.id) return p.id;
+        }
+        if (typeof window.getUnifiedHazards === 'function') {
+          var h = window.getUnifiedHazards().filter(function(x) { return x.name === n; })[0];
+          if (h && h.id) return h.id;
+        }
+        if (typeof window.getUnifiedEnterprise === 'function' && window.getUnifiedEnterprise().name === n) {
+          return 'enterprise';
+        }
+      } catch (e) {}
+      return 'enterprise';
+    }
+
+    /* 隐患限期日期显示串（如「限期整改（2026-12-30）」）→ 统一源纯日期；immediate 取发现日 */
+    function ceDeadlineOf(h) {
+      if (h.deadlineMode === 'immediate') return h.foundDate || '';
+      var m = String(h.deadlineDate || '').match(/（?(\d{4}-\d{2}-\d{2})）?/);
+      return m ? m[1] : '';
+    }
+
     function doSubmit() {
+      if (submitting) return;
+      submitting = true;
       var hasHazard = hazards.length > 0;
-      /* 数据统一改造（Phase 4.4）：提交检查写入统一源（localStorage 增量），
-         企业端 check-records / 政府端 check-task 合并展示，实现跨端可见。
-         对象/检查表取页面「检查信息」卡实际显示值，保证所见即所提交 */
+      var sess = ceSessionInfo();
+      var isGov = sess.portalType === 'gov';
+      /* 数据统一改造（Phase 4.4 + 2026-12-25 现场/检查执行隐患落统一源）：
+         检查记录 pushUnifiedCheckRecord + 隐患 pushUnifiedHazardRecord（localStorage 增量），
+         企业端 check-records/hazard-reform、政府端 check-task/hazard-manage 合并展示，跨端可见。
+         对象/检查表/检查人取页面「检查信息」卡实际显示值，保证所见即所提交 */
       try {
         if (typeof window.pushUnifiedCheckRecord === 'function') {
-          var normalCnt = 0, abnormalCnt = 0, naCnt = 0;
-          checkItems.forEach(function(it) {
-            if (it.judgment === 'safe') normalCnt++;
-            else if (it.judgment === 'hazard') abnormalCnt++;
-            else if (it.judgment === 'na') naCnt++;
-          });
           var objEl = document.getElementById('infoObjName');
           var formEl = document.getElementById('infoTableName');
           var objName = (objEl && objEl.textContent !== '--') ? objEl.textContent : '1号生产车间';
           var formName = (formEl && formEl.textContent !== '--') ? formEl.textContent : '生产车间安全巡查表';
-          var objMap = { '1号生产车间': 'place-1', '电动车充电区': 'hazard-1' };
-          var objId = objMap[objName] || 'place-1';
+          var objId = resolveObjectId(objName);
           var d = new Date();
           var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
           window.pushUnifiedCheckRecord({
             id: 'm-check-' + d.getTime(),
-            objectType: objId.indexOf('place-') === 0 ? 'place' : 'hazard',
+            objectType: objId.indexOf('place-') === 0 ? 'place' : (objId.indexOf('hazard-') === 0 ? 'hazard' : 'enterprise'),
             objectId: objId,
             objectName: objName,
             formName: formName,
-            checkType: '企业自查',
-            checker: '王五',
+            checkType: isGov ? '政府巡查' : '企业自查',
+            checker: document.getElementById('infoChecker').textContent || '王五',
             time: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':00',
             hazardTotal: hazards.length,
             hazardFixed: 0,
             _source: 'mobile-check-execute'
           });
+          /* 隐患落统一源（检查表/现场检查两模式共用；检查表模式由谎报补为真话） */
+          if (hasHazard && typeof window.pushUnifiedHazardRecord === 'function') {
+            var today = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+            hazards.forEach(function(h) {
+              window.pushUnifiedHazardRecord({
+                objectId: objId,
+                objectName: objName,
+                desc: h.description || '',
+                hazardType: h.type || '现场环境',
+                level: h.level === 'major' ? '重大事故隐患' : '一般隐患',
+                method: h.deadlineMode === 'immediate' ? '立即整改' : '限期整改',
+                person: h.person || '',
+                status: '待整改',
+                overdue: false,
+                foundAt: h.foundDate || today,
+                deadline: ceDeadlineOf(h),
+                source: isGov ? '政府巡查' : '日常自查',
+                photos: h.photos || [],
+                hazardLibId: h.hazardLibId || '',
+                isModified: !!h.isModified,
+                libBasis: h.libBasis || ''
+              });
+            });
+          }
         }
       } catch (e) { console.log('统一源写回失败:', e); }
       if (hasHazard) {
         showToast('提交成功！发现' + hazards.length + '处隐患，已自动创建隐患记录。（原型演示）', 'success');
+      } else if (freeMode) {
+        showToast('提交成功！本次现场检查未发现隐患。（原型演示）', 'success');
       } else {
         showToast('提交成功！本次检查全部正常。（原型演示）', 'success');
       }
-      try { navTo('check-list'); } catch(e) {}
+      try { localStorage.removeItem('checkExecuteMode'); } catch(e) {}
+      /* toast 先展示（1.8s）再返回发起页：gov=一键巡查 / 企业=码上排查（同步导航会吞 toast） */
+      try {
+        setTimeout(function() {
+          navTo(isGov ? 'gov-inspect' : 'check-list');
+        }, 1800);
+      } catch(e) {}
     }
 
     /* ========== 签名面板 ========== */
@@ -1360,6 +1448,13 @@
 
     /* ========== 初始化信息区 ========== */
     (function() {
+      /* 非检查表检查（现场检查）模式：读 checkExecuteMode 种子置 freeMode。
+         只读不删——AI 分析往返（mobileBack 重载本页）依赖种子跨重载存活；
+         显式清除时点 = 点真实检查表卡 / 提交成功 */
+      try {
+        freeMode = localStorage.getItem('checkExecuteMode') === 'free';
+      } catch(e) { freeMode = false; }
+
       // 检查时间
       var now = new Date();
       var str = now.getFullYear() + '-' +
@@ -1368,6 +1463,14 @@
         String(now.getHours()).padStart(2,'0') + ':' +
         String(now.getMinutes()).padStart(2,'0');
       document.getElementById('infoTime').textContent = str;
+
+      // 检查人（会话分流：gov=userName 兜底秦晓峰 / 企业=identities 激活身份兜底王五，
+      // 与发起页 giSession/clSession 原生读法同口径，显示与提交记录同源）
+      try {
+        var sess = ceSessionInfo();
+        var checker = sess.userName || (sess.portalType === 'gov' ? '秦晓峰' : '王五');
+        document.getElementById('infoChecker').textContent = checker;
+      } catch(e) {}
 
       // 管控对象名称（数据统一改造：入口映射对齐统一源对象名；无来源时兜底统一源主场所）
       try {
@@ -1460,9 +1563,18 @@
           localStorage.removeItem('aiHazards');
           updateHazardBadge();
           renderHazardList();
-          switchTab('hazards');
+          if (!freeMode) switchTab('hazards'); // free 模式已在下方统一切隐患 Tab
         }
       } catch(e) {}
+
+      /* ========== 非检查表检查（现场检查）模式 UI 态 ========== */
+      if (freeMode) {
+        document.querySelectorAll('.ce-tab')[0].style.display = 'none';   // 隐藏「检查项」Tab（保留角标所在隐患 Tab）
+        document.getElementById('itemsPanel').style.display = 'none';    // 检查项面板隐藏（DOM 保留）
+        document.getElementById('infoTableNameRow').style.display = 'none'; // 检查表行隐藏（无检查表检查不显示该字段，2026-12-25 拍板）
+        switchTab('hazards');                                            // 默认激活隐患列表
+        renderHazardList();                                              // 空态文案换 free 版
+      }
     })();
   </script>
 <script src="../../js/mobile-session.js?v=20261208"></script>

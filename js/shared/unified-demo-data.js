@@ -852,6 +852,7 @@ function getUnifiedHazardRecordsBySubcat(subcatId) {
 
 var UNIFIED_LS_CHECK_DELTA = 'unified_check_delta';
 var UNIFIED_LS_HAZARD_OVERRIDES = 'unified_hazard_overrides';
+var UNIFIED_LS_HAZARD_DELTA = 'unified_hazard_delta';
 
 function _uniLsRead(key, fallback) {
   try {
@@ -888,6 +889,29 @@ function getUnifiedCheckRecordsWithDelta() {
 }
 
 /**
+ * 追加一条移动端上报的隐患（非检查表检查/检查执行提交共用，2026-12-25）。
+ * 字段与 UNIFIED_HAZARD_RECORDS 同构：subcatId/objectId/objectName/desc/
+ * hazardType/level/method/person/status/overdue/foundAt/deadline/source。
+ * id 带序号后缀，防同毫秒多条 push 撞车（hazard-detail ?id= 与 override 按 id 匹配）。
+ * @param {object} rec 新隐患记录
+ */
+function pushUnifiedHazardRecord(rec) {
+  var delta = _uniLsRead(UNIFIED_LS_HAZARD_DELTA, []);
+  delta.push(Object.assign({
+    id: 'm-hz-' + Date.now() + '-' + (delta.length + 1),
+    subcatId: 'CHEM_002', objectId: 'enterprise', objectName: '',
+    desc: '', hazardType: '现场环境', level: '一般隐患', method: '立即整改',
+    person: '', status: '待整改', overdue: false,
+    foundAt: (function () {
+      var n = new Date(); var pad = function (x) { return String(x).padStart(2, '0'); };
+      return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate());
+    })(),
+    deadline: '', source: '日常自查'
+  }, rec));
+  _uniLsWrite(UNIFIED_LS_HAZARD_DELTA, delta);
+}
+
+/**
  * 写入隐患状态覆盖（Phase 4.5：移动端提交整改 → 待验收）。
  * @param {string} id 统一隐患记录 id（如 'h2'）
  * @param {object} patch 覆盖字段（status/reformTime/reformDesc 等）
@@ -907,13 +931,15 @@ function getUnifiedHazardOverrides() {
 }
 
 /**
- * 统一隐患记录 + 状态覆盖（企业端 hazard-reform / 政府端 hazard-manage /
- * 移动端 hazard-detail 共用）。
+ * 统一隐患记录 + 移动端上报增量 + 状态覆盖（企业端 hazard-reform / 政府端
+ * hazard-manage / 移动端 hazard-detail / check-task 关联段共用）。
+ * delta 记录同样受 setUnifiedHazardOverride 按 id 覆盖（上报后整改闭环免费获得）。
  * @returns {Array<object>}
  */
 function getUnifiedHazardRecordsWithOverrides() {
   var overrides = getUnifiedHazardOverrides();
-  return getUnifiedHazardRecords().map(function (h) {
+  var all = getUnifiedHazardRecords().concat(_uniLsRead(UNIFIED_LS_HAZARD_DELTA, []));
+  return all.map(function (h) {
     return overrides[h.id] ? Object.assign(h, overrides[h.id]) : h;
   });
 }
@@ -947,5 +973,6 @@ window.UNIFIED_DEMO_DATA.getProjectHazards = getUnifiedProjectHazards;
 window.UNIFIED_DEMO_DATA.getCheckRecordsWithDelta = getUnifiedCheckRecordsWithDelta;
 window.UNIFIED_DEMO_DATA.getHazardRecordsWithOverrides = getUnifiedHazardRecordsWithOverrides;
 window.UNIFIED_DEMO_DATA.pushCheckRecord = pushUnifiedCheckRecord;
+window.UNIFIED_DEMO_DATA.pushHazardRecord = pushUnifiedHazardRecord;
 window.UNIFIED_DEMO_DATA.setHazardOverride = setUnifiedHazardOverride;
 window.UNIFIED_DEMO_DATA.getHazardOverrides = getUnifiedHazardOverrides;

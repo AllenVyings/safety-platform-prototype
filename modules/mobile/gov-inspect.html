@@ -45,7 +45,7 @@
     .gi-info-card { background: #fff; border-radius: 14px; margin: 12px 16px 0; padding: 18px 20px 8px; }
     .gi-info-title { font-size: 15px; font-weight: 700; color: #1a2b50; margin-bottom: 6px; }
     .gi-info-row { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; }
-    .gi-info-label { font-size: 12px; color: #8a94a6; flex: none; }
+    .gi-info-label { font-size: 12px; color: #8a94a6; flex: none; margin-right: 16px; }
     .gi-info-value { font-size: 14px; color: #1f2a3a; font-weight: 500; text-align: right; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gi-info-value.empty { color: #b3bac6; }
 
@@ -67,6 +67,31 @@
     .gi-empty { text-align: center; padding: 56px 32px 24px; }
     .gi-empty .empty-img { width: 180px; height: auto; display: block; margin: 0 auto 4px; }
     .gi-empty-text { font-size: 13px; color: #6b7686; margin-bottom: 6px; }
+
+    /* ---- 现场检查悬浮按钮（2026-12-25 四改定稿 C1：对齐移动端系统主色——FAB=漂浮的 .m-btn-primary，
+         底色 var(--primary) #1677ff、active 变 var(--primary-active) #0958d9（与全站按钮行为一致）；
+         2px 白亮边承担蓝渐变卡上的边界分离（#1677ff 与卡明度接近，本体仅 ~1.5:1），
+         浅灰空态页本体 3.8:1 不依赖亮边。历史：蓝底融色→白底脱离语言→白底蓝章（v3）→系统主色 C1） ---- */
+    .gi-fab {
+      position: fixed; right: 16px; bottom: 64px; z-index: 90;
+      width: 58px; height: 58px; border-radius: 50%;
+      background: var(--primary, #1677ff);
+      box-shadow: 0 6px 16px rgba(22,119,255,.35), 0 0 0 2px rgba(255,255,255,.9);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #fff; cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .gi-fab:active {
+      transform: scale(.94);
+      background: var(--primary-active, #0958d9);
+      box-shadow: 0 3px 9px rgba(22,119,255,.30), 0 0 0 2px rgba(255,255,255,.9);
+    }
+    .gi-fab:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px rgba(22,119,255,.42), 0 0 0 2px rgba(255,255,255,.9);
+    }
+    .gi-fab svg { width: 20px; height: 20px; }
+    .gi-fab span { font-size: 10px; line-height: 1.2; margin-top: 3px; font-weight: 600; letter-spacing: .5px; }
 
     .gi-foot { height: 28px; flex: none; }
   </style>
@@ -114,13 +139,19 @@
       </div>
     </div>
 
+    <!-- 现场检查悬浮按钮（非检查表检查入口；对象存在时显示，无对象隐藏——JS 控制；2026-12-25 定稿 C1 系统主色） -->
+    <div class="gi-fab" id="giFab" style="display:none" onclick="giStartFree()" title="非检查表检查，直接上报隐患">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11 13.5 15 9.5"/></svg>
+      <span>现场检查</span>
+    </div>
+
     <div class="gi-foot"></div>
   </div>
 
   <script src="../../js/shared/district-data.js?v=20261208"></script>
   <script src="../../js/domain-data.js?v=20261216c"></script>
   <script src="../../js/key-place-data.js?v=20261208"></script>
-  <script src="../../js/shared/unified-demo-data.js?v=20261208"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261225a"></script>
   <script src="../../js/shared/project-data.js?v=20261208"></script>
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script>
@@ -240,9 +271,34 @@
       box.innerHTML = html;
     }
 
-    /* 选择检查表 → 执行页（与企业共用链路，PRD 定案） */
+    /* 选择检查表 → 执行页（与企业共用链路，PRD 定案）；清 free 种子防残留 + 补对象种子（所见即所提交） */
     function giSelectCheck(name) {
-      try { localStorage.setItem('checkTableName', name); } catch (e) {}
+      try {
+        localStorage.setItem('checkTableName', name);
+        localStorage.removeItem('checkExecuteMode');
+        var objName = document.getElementById('giObjName').textContent;
+        if (objName && objName !== '--') localStorage.setItem('checkObjName', objName);
+      } catch (e) {}
+      navTo('check-execute');
+    }
+
+    /* 现场检查入口 = 右下角悬浮按钮（2026-12-25 改版，形态对标门户监管码 FAB）：
+       对象存在显示、无对象隐藏；显式种子进入 check-execute free 模式 */
+    function giFabShow(show) {
+      var fab = document.getElementById('giFab');
+      if (fab) fab.style.display = show ? '' : 'none';
+    }
+
+    /* 现场检查（非检查表检查）→ 执行页 free 模式：
+       显式种子判定（checkTableName 缺失推断会误伤外壳菜单直达）；
+       对象名从 DOM 取——selectedCodeObject/inspectTarget 已被 giInit 读取即消费，不得二次读 */
+    function giStartFree() {
+      try {
+        localStorage.setItem('checkExecuteMode', 'free');
+        localStorage.setItem('checkTableName', '现场检查');
+        var objName = document.getElementById('giObjName').textContent;
+        if (objName && objName !== '--') localStorage.setItem('checkObjName', objName);
+      } catch (e) {}
       navTo('check-execute');
     }
 
@@ -277,11 +333,16 @@
         } catch (e) {}
       }
 
+      /* 现场检查 FAB 常显（2026-12-25 用户第三轮反馈：空态页也要能发起——
+         无对象时提交挂企业主体兜底 resolveObjectId('') → 'enterprise'） */
+      giFabShow(true);
+
       if (!obj || !obj.name) {
         document.getElementById('giObjName').textContent = '--';
         document.getElementById('giEmpty').style.display = '';
         return;
       }
+
       var nameEl = document.getElementById('giObjName');
       nameEl.textContent = obj.name;
       nameEl.classList.remove('empty');
