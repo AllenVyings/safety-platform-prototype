@@ -181,9 +181,13 @@
     .ec-green-streak b.yellow { color: #faad14; }
     .ec-green-streak b.red { color: #f5222d; }
     .ec-code-legend {
-      display: flex; justify-content: flex-end; gap: 14px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px;
       margin: 2px 0 8px; font-size: 12px; color: #4e5969;
     }
+    /* V1.8 本月绿码率：图例行左侧（当月=已过天数/历史月=全月实算，随月历切换联动） */
+    .ec-month-rate { font-size: 12px; color: #4e5969; }
+    .ec-month-rate b { font-size: 13px; font-weight: 700; color: #1677ff; margin-right: 0; }
+    .ec-legend-dots { display: flex; gap: 14px; }
     .ec-code-legend i {
       display: inline-block; width: 8px; height: 8px; border-radius: 50%;
       margin-right: 4px; vertical-align: 1px;
@@ -602,9 +606,12 @@
       html += '<div class="cal-nav' + (canGoNext ? '' : ' cal-nav-disabled') + '" onclick="' + (canGoNext ? 'calNav(1)' : 'void(0)') + '">›</div>';
       html += '</div>';
       html += '<div class="ec-code-legend">';
+      html += '<span class="ec-month-rate">本月绿码率：<b id="ecMonthGreenRate">' + monthGreenRateText(year, month) + '</b></span>';
+      html += '<span class="ec-legend-dots">';
       html += '<span><i class="green"></i>绿码</span>';
       html += '<span><i class="yellow"></i>黄码</span>';
       html += '<span><i class="red"></i>红码</span>';
+      html += '</span>';
       html += '</div>';
       html += '<table><tr><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>六</th><th>日</th></tr>';
 
@@ -676,6 +683,24 @@
       }
       var el = document.getElementById('ecYearGreenRate');
       if (el) el.textContent = total ? (green / total * 100).toFixed(1) : '0.0';
+    }
+
+    // 本月绿码率（V1.8）：所选月份绿码天数 ÷ 已过天数——当月=月初至今天；历史月=全月实算（分母=当月总天数）；
+    // 未来月无场景（› 不可达）；码色序列与月历同源，序列外日期按绿码计（与年度绿码率同口径）；随月历切换联动刷新
+    function monthGreenRateText(year, month) {
+      var now = new Date();
+      var green = 0, total = 0;
+      var isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+      var isFutureMonth = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth());
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      var lastDay = isFutureMonth ? 0 : isCurrentMonth ? now.getDate() : daysInMonth;
+      var arr = _calArr(year, month);
+      for (var d = 1; d <= lastDay; d++) {
+        var s = d <= arr.length ? arr[d - 1] : 1;
+        if (s === 1) green++;
+        total++;
+      }
+      return total ? (green / total * 100).toFixed(1) : '—';
     }
 
     function calNav(delta) {
