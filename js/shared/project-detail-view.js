@@ -31,7 +31,7 @@
     [
       { id: 'd2', name: '市政工程', industryName: '建设工程类', mode: 'project' },
       { id: 'd3', name: '公路工程', industryName: '建设工程类', mode: 'project' },
-      { id: 'd4', name: '水利工程', industryName: '建设工程类', mode: 'project' }
+      { id: 'd4', name: '水务工程', industryName: '建设工程类', mode: 'project' }
     ].forEach(function (ex) {
       if (list.some(function (d) { return d.name === ex.name; })) return;
       var supervisors = (typeof domainSupRef === 'function')

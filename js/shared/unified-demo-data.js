@@ -807,7 +807,7 @@ var UNIFIED_DOMAIN_HAZARD_RECORDS = [
   { id: 'dh-d3-1', subcatId: 'CONS_003', objectId: 'proj-road', objectName: 'XX高速公路扩建段', desc: '摊铺设备倒车雷达失效', hazardType: '机械设备', level: '一般隐患', method: '限期整改', person: '李四', status: '已完成', overdue: false, foundAt: '2026-11-12', deadline: '2026-11-22', source: '日常自查' },
   { id: 'dh-d3-2', subcatId: 'CONS_003', objectId: 'proj-road', objectName: 'XX高速公路扩建段', desc: '交通导改段锥桶间距超标', hazardType: '交通导改', level: '一般隐患', method: '立即整改', person: '王五', status: '整改中', overdue: false, foundAt: '2026-11-30', deadline: '2026-12-08', source: '政府巡查' },
   { id: 'dh-d3-3', subcatId: 'CONS_003', objectId: 'proj-road', objectName: 'XX高速公路扩建段', desc: '跨线桥作业临边防护缺失', hazardType: '高处作业', level: '重大事故隐患', method: '立即整改', person: '赵六', status: '待整改', overdue: false, foundAt: '2026-12-10', deadline: '2026-12-18', source: '专项检查' },
-  /* CONS_004 水利工程（主体=XX水库除险加固工程） */
+  /* CONS_004 水务工程（主体=XX水库除险加固工程） */
   { id: 'dh-d4-1', subcatId: 'CONS_004', objectId: 'proj-reservoir', objectName: 'XX水库除险加固工程', desc: '水泵电缆绝缘破损', hazardType: '临时用电', level: '一般隐患', method: '立即整改', person: '李四', status: '已完成', overdue: false, foundAt: '2026-11-15', deadline: '2026-11-25', source: '日常自查' },
   { id: 'dh-d4-2', subcatId: 'CONS_004', objectId: 'proj-reservoir', objectName: 'XX水库除险加固工程', desc: '坝坡开挖放坡系数不足', hazardType: '基坑边坡', level: '一般隐患', method: '限期整改', person: '王五', status: '待整改', overdue: false, foundAt: '2026-12-01', deadline: '2026-12-16', source: '政府巡查' },
   { id: 'dh-d4-3', subcatId: 'CONS_004', objectId: 'proj-reservoir', objectName: 'XX水库除险加固工程', desc: '汛期导流围堰渗漏', hazardType: '汛期防范', level: '重大事故隐患', method: '立即整改', person: '赵六', status: '整改中', overdue: false, foundAt: '2026-12-09', deadline: '2026-12-19', source: '专项检查' },

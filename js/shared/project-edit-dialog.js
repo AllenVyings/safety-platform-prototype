@@ -9,7 +9,7 @@
     '房屋建设工程': ['主体工程', '桩基础工程', '总包工程', '二次装修', '装饰装修', '幕墙'],
     '市政工程': ['道路', '桥梁', '隧道', '管网', '绿化'],
     '公路工程': ['路基', '路面', '桥梁', '隧道', '交安设施'],
-    '水利工程': ['水库', '堤防', '水闸', '泵站', '河道整治'],
+    '水务工程': ['水库', '堤防', '水闸', '泵站', '河道整治'],
     '文明施工': ['主体工程', '临建工程']
   };
   var STATUS_BUILD = ['未开工', '在建', '停工', '竣工'];
@@ -50,7 +50,7 @@
     var extras = [
       { id: 'd2', name: '市政工程', industryName: '建设工程类', mode: 'project' },
       { id: 'd3', name: '公路工程', industryName: '建设工程类', mode: 'project' },
-      { id: 'd4', name: '水利工程', industryName: '建设工程类', mode: 'project' }
+      { id: 'd4', name: '水务工程', industryName: '建设工程类', mode: 'project' }
     ];
     extras.forEach(function (ex) {
       if (list.some(function (d) { return d.name === ex.name; })) return;

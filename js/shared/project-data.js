@@ -36,7 +36,7 @@ var SHARED_PROJECT_DATA = [
     {partyType:2,partyTypeName:'施工单位',partyName:'XX公路工程有限公司',creditCode:'91440300MA5EX08',contactName:'吴十',contactPhone:'13900139003'},
     {partyType:3,partyTypeName:'监理单位',partyName:'XX交通监理公司',creditCode:'91440300MA5EX09',contactName:'郑十一',contactPhone:'13700137003'}
   ],loginAccount:'project_003',safetyCode:'P202403001',codeColor:'yellow',createTime:'2024-03-10'},
-  {id:_pidGen(),projectNo:'2024-004',projectName:'XX水库除险加固工程',projectCategory:'1',domainId:'d4',domainCode:'CONS-CIVIL',domainName:'水利工程',projectType:'水库',projectStatus:'1',streetCode:'440305004',streetName:'沙河街道',communityCode:'440305004008',communityName:'沙河街社区',gridCode:'440305004008001',gridName:'沙河街01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区沙河街道XX水库',supervisionGroupId:'1',supervisionGroupName:'第一执法监督组',description:'水库大坝除险加固及配套设施改造',parties:[
+  {id:_pidGen(),projectNo:'2024-004',projectName:'XX水库除险加固工程',projectCategory:'1',domainId:'d4',domainCode:'CONS-CIVIL',domainName:'水务工程',projectType:'水库',projectStatus:'1',streetCode:'440305004',streetName:'沙河街道',communityCode:'440305004008',communityName:'沙河街社区',gridCode:'440305004008001',gridName:'沙河街01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区沙河街道XX水库',supervisionGroupId:'1',supervisionGroupName:'第一执法监督组',description:'水库大坝除险加固及配套设施改造',parties:[
     {partyType:1,partyTypeName:'建设单位',partyName:'XX水务集团',creditCode:'91440300MA5EX10',contactName:'王十二',contactPhone:'13800138004'},
     {partyType:2,partyTypeName:'施工单位',partyName:'XX水利工程有限公司',creditCode:'91440300MA5EX11',contactName:'李十三',contactPhone:'13900139004'},
     {partyType:3,partyTypeName:'监理单位',partyName:'XX水利监理公司',creditCode:'91440300MA5EX12',contactName:'张十四',contactPhone:'13700137004'}
@@ -61,7 +61,7 @@ var SHARED_PROJECT_DATA = [
     {partyType:2,partyTypeName:'施工单位',partyName:'XX建设集团有限公司',creditCode:'91440300MA5EX23',contactName:'徐二十五',contactPhone:'13900139008'},
     {partyType:3,partyTypeName:'监理单位',partyName:'XX工程监理公司',creditCode:'91440300MA5EX24',contactName:'胡二十六',contactPhone:'13700137008'}
   ],loginAccount:'project_008',safetyCode:'P202408001',codeColor:'green',createTime:'2024-08-30'},
-  {id:_pidGen(),projectNo:'2024-009',projectName:'XX河道整治工程',projectCategory:'1',domainId:'d4',domainCode:'CONS-CIVIL',domainName:'水利工程',projectType:'河道整治',projectStatus:'1',streetCode:'440305007',streetName:'粤海街道',communityCode:'440305007004',communityName:'大冲社区',gridCode:'440305007004001',gridName:'大冲01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区大沙河下游段',supervisionGroupId:'3',supervisionGroupName:'第三执法监督组',description:'河道清淤、护岸及生态修复',parties:[
+  {id:_pidGen(),projectNo:'2024-009',projectName:'XX河道整治工程',projectCategory:'1',domainId:'d4',domainCode:'CONS-CIVIL',domainName:'水务工程',projectType:'河道整治',projectStatus:'1',streetCode:'440305007',streetName:'粤海街道',communityCode:'440305007004',communityName:'大冲社区',gridCode:'440305007004001',gridName:'大冲01',regionCode:'440305',regionName:'南山区',address:'深圳市南山区大沙河下游段',supervisionGroupId:'3',supervisionGroupName:'第三执法监督组',description:'河道清淤、护岸及生态修复',parties:[
     {partyType:1,partyTypeName:'建设单位',partyName:'XX水务局',creditCode:'91440300MA5EX25',contactName:'郭二十七',contactPhone:'13800138009'},
     {partyType:2,partyTypeName:'施工单位',partyName:'XX河道工程有限公司',creditCode:'91440300MA5EX26',contactName:'梁二十八',contactPhone:'13900139009'},
     {partyType:3,partyTypeName:'监理单位',partyName:'XX水利监理公司',creditCode:'91440300MA5EX27',contactName:'宋二十九',contactPhone:'13700137009'}
