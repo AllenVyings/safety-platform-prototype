@@ -519,7 +519,7 @@
           <!-- 隐患总数 -->
           <div class="ec-stat-row">
             <div class="stat-label">隐患总数</div>
-            <div class="stat-num">12<span class="arrow" onclick="safeNavigate('hazard-stats')"> ›</span></div>
+            <div class="stat-num" id="hazardTotalStatNum">12<span class="arrow" onclick="safeNavigate('hazard-stats')"> ›</span></div>
             <div class="stat-chart">
               <div class="ring-container" id="hazardTotalPie"></div>
               <div class="ring-legend" id="hazardTotalLegend"></div>
@@ -529,7 +529,7 @@
           <!-- 企业自查 -->
           <div class="ec-stat-row">
             <div class="stat-label">企业自查</div>
-            <div class="stat-num">8<span class="arrow" onclick="safeNavigate('hazard-stats')"> ›</span></div>
+            <div class="stat-num" id="hazardSelfStatNum">8<span class="arrow" onclick="safeNavigate('hazard-stats')"> ›</span></div>
             <div class="stat-chart">
               <div class="ring-container" id="hazardSelfPie"></div>
               <div class="ring-legend" id="hazardSelfLegend"></div>
@@ -539,7 +539,7 @@
           <!-- 政府检查 -->
           <div class="ec-stat-row">
             <div class="stat-label">政府检查</div>
-            <div class="stat-num">4<span class="arrow" onclick="safeNavigate('hazard-stats')"> ›</span></div>
+            <div class="stat-num" id="hazardGovStatNum">4<span class="arrow" onclick="safeNavigate('hazard-stats')"> ›</span></div>
             <div class="stat-chart">
               <div class="ring-container" id="hazardGovPie"></div>
               <div class="ring-legend" id="hazardGovLegend"></div>
@@ -1130,18 +1130,44 @@
     }
 
     function initHazardCharts() {
-      // 与隐患统计页一致：总数 12 = 已整改 7 + 未整改 5（一般 8 + 重大 4）
-      initInteractiveRing('hazardTotalPie', [
-        { name: '已整改', value: 7 }, { name: '未整改', value: 5 }
-      ], 'hazardTotalRate', 12, 'hazardTotalLegend');
-
-      initInteractiveRing('hazardSelfPie', [
-        { name: '已整改', value: 3 }, { name: '未整改', value: 5 }
-      ], 'hazardSelfRate', 8, 'hazardSelfLegend');
-
-      initInteractiveRing('hazardGovPie', [
-        { name: '已整改', value: 4 }, { name: '未整改', value: 0 }
-      ], 'hazardGovRate', 4, 'hazardGovLegend');
+      /* 隐患页签三卡真实化（2026-12-29 接池线拍板-D：与下钻 hazard-stats 同口径同源，
+         消除「页签 12 vs 下钻 10」同屏不一致）。过滤口径同统计页 hsScope：
+         basic=企业主体 CHEM_002 池；project=按身份 domainId 小类取池；无会话兜底演示主体。
+         分组=企业自查（source 非政府巡查/专项检查）vs 政府检查（政府巡查/专项检查）；
+         已整改=仅 status「已完成」（与 PC isDone/统计页同口径）。 */
+      var recs = [];
+      if (typeof getUnifiedHazardRecordsAll === 'function') {
+        recs = getUnifiedHazardRecordsAll();
+        var subcatId = '';
+        try {
+          var idn = (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity) ? MobileSession.getActiveIdentity() : null;
+          var pt = (typeof MobileSession !== 'undefined' && MobileSession.getPortalType) ? MobileSession.getPortalType() : null;
+          if (pt === 'ent' && idn && idn.domainId) subcatId = idn.domainId;
+          else if (pt !== 'gov') subcatId = 'CHEM_002';
+        } catch (e) { subcatId = 'CHEM_002'; }
+        if (subcatId) recs = recs.filter(function(h) { return (h.subcatId || 'CHEM_002') === subcatId; });
+      }
+      var isGovSrc = function(h) { var s = h.source || ''; return s === '政府巡查' || s === '专项检查'; };
+      var done = function(h) { return h.status === '已完成'; };
+      var self = recs.filter(function(h) { return !isGovSrc(h); });
+      var gov = recs.filter(isGovSrc);
+      var tally = function(list) {
+        var d = list.filter(done).length;
+        return [{ name: '已整改', value: d }, { name: '未整改', value: list.length - d }];
+      };
+      initInteractiveRing('hazardTotalPie', tally(recs), 'hazardTotalRate', recs.length, 'hazardTotalLegend');
+      initInteractiveRing('hazardSelfPie', tally(self), 'hazardSelfRate', self.length, 'hazardSelfLegend');
+      initInteractiveRing('hazardGovPie', tally(gov), 'hazardGovRate', gov.length, 'hazardGovLegend');
+      /* 数字随现算写入（HTML 静态 12/8/4 废止） */
+      ['hazardTotal', 'hazardSelf', 'hazardGov'].forEach(function(prefix, i) {
+        var el = document.getElementById(prefix + 'StatNum');
+        var n = [recs.length, self.length, gov.length][i];
+        if (el) {
+          var arrow = el.querySelector('.arrow');
+          el.textContent = n;
+          if (arrow) el.appendChild(arrow);
+        }
+      });
     }
 
     // ========== 人员层级折叠/展开 ==========
@@ -1652,11 +1678,11 @@
   <script src="../../js/shared/enterprise-data.js?v=20261208"></script>
   <script src="../../js/shared/project-data.js?v=20261228c"></script>
   <script src="../../js/key-place-data.js?v=20261208"></script>
-  <script src="../../js/shared/unified-demo-data.js?v=20261228c"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261229c"></script>
   <script src="../../js/mobile-page-config.js?v=20261223d"></script>
   <script src="../../js/mobile-session.js?v=20261208"></script>
   <script src="../../js/shared/gov-objects.js?v=20261219a"></script>
   <script>initHomePage();</script>
-  <script src="../../js/annotations.js?v=20261228a"></script>
+  <script src="../../js/annotations.js?v=20261229b"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
        ① 两 Tab 胶囊切换 = 企业码同款规格（40px / #f0f5ff / 8px 圆角 / active 蓝底白字）；重点场所不需要「安全管控」Tab（用户 2026-12-03 定稿）
        ② 责任方 = 外部单位口径（单位名称/姓名/联系方式 + 单位类型/单位名称/检查频次/状态）
        ③ 状态列：绿✓=本周期已完成，灰✓=本周期未检查
-       ④ 履职统计加时间筛选下拉（本年度默认/本季度/本月，2026-12-03 修订原「不筛时间」决策）；隐患统计固定「本月」
+       ④ 履职统计加时间筛选下拉（本年度默认/本季度/本月，2026-12-03 修订原「不筛时间」决策）；隐患统计原固定「本月」——2026-12-29 接统一隐患池后废止（全量口径与下钻统计页一致）
        ⑤ 履职统计 Tab = 单位分节 × 月度柱线组合图（应检总数/已检查数/履职完成率，双 Y 轴）；分节 = 关联企业（运营商/物业）+ 属地街道，名称取同套数据（key-place-data.js 关联企业池 / district-data.js 街道字典）；旧「人数码色统计+环形图+单位横条」全部删除
        本页全部为示例数据（自洽口径），未接 mobile-page-config.js?v=20261223d。用户 2026-12-03 定稿：页面内不加任何示例徽标/说明字段（含更新时间后缀、状态图例），示例语义仅由图标 hover title 承载
        2026-12-03 15:10 preview 确认后合入主原型 */
@@ -298,37 +298,7 @@
       <!-- 隐患统计（固定「本月」——决策④） -->
       <div class="cp-panel" id="cpPanel1">
         <div class="cp-panel-body">
-          <div style="text-align:right;margin-bottom:var(--wc-gap-lg);"><span class="cp-month-tag"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>本月</span></div>
-          <div class="stat-row" style="padding:0;margin-bottom:var(--wc-gap-xl);">
-            <div class="stat-item"><div class="stat-num">14</div><div class="stat-label">隐患总数</div></div>
-            <div class="stat-item"><div class="stat-num" style="color:var(--danger)">2</div><div class="stat-label">待整改</div></div>
-            <div class="stat-item"><div class="stat-num" style="color:var(--warning)">2</div><div class="stat-label">整改中</div></div>
-            <div class="stat-item"><div class="stat-num" style="color:var(--success)">10</div><div class="stat-label">已完成</div></div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:center;gap:var(--wc-page-padding);margin-bottom:var(--wc-gap-lg);">
-            <div class="ring-chart" style="background:conic-gradient(var(--danger) 0% 14.3%, var(--warning) 14.3% 28.6%, var(--success) 28.6% 100%);"><div class="ring-chart-inner">71.4%</div></div>
-            <div style="font-size:var(--wc-font-small);color:var(--wc-text-tertiary);line-height:2;">
-              <span style="color:var(--danger)">●</span> 待整改 2项<br>
-              <span style="color:var(--warning)">●</span> 整改中 2项<br>
-              <span style="color:var(--success)">●</span> 已完成 10项
-            </div>
-          </div>
-          <div style="font-size:var(--wc-font-small);font-weight:600;color:var(--wc-text-primary);margin-bottom:4px;">按检查来源分布</div>
-          <div class="cp-src-item">
-            <span class="s-name">社区网格</span><span class="s-count">6项</span>
-            <span class="s-track"><i style="width:83.3%;"></i></span>
-            <span class="s-rate" style="color:var(--success)">83.3%</span>
-          </div>
-          <div class="cp-src-item">
-            <span class="s-name">运营商检查</span><span class="s-count">4项</span>
-            <span class="s-track"><i style="width:100%;"></i></span>
-            <span class="s-rate" style="color:var(--success)">100%</span>
-          </div>
-          <div class="cp-src-item">
-            <span class="s-name">物业公司检查</span><span class="s-count">4项</span>
-            <span class="s-track"><i style="width:25%;"></i></span>
-            <span class="s-rate" style="color:var(--danger)">25%</span>
-          </div>
+          <div id="cpHazardStatsBody"></div>
         </div>
       </div>
     </div>
@@ -350,9 +320,11 @@
     </div>
   </div>
 
-  <!-- 同套数据源：街道字典 + 关联企业池（履职统计分节名称取自此处，不另造单位名） -->
+  <!-- 同套数据源：街道字典 + 关联企业池（履职统计分节名称取自此处，不另造单位名）
+       + 统一隐患池（2026-12-29 内嵌统计区真实化，与下钻 hazard-stats 同源） -->
   <script src="../../js/shared/district-data.js?v=20261208"></script>
   <script src="../../js/key-place-data.js?v=20261208"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261229c"></script>
   <script>
     /* 胶囊 Tab 切换（企业码同款逻辑） */
     function switchCpTab(el, idx) {
@@ -590,6 +562,64 @@
 
     /* 初始化后应用列表页下钻传入的选中对象 */
     applySelectedCodeObject('keyplace','cpPlaceName','cpOwnerRow','.qr-detail-name');
+
+    /* 隐患统计区真实化（2026-12-29 接池线拍板-D）：统一池按当前重点场所名现算，
+       与下钻 hazard-stats 同口径（已完成=仅「已完成」）；原静态 14/2/2/10+「本月」档废止——
+       统计页无时间档语义（全量口径），「本月」标签一并移除。
+       须在 applySelectedCodeObject 种子覆盖名字之后调用 */
+    function renderCpHazardStats() {
+      var body = document.getElementById('cpHazardStatsBody');
+      if (!body || typeof getUnifiedHazardRecordsAll !== 'function' || typeof getUnifiedHazardStatusTally !== 'function') return;
+      var name = '';
+      try { name = (document.getElementById('cpPlaceName') || {}).textContent || ''; } catch (e) {}
+      var recs = getUnifiedHazardRecordsAll().filter(function(h) {
+        return name && (h.objectName || '') === name;
+      });
+      var h = getUnifiedHazardStatusTally(recs);
+      var donePct = h.total > 0 ? Math.round(h.done / h.total * 100) : 0;
+      var pendingPct = h.total > 0 ? Math.round(h.pending / h.total * 100) : 0;
+      var fixingPct = h.total > 0 ? Math.round(h.fixing / h.total * 100) : 0;
+      var conicGrad = 'conic-gradient(var(--danger) 0% ' + pendingPct + '%, var(--warning) ' + pendingPct + '% ' + (pendingPct + fixingPct) + '%, var(--success) ' + (pendingPct + fixingPct) + '% 100%)';
+      /* 来源分布（同下钻页对象级「按检查来源分布」口径） */
+      var srcMap = {};
+      recs.forEach(function(r) {
+        var s = r.source || '日常自查';
+        if (!srcMap[s]) srcMap[s] = { total: 0, done: 0 };
+        srcMap[s].total++;
+        if (r.status === '已完成') srcMap[s].done++;
+      });
+      var srcKeys = Object.keys(srcMap).sort(function(a, b) { return srcMap[b].total - srcMap[a].total; });
+      var srcHtml = '';
+      if (h.total > 0) {
+        srcHtml = '<div style="font-size:var(--wc-font-small);font-weight:600;color:var(--wc-text-primary);margin-bottom:4px;">按检查来源分布</div>';
+        srcKeys.forEach(function(k) {
+          var it = srcMap[k];
+          var rate = it.total ? Math.round(it.done / it.total * 100) : 0;
+          var color = rate >= 80 ? 'var(--success)' : (rate >= 40 ? 'var(--warning)' : 'var(--danger)');
+          srcHtml += '<div class="cp-src-item"><span class="s-name">' + k + '</span><span class="s-count">' + it.total + '项</span>' +
+            '<span class="s-track"><i style="width:' + rate + '%;"></i></span>' +
+            '<span class="s-rate" style="color:' + color + '">' + rate + '%</span></div>';
+        });
+      }
+      body.innerHTML =
+        '<div class="stat-row" style="padding:0;margin-bottom:var(--wc-gap-xl);">' +
+        '  <div class="stat-item"><div class="stat-num">' + h.total + '</div><div class="stat-label">隐患总数</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--danger)">' + h.pending + '</div><div class="stat-label">待整改</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--warning)">' + h.fixing + '</div><div class="stat-label">整改中</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--success)">' + h.done + '</div><div class="stat-label">已完成</div></div>' +
+        '</div>' +
+        (h.total === 0
+          ? '<div style="text-align:center;padding:16px 0 8px;color:var(--wc-text-tertiary);font-size:13px;">当前重点场所暂无隐患记录</div>'
+          : '<div style="display:flex;align-items:center;justify-content:center;gap:var(--wc-page-padding);margin-bottom:var(--wc-gap-lg);">' +
+        '  <div class="ring-chart" style="background:' + conicGrad + ';"><div class="ring-chart-inner">' + donePct + '%</div></div>' +
+        '  <div style="font-size:var(--wc-font-small);color:var(--wc-text-tertiary);line-height:2;">' +
+        '    <span style="color:var(--danger)">●</span> 待整改 ' + h.pending + '项<br>' +
+        '    <span style="color:var(--warning)">●</span> 整改中 ' + h.fixing + '项<br>' +
+        '    <span style="color:var(--success)">●</span> 已完成 ' + h.done + '项' +
+        '  </div>' +
+        '</div>' + srcHtml);
+    }
+    renderCpHazardStats();
 
     /* gov 会话「码上排查」→「一键巡查」（2026-12-23：政府巡查语义，链路不变 check-list→check-execute）；
        规则同 mobile-page-config.js SESSION_QUICK_LABEL_MAP，本页未接配置层故页面内直读会话 */

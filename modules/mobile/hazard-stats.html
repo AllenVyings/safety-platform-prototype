@@ -94,46 +94,159 @@
   </div>
 
   <script>
-    var LEVELS = {
-      general: {
-        name: '一般隐患',
-        types: [
-          { name: '现场环境', total: 4, fixed: 4 },
-          { name: '管理制度', total: 2, fixed: 1 },
-          { name: '标志标线', total: 1, fixed: 1 },
-          { name: '防火分区', total: 1, fixed: 0 }
-        ]
-      },
-      major: {
-        name: '重大隐患',
-        types: [
-          { name: '现场环境', total: 2, fixed: 1 },
-          { name: '违规充电', total: 1, fixed: 0 },
-          { name: '基坑、边坡工程', total: 1, fixed: 0 }
-        ]
-      }
-    };
-    var PLACES = [
-      { name: '危废品储区', total: 2, fixed: 2 },
-      { name: '消防控制室', total: 1, fixed: 1 },
-      { name: '废气治理设施', total: 6, fixed: 3 },
-      { name: '配电房', total: 3, fixed: 1 }
-    ];
-    var SOURCES = [
-      { name: '危化品存储区', total: 5, fixed: 3 },
-      { name: '锅炉房', total: 4, fixed: 2 },
-      { name: '污水站', total: 3, fixed: 2 }
-    ];
+    /* ⭐数据口径（2026-12-29 Q-MOB-GOV-12/Q-MOB-ENT-14 销项，按码层级过滤——用户拍板）：
+       企业码/项目码/重点场所码入口=该主体全量隐患（企业自查+政府巡查+专项检查）；
+       场所码/危险源码入口=仅当前对象的隐患。
+       判定链：inspectTarget.type（码页 applySelectedCodeObject 无条件回写，2026-12-29 判例
+       保证跨码页跳转后仍正确）→ 对象级（place/hazard 按 objectName 精确匹配）/ 主体级
+       （ent/project/keyplace）；无种子（企业码等主体页直达）走会话 getActiveIdentity()
+       （⭐真实外壳 session 无顶层 mode/identity 字段，直读恒 undefined 判例）。
+       数据源=统一隐患池 getUnifiedHazardRecordsWithOverrides()（基础池+现场检查上报
+       delta+整改状态覆盖），现场检查上报隐患自动进入统计口径。
+       已整改=仅 status==='已完成'（与 PC 端 hazard-reform isDone 同口径；整改中/待验收/
+       待整改/已逾期均算未整改）。
+       对象级视图分布区=按检查来源分布（source 字段分组）；主体级视图分布区=按场所/
+       危险源分布，挂主体自身（objectName 为空）的记录单列「企业主体/项目主体」行
+       （行名随入口动态），分布合计=总数不丢数。 */
+    var LEVEL_META = { general: '一般隐患', major: '重大事故隐患' };
+    var data = { recs: [], scope: { scopeType: 'subject', subjectLabel: '企业主体' }, levels: { general: [], major: [] }, dist: [] };
     var level = 'general';
     var typeMetric = 'rate';
     var rankMetric = 'rate';
     var rankBy = 'place';
 
+    function hsRecords() {
+      /* 全池 = 基础池+delta+覆盖（getUnifiedHazardRecordsWithOverrides）∪ 项目/场所线池
+         （UNIFIED_DOMAIN_HAZARD_RECORDS，经典脚本顶层 var 即全局；同样应用覆盖）。
+         WithOverrides 不含领域池（2026-12-20 T-008 口径），页面侧合并、共享文件零改动 */
+      var all = [];
+      if (typeof getUnifiedHazardRecordsWithOverrides === 'function') {
+        all = getUnifiedHazardRecordsWithOverrides();
+      }
+      if (typeof UNIFIED_DOMAIN_HAZARD_RECORDS !== 'undefined') {
+        var overrides = (typeof getUnifiedHazardOverrides === 'function') ? getUnifiedHazardOverrides() : {};
+        UNIFIED_DOMAIN_HAZARD_RECORDS.forEach(function(h) {
+          var copy = JSON.parse(JSON.stringify(h));
+          all.push(overrides[copy.id] ? Object.assign(copy, overrides[copy.id]) : copy);
+        });
+      }
+      return all;
+    }
+    /* 判定当前入口层级与过滤主体 */
+    function hsScope() {
+      var seed = null;
+      try { seed = JSON.parse(localStorage.getItem('inspectTarget') || 'null'); } catch (e) {}
+      var t = seed && seed.type;
+      if (t === 'place' || t === 'hazard') {
+        return { scopeType: 'object', objectType: t, objectName: seed.name || '' };
+      }
+      if (t === 'ent' || t === 'project' || t === 'keyplace') {
+        return { scopeType: 'subject', subjectLabel: (t === 'project' ? '项目主体' : (t === 'keyplace' ? '场所主体' : '企业主体')), subjectName: seed.name || '' };
+      }
+      /* 无种子：会话推导主体（企业码/项目码页直达不写 inspectTarget） */
+      var idn = (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity) ? MobileSession.getActiveIdentity() : null;
+      var pt = (typeof MobileSession !== 'undefined' && MobileSession.getPortalType) ? MobileSession.getPortalType() : null;
+      if (pt === 'ent' && idn) {
+        var isProj = idn.mode === 'project';
+        return {
+          scopeType: 'subject',
+          subjectLabel: isProj ? '项目主体' : '企业主体',
+          subjectName: idn.entName || idn.name || '',
+          subcatId: idn.domainId || ''
+        };
+      }
+      /* 无会话兜底：统一演示主体（同 enterprise-code 兜底口径） */
+      var ent = (typeof getUnifiedEnterprise === 'function') ? getUnifiedEnterprise() : null;
+      if (ent && ent.name) {
+        return { scopeType: 'subject', subjectLabel: '企业主体', subjectName: ent.name, subcatId: 'CHEM_002' };
+      }
+      return { scopeType: 'subject', subjectLabel: '企业主体', subjectName: '', subcatId: '' };
+    }
+    /* 按范围过滤隐患记录：
+       对象级（场所码/危险源码）= objectName 全等匹配（跨全池）；
+       主体级按来源分派——企业/兜底会话（subcatId=CHEM_002）= 基础池全量；
+       项目/其它领域小类会话 = 按 subcatId 取池（基础池同小类 + 领域池）；
+       gov 下钻种子无 subcatId：ent=基础池（演示单主体池）、project/keyplace=按主体名匹配。 */
+    function hsFilteredRecords() {
+      var all = hsRecords();
+      var sc = hsScope();
+      if (sc.scopeType === 'object') {
+        return all.filter(function(h) {
+          return (h.objectName || '') === sc.objectName;
+        });
+      }
+      if (sc.subcatId) {
+        return all.filter(function(h) { return (h.subcatId || 'CHEM_002') === sc.subcatId; });
+      }
+      if (sc.subjectLabel === '项目主体' || sc.subjectLabel === '场所主体') {
+        return all.filter(function(h) { return (h.objectName || '') === sc.subjectName; });
+      }
+      /* 企业主体（gov 下钻）：演示池单主体，基础池全量 */
+      return all.filter(function(h) { return (h.subcatId || 'CHEM_002') === 'CHEM_002'; });
+    }
+    function isFixed(rec) { return rec.status === '已完成'; }
+
+    function aggregate(list, keyFn) {
+      var map = {};
+      list.forEach(function(rec) {
+        var k = keyFn(rec);
+        if (!map[k]) map[k] = { name: k, total: 0, fixed: 0 };
+        map[k].total++;
+        if (isFixed(rec)) map[k].fixed++;
+      });
+      return Object.keys(map).map(function(k) { return map[k]; });
+    }
+    function levelOf(rec) { return rec.level === '重大事故隐患' ? 'major' : 'general'; }
+
+    function hsData() {
+      var recs = hsFilteredRecords();
+      var general = recs.filter(function(r) { return levelOf(r) === 'general'; });
+      var major = recs.filter(function(r) { return levelOf(r) === 'major'; });
+      return {
+        recs: recs,
+        scope: hsScope(),
+        levels: {
+          general: aggregate(general, function(r) { return r.hazardType || '现场环境'; }),
+          major: aggregate(major, function(r) { return r.hazardType || '现场环境'; })
+        },
+        dist: buildDist(recs)
+      };
+    }
+    /* 记录挂载对象类别：objectId 前缀 hazard（含 proj-hazard）= 危险源；
+       前缀 place（含 proj-place）或 kp- = 场所；其余（enterprise/proj 主体/objectName 空）= 主体自身 */
+    function hsMountKind(rec) {
+      var oid = rec.objectId || '';
+      if (oid.indexOf('hazard') === 0) return 'hazard';
+      if (oid.indexOf('place') === 0 || oid.indexOf('kp-') === 0) return 'place';
+      return 'subject';
+    }
+    /* 分布区：主体级=场所分布/危险源分布两组（挂主体自身的记录单列主体行，
+       两组都含主体行使每个 tab 合计=总数——标注 m-hs-002 规则「两类分布分别与全页合计一致」）；
+       对象级=按检查来源分布（source 字段分组） */
+    function buildDist(recs) {
+      var sc = hsScope();
+      if (sc.scopeType === 'object') {
+        return { source: aggregate(recs, function(r) { return r.source || '日常自查'; }) };
+      }
+      var subjectRowName = sc.subjectLabel;
+      var placeList = recs.filter(function(r) { return hsMountKind(r) === 'place'; });
+      var hazardList = recs.filter(function(r) { return hsMountKind(r) === 'hazard'; });
+      var subjectList = recs.filter(function(r) { return hsMountKind(r) === 'subject'; });
+      var placeAgg = aggregate(placeList, function(r) { return r.objectName || subjectRowName; });
+      var hazardAgg = aggregate(hazardList, function(r) { return r.objectName || subjectRowName; });
+      if (subjectList.length) {
+        var sAgg = aggregate(subjectList, function() { return subjectRowName; })[0];
+        placeAgg.push(sAgg);
+        hazardAgg.push(sAgg);
+      }
+      return { place: placeAgg, hazard: hazardAgg };
+    }
+
     function sum(list, key) {
       return list.reduce(function(n, item) { return n + item[key]; }, 0);
     }
-    function levelTotal(key) { return sum(LEVELS[key].types, 'total'); }
-    function levelFixed(key) { return sum(LEVELS[key].types, 'fixed'); }
+    function levelTotal(key) { return sum(data.levels[key], 'total'); }
+    function levelFixed(key) { return sum(data.levels[key], 'fixed'); }
     function pct(fixed, total) {
       if (!total) return '0%';
       var n = Math.round(fixed / total * 1000) / 10;
@@ -172,27 +285,36 @@
       var total = levelTotal(key);
       var fixed = levelFixed(key);
       return '<div class="hs-level ' + klass + '">' +
-        '<div class="hs-level-name"><i></i>' + LEVELS[key].name + '</div>' +
+        '<div class="hs-level-name"><i></i>' + LEVEL_META[key] + '</div>' +
         '<div class="hs-level-num">' + total + '</div>' +
         '<div class="hs-level-sub">已整改 ' + fixed + ' / 未整改 ' + (total - fixed) + '</div>' +
         '<div class="hs-bar-row"><div class="hs-bar"><span style="width:' + (total ? fixed / total * 100 : 0) + '%"></span></div><div class="hs-pct">' + pct(fixed, total) + '</div></div>' +
         '</div>';
     }
     function renderSummary() {
+      data = hsData();
       var total = levelTotal('general') + levelTotal('major');
+      var sc = data.scope;
+      var scopeText = sc.scopeType === 'object' ? (sc.objectName || '') : (sc.subjectName || '');
       document.getElementById('hsSummary').innerHTML =
         '<div class="hs-total"><span>隐患总数</span><b>' + total + '</b></div>' +
+        (scopeText ? '<div style="font-size:12px;color:#86909c;margin:-6px 0 12px;">统计范围：' + scopeText + '</div>' : '') +
         '<div class="hs-levels">' + levelCard('general', 'normal') + levelCard('major', 'major') + '</div>';
     }
     function renderTypes() {
-      var rows = sortRows(LEVELS[level].types, typeMetric);
-      var body = rows.map(function(item) {
-        return '<div class="hs-row' + (level === 'major' ? ' major' : '') + '">' +
-          '<div class="hs-row-top"><div class="hs-row-name">' + item.name + '</div>' +
-          '<div class="hs-row-meta">已改<b>' + item.fixed + '</b> 共' + item.total + '</div></div>' +
-          '<div class="hs-bar-row"><div class="hs-bar"><span style="width:' + barWidth(item, typeMetric, rows) + '%"></span></div>' +
-          '<div class="hs-pct">' + metricLabel(item, typeMetric) + '</div></div></div>';
-      }).join('');
+      var rows = sortRows(data.levels[level], typeMetric);
+      var body;
+      if (!rows.length) {
+        body = '<div style="text-align:center;padding:24px 0 12px;color:#86909c;font-size:13px;">当前范围暂无' + LEVEL_META[level] + '记录</div>';
+      } else {
+        body = rows.map(function(item) {
+          return '<div class="hs-row' + (level === 'major' ? ' major' : '') + '">' +
+            '<div class="hs-row-top"><div class="hs-row-name">' + item.name + '</div>' +
+            '<div class="hs-row-meta">已改<b>' + item.fixed + '</b> 共' + item.total + '</div></div>' +
+            '<div class="hs-bar-row"><div class="hs-bar"><span style="width:' + barWidth(item, typeMetric, rows) + '%"></span></div>' +
+            '<div class="hs-pct">' + metricLabel(item, typeMetric) + '</div></div></div>';
+        }).join('');
+      }
       document.getElementById('hsTypes').innerHTML =
         '<div class="hs-head"><div><div class="hs-sec-title"><i></i>隐患类型分析</div><div class="hs-sub">按隐患类型统计整改情况</div></div>' +
         '<div class="hs-tools"><div class="hs-switch" id="hsLevelSwitch">' +
@@ -201,22 +323,42 @@
         '</div>' + chips('type', typeMetric) + '</div></div>' + body;
     }
     function renderDist() {
-      document.getElementById('hsDist').innerHTML =
-        '<button type="button" data-by="place"' + (rankBy === 'place' ? ' class="on"' : '') + '>按场所分布</button>' +
-        '<button type="button" data-by="source"' + (rankBy === 'source' ? ' class="on"' : '') + '>按危险源分布</button>';
+      if (data.scope.scopeType === 'object') {
+        document.getElementById('hsDist').innerHTML =
+          '<button type="button" data-by="place" class="on">按检查来源分布</button>';
+      } else {
+        document.getElementById('hsDist').innerHTML =
+          '<button type="button" data-by="place"' + (rankBy === 'place' ? ' class="on"' : '') + '>按场所分布</button>' +
+          '<button type="button" data-by="source"' + (rankBy === 'source' ? ' class="on"' : '') + '>按危险源分布</button>';
+      }
     }
     function renderRank() {
-      var list = rankBy === 'place' ? PLACES : SOURCES;
+      var sc = data.scope;
+      var list;
+      var title;
+      var sub;
+      if (sc.scopeType === 'object') {
+        list = data.dist.source;
+        title = '按检查来源分布';
+        sub = '按检查来源统计隐患与整改情况';
+      } else {
+        list = rankBy === 'place' ? data.dist.place : data.dist.hazard;
+        title = rankBy === 'place' ? '场所排名' : '危险源排名';
+        sub = rankBy === 'place' ? '按场所统计隐患与整改情况' : '按危险源统计隐患与整改情况';
+      }
       var rows = sortRows(list, rankMetric);
-      var title = rankBy === 'place' ? '场所排名' : '危险源排名';
-      var sub = rankBy === 'place' ? '按场所统计隐患与整改情况' : '按危险源统计隐患与整改情况';
-      var body = rows.map(function(item) {
-        return '<div class="hs-row">' +
-          '<div class="hs-rank-top"><div class="hs-row-name">' + item.name + '</div><div class="hs-rank-value">' + metricLabel(item, rankMetric) + '</div></div>' +
-          '<div class="hs-bar"><span style="width:' + barWidth(item, rankMetric, rows) + '%"></span></div>' +
-          '<div class="hs-rank-meta"><span>总隐患 ' + item.total + '</span><span>已整改 ' + item.fixed + '</span><span>整改率 <b>' + pct(item.fixed, item.total) + '</b></span></div>' +
-          '</div>';
-      }).join('');
+      var body;
+      if (!rows.length) {
+        body = '<div style="text-align:center;padding:24px 0 12px;color:#86909c;font-size:13px;">当前范围暂无隐患记录</div>';
+      } else {
+        body = rows.map(function(item) {
+          return '<div class="hs-row">' +
+            '<div class="hs-rank-top"><div class="hs-row-name">' + item.name + '</div><div class="hs-rank-value">' + metricLabel(item, rankMetric) + '</div></div>' +
+            '<div class="hs-bar"><span style="width:' + barWidth(item, rankMetric, rows) + '%"></span></div>' +
+            '<div class="hs-rank-meta"><span>总隐患 ' + item.total + '</span><span>已整改 ' + item.fixed + '</span><span>整改率 <b>' + pct(item.fixed, item.total) + '</b></span></div>' +
+            '</div>';
+        }).join('');
+      }
       document.getElementById('hsRank').innerHTML =
         '<div class="hs-head"><div><div class="hs-sec-title"><i></i>' + title + '</div><div class="hs-sub">' + sub + '</div></div>' +
         chips('rank', rankMetric) + '</div>' + body;
@@ -244,6 +386,8 @@
     document.getElementById('hsDist').addEventListener('click', function(event) {
       var btn = event.target.closest('[data-by]');
       if (!btn) return;
+      /* 对象级视图（场所码/危险源码）分布区只有「按检查来源分布」单选钮，无切换 */
+      if (data.scope.scopeType === 'object') return;
       rankBy = btn.getAttribute('data-by');
       renderDist();
       renderRank();
@@ -257,9 +401,13 @@
     if (window.parent && window.parent !== window) {
       document.getElementById('hsTop').style.display = 'none';
     }
+  </script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261229c"></script>
+  <script src="../../js/mobile-session.js?v=20261208"></script>
+  <script>
+    /* 首次渲染置于数据外链之后（⭐12-23 判例：内联脚本先于外链执行，数据函数未定义即全 0 静默空态） */
     render();
   </script>
-  <script src="../../js/mobile-session.js?v=20261208"></script>
-  <script src="../../js/annotations.js?v=20261228a"></script>
+  <script src="../../js/annotations.js?v=20261229b"></script>
 </body>
 </html>

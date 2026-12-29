@@ -472,30 +472,42 @@
           '</div>';
       }
 
-      // 更新隐患统计区
+      // 更新隐患统计区（2026-12-29 接池线拍板-D 真实化：统一池按当前场所名现算，
+      // 与下钻 hazard-stats 对象级视图同口径同源；place.hazardStats 演示字段废止）
+      renderPcHazardStats();
+    }
+    /* 统计区渲染独立函数：initPlaceCodePage 尾部调用一次（默认名），
+       applySelectedCodeObject 种子覆盖名字后再次调用（gov 下钻场景用最终对象名取数） */
+    function renderPcHazardStats() {
       var hazardPanel = document.getElementById('pcHazardStatsPanel');
-      if (hazardPanel && place.hazardStats) {
-        var h = place.hazardStats;
-        var pendingPct = h.total > 0 ? Math.round(h.pending / h.total * 100) : 0;
-        var fixingPct = h.total > 0 ? Math.round(h.fixing / h.total * 100) : 0;
-        var donePct = h.total > 0 ? 100 - pendingPct - fixingPct : 0;
-        var conicGrad = 'conic-gradient(var(--danger) 0% ' + pendingPct + '%, var(--warning) ' + pendingPct + '% ' + (pendingPct + fixingPct) + '%, var(--success) ' + (pendingPct + fixingPct) + '% 100%)';
-        hazardPanel.innerHTML =
-          '<div class="stat-row" style="padding:0;margin-bottom:var(--wc-gap-xl);">' +
-          '  <div class="stat-item"><div class="stat-num">' + h.total + '</div><div class="stat-label">隐患总数</div></div>' +
-          '  <div class="stat-item"><div class="stat-num" style="color:var(--danger)">' + h.pending + '</div><div class="stat-label">待整改</div></div>' +
-          '  <div class="stat-item"><div class="stat-num" style="color:var(--warning)">' + h.fixing + '</div><div class="stat-label">整改中</div></div>' +
-          '  <div class="stat-item"><div class="stat-num" style="color:var(--success)">' + h.done + '</div><div class="stat-label">已完成</div></div>' +
-          '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:center;gap:var(--wc-page-padding);">' +
-          '  <div class="ring-chart" style="background:' + conicGrad + ';"><div class="ring-chart-inner">' + donePct + '%</div></div>' +
-          '  <div style="font-size:var(--wc-font-small);color:var(--wc-text-tertiary);line-height:2;">' +
-          '    <span style="color:var(--danger)">&#x25CF;</span> 待整改 ' + h.pending + '个<br>' +
-          '    <span style="color:var(--warning)">&#x25CF;</span> 整改中 ' + h.fixing + '个<br>' +
-          '    <span style="color:var(--success)">&#x25CF;</span> 已完成 ' + h.done + '个' +
-          '  </div>' +
-          '</div>';
-      }
+      if (!hazardPanel || typeof getUnifiedHazardRecordsAll !== 'function' || typeof getUnifiedHazardStatusTally !== 'function') return;
+      var placeName = '';
+      try { placeName = (document.getElementById('pcPlaceName') || {}).textContent || ''; } catch (e) {}
+      var recs = getUnifiedHazardRecordsAll().filter(function(h) {
+        return placeName && (h.objectName || '') === placeName;
+      });
+      var h = getUnifiedHazardStatusTally(recs);
+      var pendingPct = h.total > 0 ? Math.round(h.pending / h.total * 100) : 0;
+      var fixingPct = h.total > 0 ? Math.round(h.fixing / h.total * 100) : 0;
+      var donePct = h.total > 0 ? 100 - pendingPct - fixingPct : 0;
+      var conicGrad = 'conic-gradient(var(--danger) 0% ' + pendingPct + '%, var(--warning) ' + pendingPct + '% ' + (pendingPct + fixingPct) + '%, var(--success) ' + (pendingPct + fixingPct) + '% 100%)';
+      hazardPanel.innerHTML =
+        '<div class="stat-row" style="padding:0;margin-bottom:var(--wc-gap-xl);">' +
+        '  <div class="stat-item"><div class="stat-num">' + h.total + '</div><div class="stat-label">隐患总数</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--danger)">' + h.pending + '</div><div class="stat-label">待整改</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--warning)">' + h.fixing + '</div><div class="stat-label">整改中</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--success)">' + h.done + '</div><div class="stat-label">已完成</div></div>' +
+        '</div>' +
+        (h.total === 0
+          ? '<div style="text-align:center;padding:16px 0 8px;color:var(--wc-text-tertiary);font-size:13px;">当前场所暂无隐患记录</div>'
+          : '<div style="display:flex;align-items:center;justify-content:center;gap:var(--wc-page-padding);">' +
+        '  <div class="ring-chart" style="background:' + conicGrad + ';"><div class="ring-chart-inner">' + donePct + '%</div></div>' +
+        '  <div style="font-size:var(--wc-font-small);color:var(--wc-text-tertiary);line-height:2;">' +
+        '    <span style="color:var(--danger)">&#x25CF;</span> 待整改 ' + h.pending + '个<br>' +
+        '    <span style="color:var(--warning)">&#x25CF;</span> 整改中 ' + h.fixing + '个<br>' +
+        '    <span style="color:var(--success)">&#x25CF;</span> 已完成 ' + h.done + '个' +
+        '  </div>' +
+        '</div>');
     }
     // initPlaceCodePage 将在外部脚本加载后调用
 
@@ -533,10 +545,10 @@
     }
   </script>
 <script src="../../js/domain-data.js?v=20261228c"></script>
-<script src="../../js/shared/unified-demo-data.js?v=20261228c"></script>
+<script src="../../js/shared/unified-demo-data.js?v=20261229c"></script>
 <script src="../../js/mobile-page-config.js?v=20261223d"></script>
 <script src="../../js/mobile-session.js?v=20261208"></script>
-<script>initPlaceCodePage();applySelectedCodeObject('place','pcPlaceName','pcAreaOwnerRow','.qr-detail-name');</script>
-<script src="../../js/annotations.js?v=20261228a"></script>
+<script>initPlaceCodePage();applySelectedCodeObject('place','pcPlaceName','pcAreaOwnerRow','.qr-detail-name');renderPcHazardStats();</script>
+<script src="../../js/annotations.js?v=20261229b"></script>
 </body>
 </html>

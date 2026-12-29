@@ -231,23 +231,10 @@
     }
     </script>
 
-    <!-- 隐患统计 -->
+    <!-- 隐患统计（2026-12-29 接池线拍板-D 真实化：容器留壳，数字由 renderHcHazardStats 统一池现算） -->
     <div class="m-card">
       <div class="m-card-title">隐患统计 <span style="font-size:var(--wc-font-small);color:var(--wc-blue);font-weight:400;cursor:pointer;" onclick="navTo('hazard-stats')">查看详情 ›</span></div>
-      <div class="stat-row" style="padding:0;margin-bottom:var(--wc-gap-xl);">
-        <div class="stat-item"><div class="stat-num">5</div><div class="stat-label">隐患总数</div></div>
-        <div class="stat-item"><div class="stat-num" style="color:var(--danger)">2</div><div class="stat-label">待整改</div></div>
-        <div class="stat-item"><div class="stat-num" style="color:var(--warning)">1</div><div class="stat-label">整改中</div></div>
-        <div class="stat-item"><div class="stat-num" style="color:var(--success)">2</div><div class="stat-label">已整改</div></div>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:var(--wc-page-padding);">
-        <div style="width:80px;height:80px;border-radius:50%;background:conic-gradient(var(--danger) 0% 40%, var(--warning) 40% 60%, var(--success) 60% 100%);display:flex;align-items:center;justify-content:center;"><div style="width:56px;height:56px;border-radius:50%;background:var(--wc-card-bg);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--wc-text-primary);">40%</div></div>
-        <div style="font-size:var(--wc-font-small);color:var(--wc-text-tertiary);line-height:2;">
-          <span style="color:var(--success)">●</span> 已整改 2项<br>
-          <span style="color:var(--warning)">●</span> 整改中 1项<br>
-          <span style="color:var(--danger)">●</span> 待整改 2项
-        </div>
-      </div>
+      <div id="hcHazardStatsBody"></div>
     </div>
 
     <div style="height:var(--wc-gap-lg);"></div>
@@ -498,12 +485,44 @@
         }
       }
     }
+    /* 隐患统计区真实化（2026-12-29 接池线拍板-D）：统一池按当前对象名现算，
+       与下钻 hazard-stats 对象级视图同口径同源；须在 applySelectedCodeObject
+       种子覆盖名字之后调用（gov 下钻场景用最终对象名取数） */
+    function renderHcHazardStats() {
+      var body = document.getElementById('hcHazardStatsBody');
+      if (!body || typeof getUnifiedHazardRecordsAll !== 'function' || typeof getUnifiedHazardStatusTally !== 'function') return;
+      var name = '';
+      try { name = (document.getElementById('hcHazardName') || {}).textContent || ''; } catch (e) {}
+      var recs = getUnifiedHazardRecordsAll().filter(function(h) {
+        return name && (h.objectName || '') === name;
+      });
+      var h = getUnifiedHazardStatusTally(recs);
+      var donePct = h.total > 0 ? Math.round(h.done / h.total * 100) : 0;
+      var conicGrad = 'conic-gradient(var(--danger) 0% ' + (h.total ? Math.round(h.pending / h.total * 100) : 0) + '%, var(--warning) ' + (h.total ? Math.round((h.pending + h.fixing) / h.total * 100) : 0) + '%, var(--success) 100%)';
+      body.innerHTML =
+        '<div class="stat-row" style="padding:0;margin-bottom:var(--wc-gap-xl);">' +
+        '  <div class="stat-item"><div class="stat-num">' + h.total + '</div><div class="stat-label">隐患总数</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--danger)">' + h.pending + '</div><div class="stat-label">待整改</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--warning)">' + h.fixing + '</div><div class="stat-label">整改中</div></div>' +
+        '  <div class="stat-item"><div class="stat-num" style="color:var(--success)">' + h.done + '</div><div class="stat-label">已完成</div></div>' +
+        '</div>' +
+        (h.total === 0
+          ? '<div style="text-align:center;padding:16px 0 8px;color:var(--wc-text-tertiary);font-size:13px;">当前危险源暂无隐患记录</div>'
+          : '<div style="display:flex;align-items:center;justify-content:center;gap:var(--wc-page-padding);">' +
+        '  <div style="width:80px;height:80px;border-radius:50%;background:' + conicGrad + ';display:flex;align-items:center;justify-content:center;"><div style="width:56px;height:56px;border-radius:50%;background:var(--wc-card-bg);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--wc-text-primary);">' + donePct + '%</div></div>' +
+        '  <div style="font-size:var(--wc-font-small);color:var(--wc-text-tertiary);line-height:2;">' +
+        '    <span style="color:var(--success)">●</span> 已完成 ' + h.done + '项<br>' +
+        '    <span style="color:var(--warning)">●</span> 整改中 ' + h.fixing + '项<br>' +
+        '    <span style="color:var(--danger)">●</span> 待整改 ' + h.pending + '项' +
+        '  </div>' +
+        '</div>');
+    }
   </script>
 <script src="../../js/domain-data.js?v=20261228c"></script>
-<script src="../../js/shared/unified-demo-data.js?v=20261228c"></script>
+<script src="../../js/shared/unified-demo-data.js?v=20261229c"></script>
 <script src="../../js/mobile-page-config.js?v=20261223d"></script>
 <script src="../../js/mobile-session.js?v=20261208"></script>
-<script>initHazardCodePage();applySelectedCodeObject('hazard','hcHazardName','hcAreaOwnerRow','.qr-detail-name');</script>
-<script src="../../js/annotations.js?v=20261228a"></script>
+<script>initHazardCodePage();applySelectedCodeObject('hazard','hcHazardName','hcAreaOwnerRow','.qr-detail-name');renderHcHazardStats();</script>
+<script src="../../js/annotations.js?v=20261229b"></script>
 </body>
 </html>

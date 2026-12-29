@@ -944,6 +944,41 @@ function getUnifiedHazardRecordsWithOverrides() {
   });
 }
 
+/**
+ * 全量隐患池（基础池+delta+覆盖 ∪ 项目/场所线领域池，同批应用覆盖）。
+ * 2026-12-29 hazard-stats 接池提炼——WithOverrides 不含 UNIFIED_DOMAIN_HAZARD_RECORDS
+ * （2026-12-20 T-008 口径），码页内嵌统计区与统计页共用本函数保证同口径。
+ * @returns {Array<object>}
+ */
+function getUnifiedHazardRecordsAll() {
+  var all = getUnifiedHazardRecordsWithOverrides();
+  if (typeof UNIFIED_DOMAIN_HAZARD_RECORDS !== 'undefined') {
+    var overrides = getUnifiedHazardOverrides();
+    UNIFIED_DOMAIN_HAZARD_RECORDS.forEach(function (h) {
+      var copy = JSON.parse(JSON.stringify(h));
+      all.push(overrides[copy.id] ? Object.assign(copy, overrides[copy.id]) : copy);
+    });
+  }
+  return all;
+}
+
+/**
+ * 码页内嵌隐患统计区口径（2026-12-29 与 hazard-stats 下钻页同源）：
+ * 待整改/整改中/已完成三态计数（已完成=仅 status「已完成」，与 PC 端 isDone 同口径）。
+ * @param {Array<object>} recs 过滤后的隐患记录数组
+ * @returns {{total: number, pending: number, fixing: number, done: number}}
+ */
+function getUnifiedHazardStatusTally(recs) {
+  var t = { total: recs.length, pending: 0, fixing: 0, done: 0 };
+  recs.forEach(function (h) {
+    var s = h.status || '';
+    if (s === '已完成') t.done++;
+    else if (s === '整改中' || s === '待验收') t.fixing++;
+    else t.pending++;
+  });
+  return t;
+}
+
 /* ==========================================================================
  * 命名空间挂载
  * 供各端 <script src=".../unified-demo-data.js"> 引入后统一访问，
@@ -972,6 +1007,8 @@ window.UNIFIED_DEMO_DATA.getProjectPlaces = getUnifiedProjectPlaces;
 window.UNIFIED_DEMO_DATA.getProjectHazards = getUnifiedProjectHazards;
 window.UNIFIED_DEMO_DATA.getCheckRecordsWithDelta = getUnifiedCheckRecordsWithDelta;
 window.UNIFIED_DEMO_DATA.getHazardRecordsWithOverrides = getUnifiedHazardRecordsWithOverrides;
+window.UNIFIED_DEMO_DATA.getHazardRecordsAll = getUnifiedHazardRecordsAll;
+window.UNIFIED_DEMO_DATA.getHazardStatusTally = getUnifiedHazardStatusTally;
 window.UNIFIED_DEMO_DATA.pushCheckRecord = pushUnifiedCheckRecord;
 window.UNIFIED_DEMO_DATA.pushHazardRecord = pushUnifiedHazardRecord;
 window.UNIFIED_DEMO_DATA.setHazardOverride = setUnifiedHazardOverride;
