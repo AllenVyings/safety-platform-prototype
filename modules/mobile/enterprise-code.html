@@ -431,7 +431,7 @@
           <div class="ec-stat-row ec-pie-row">
             <div class="stat-meta">
               <div class="stat-label">场所码</div>
-              <div class="stat-num">45<span class="arrow" onclick="safeNavigate('place-code')">›</span></div>
+              <div class="stat-num" id="placeStatNum">45<span class="arrow" onclick="goCodeList('place')">›</span></div>
             </div>
             <div class="stat-chart">
               <div class="pie-stage" id="placePieChart"></div>
@@ -442,7 +442,7 @@
           <div class="ec-stat-row ec-pie-row">
             <div class="stat-meta">
               <div class="stat-label">危险源码</div>
-              <div class="stat-num">125<span class="arrow" onclick="safeNavigate('hazard-code')">›</span></div>
+              <div class="stat-num" id="hazardStatNum">125<span class="arrow" onclick="goCodeList('hazard')">›</span></div>
             </div>
             <div class="stat-chart">
               <div class="pie-stage" id="hazardPieChart"></div>
@@ -846,6 +846,27 @@
           return [Math.cos(mid) * dist, Math.sin(mid) * dist];
         }
         var cx = 58, cy = 48, rx = 44, ry = 25, depth = 6;
+        /* 单色 100% 修复（2026-12-29 用户截图报障）：sweep=2π 时 A 弧起终点重合退化成
+           月牙/不渲染——顶面/厚度路径统一按 ≤π 分段绘制（满圆拆两个半弧+预留 ε 缝） */
+        var FULL = (data.length >= 1 && Math.abs(slices[0].a1 - slices[0].a0 - Math.PI * 2) < 1e-6);
+        var EPS = 0.0008;
+        function arcSegments(a0, a1) {
+          /* 返回 [ [s0,e0], ... ] 每段 ≤π；满圆时首段缩 ε 防起终点重合 */
+          if (a1 - a0 <= Math.PI + 1e-9) return [[a0, a1]];
+          var segs = [];
+          var cur = a0;
+          while (cur < a1 - 1e-9) {
+            var nxt = Math.min(cur + Math.PI, a1);
+            segs.push([cur, nxt]);
+            cur = nxt;
+          }
+          if (FULL) {
+            segs[0][0] += EPS;
+            segs[segs.length - 1][1] -= EPS;
+            if (segs.length > 1) segs[0][1] -= EPS;
+          }
+          return segs;
+        }
         var grads = '';
         slices.forEach(function(s) {
           var gid = 'pg-' + chartId + '-' + s.i;
@@ -863,37 +884,47 @@
           var spans = [];
           var open = null;
           var step = 0.04;
-          for (var a = s.a0; a < s.a1; a += step) {
-            var b = Math.min(a + step, s.a1);
+          var spanEnd = FULL ? (s.a1 - EPS) : s.a1;
+          for (var a = s.a0; a < spanEnd; a += step) {
+            var b = Math.min(a + step, spanEnd);
             var front = Math.sin((a + b) / 2) > 0.02;
             if (front && open === null) open = a;
             if (!front && open !== null) { spans.push([open, a]); open = null; }
           }
-          if (open !== null) spans.push([open, s.a1]);
+          if (open !== null) spans.push([open, spanEnd]);
           spans.forEach(function(sp) {
             var f0 = sp[0], f1 = sp[1];
             if (f1 - f0 < 0.08) return;
-            var p0 = point(ocx, ocy, rx, ry, f0);
-            var p1 = point(ocx, ocy, rx, ry, f1);
-            var large = (f1 - f0) > Math.PI ? 1 : 0;
-            svg += '<path data-i="' + s.i + '" d="M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2)
-              + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2)
-              + ' L ' + p1[0].toFixed(2) + ' ' + (p1[1] + depth).toFixed(2)
-              + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 0 ' + p0[0].toFixed(2) + ' ' + (p0[1] + depth).toFixed(2)
-              + ' Z" fill="' + mix(s.color, -0.1) + '"/>';
+            /* 厚度路径同按 ≤π 分段（满圆防 A 弧起终点重合退化） */
+            arcSegments(f0, f1).forEach(function(seg) {
+              var g0 = seg[0], g1 = seg[1];
+              if (g1 - g0 < 0.04) return;
+              var p0 = point(ocx, ocy, rx, ry, g0);
+              var p1 = point(ocx, ocy, rx, ry, g1);
+              var large = (g1 - g0) > Math.PI ? 1 : 0;
+              svg += '<path data-i="' + s.i + '" d="M ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2)
+                + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2)
+                + ' L ' + p1[0].toFixed(2) + ' ' + (p1[1] + depth).toFixed(2)
+                + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 0 ' + p0[0].toFixed(2) + ' ' + (p0[1] + depth).toFixed(2)
+                + ' Z" fill="' + mix(s.color, -0.1) + '"/>';
+            });
           });
         });
         slices.forEach(function(s) {
           var off = sliceOffset(s);
           var ocx = cx + off[0], ocy = cy + off[1];
-          var p0 = point(ocx, ocy, rx, ry, s.a0);
-          var p1 = point(ocx, ocy, rx, ry, s.a1);
-          var large = (s.a1 - s.a0) > Math.PI ? 1 : 0;
-          var gid = 'pg-' + chartId + '-' + s.i;
-          svg += '<path data-i="' + s.i + '" d="M ' + ocx + ' ' + ocy
-            + ' L ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2)
-            + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2)
-            + ' Z" fill="url(#' + gid + ')" stroke="rgba(255,255,255,0.55)" stroke-width="0.4" style="cursor:pointer"/>';
+          /* 顶面路径按 ≤π 分段（满圆拆两个半弧，防起终点重合退化成月牙） */
+          arcSegments(s.a0, s.a1).forEach(function(seg) {
+            var g0 = seg[0], g1 = seg[1];
+            var p0 = point(ocx, ocy, rx, ry, g0);
+            var p1 = point(ocx, ocy, rx, ry, g1);
+            var large = (g1 - g0) > Math.PI ? 1 : 0;
+            var gid = 'pg-' + chartId + '-' + s.i;
+            svg += '<path data-i="' + s.i + '" d="M ' + ocx + ' ' + ocy
+              + ' L ' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2)
+              + ' A ' + rx + ' ' + ry + ' 0 ' + large + ' 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2)
+              + ' Z" fill="url(#' + gid + ')" stroke="rgba(255,255,255,0.55)" stroke-width="0.4" style="cursor:pointer"/>';
+          });
         });
         var active = null;
         slices.forEach(function(s) { if (s.i === selected) active = s; });
@@ -947,13 +978,92 @@
     }
 
     function initSecurityCharts() {
+      /* 统计区真实化（2026-12-29 用户拍板「接统一源现算」）：数字+三色分布从统一源按会话模式
+         现算（basic=企业池 UNIFIED_PLACES/HAZARDS，project=项目池），与下钻码对象列表页数字一致；
+         原硬编码 45/125+绿32黄9红4/绿89黄14红22 废止。
+         V1.6b 同日追加（用户拍板「场所应包含重点场所数据」）：basic 场所数并入重点场所台账点位数
+         （loadKeyPlaceData 全量，码色按 code_state），与列表页场所行计数同口径；project 不并入 */
+      /* ⭐模式判定走 MobileSession.getActiveIdentity().mode——真实外壳 session 顶层无 mode 字段
+         （mode 在 identities[].mode），直读 _sess.mode 恒 undefined 致 project 判定失效（判例） */
+      var _proj = false;
+      var _sess = null;
+      try {
+        _sess = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null');
+        if (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity) {
+          var _actId = MobileSession.getActiveIdentity();
+          _proj = _actId && _actId.mode === 'project';
+        } else {
+          _proj = _sess && (_sess.mode === 'project' || (_sess.identity && _sess.identity.mode === 'project'));
+        }
+      } catch (e) {}
+      function colorTally(list) {
+        var t = { green: 0, yellow: 0, red: 0 };
+        (list || []).forEach(function (x) {
+          var c = x.codeColor;
+          if (t[c] !== undefined) t[c] += 1;
+        });
+        return t;
+      }
+      var places = _proj ? getUnifiedProjectPlaces() : getUnifiedPlaces();
+      var hazards = _proj ? getUnifiedProjectHazards() : getUnifiedHazards();
+      /* 项目会话按当前项目过滤（与码对象列表页 phlLoad 同口径，2026-12-29 用户拍板）。
+         取法=MobileSession.getActiveIdentity()（真实外壳 session 无 identity 字段，直读是 undefined） */
+      if (_proj) {
+        var _projName = '';
+        try {
+          var _ident = (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity)
+            ? MobileSession.getActiveIdentity() : (_sess.identity || null);
+          _projName = (_ident && (_ident.entName || _ident.name)) || '';
+        } catch (e) {}
+        if (_projName) {
+          places = places.filter(function (x) { return x.projectName === _projName; });
+          hazards = hazards.filter(function (x) { return x.projectName === _projName; });
+        }
+      }
+      var pt = colorTally(places);
+      /* 重点场所并入场所行——主体关联过滤（2026-12-29 用户拍板「只显示关联到本企业，本项目的，
+         不是全量的」）：取当前激活身份主体名，无身份兜底统一演示主体（与列表页同口径）；
+         纯主体名全等匹配（不用 keyPlaceMatchesEnterprise 的 ent_tiandao 硬编码豁免——
+         该豁免会让项目视角误放行演示企业点位） */
+      if (typeof loadKeyPlaceData === 'function' && typeof DOMAIN_TABLE_DATA !== 'undefined') {
+        try {
+          var _subject = '';
+          if (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity) {
+            var _actId2 = MobileSession.getActiveIdentity();
+            _subject = (_actId2 && (_actId2.entName || _actId2.name)) || '';
+          }
+          if (!_subject && !_proj && typeof getUnifiedEnterprise === 'function') {
+            var _ue = getUnifiedEnterprise();
+            if (_ue && _ue.name) _subject = _ue.name;
+          }
+          if (_subject) {
+            var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+            Object.keys(store || {}).forEach(function (did) {
+              (store[did] || []).forEach(function (p) {
+                if (String(p.status) !== '1') return;
+                /* 纯主体名全等匹配（同列表页——tiandao 硬编码豁免会误放行项目视角） */
+                var hit = (p.enterprises || []).some(function (ent) { return ent.ent_name === _subject; });
+                if (!hit) return;
+                places.push({ codeColor: p.code_state || 'green' });
+              });
+            });
+          }
+        } catch (e) {}
+      }
+      var ht = colorTally(hazards);
+
+      var placeNumEl = document.getElementById('placeStatNum');
+      if (placeNumEl) placeNumEl.innerHTML = places.length + '<span class="arrow" onclick="goCodeList(\'place\')">›</span>';
+      var hazardNumEl = document.getElementById('hazardStatNum');
+      if (hazardNumEl) hazardNumEl.innerHTML = hazards.length + '<span class="arrow" onclick="goCodeList(\'hazard\')">›</span>';
+
       initCodePie('placePieChart', [
-        { name: '绿码', value: 32 }, { name: '黄码', value: 9 }, { name: '红码', value: 4 }
-      ], 'placePieRate', 45, 0);
+        { name: '绿码', value: pt.green }, { name: '黄码', value: pt.yellow }, { name: '红码', value: pt.red }
+      ], 'placePieRate', places.length, 0);
 
       initCodePie('hazardPieChart', [
-        { name: '绿码', value: 89 }, { name: '黄码', value: 14 }, { name: '红码', value: 22 }
-      ], 'hazardPieRate', 125, 1);
+        { name: '绿码', value: ht.green }, { name: '黄码', value: ht.yellow }, { name: '红码', value: ht.red }
+      ], 'hazardPieRate', hazards.length, 0);
     }
 
     function initDutyCharts() {
@@ -1102,6 +1212,7 @@
         var map = { 'scan':'scan.html','check-list':'check-list.html','hazard-stats':'hazard-stats.html',
           'inspection-stats':'inspection-stats.html','control-list':'control-list.html',
           'place-code':'place-code.html','hazard-code':'hazard-code.html',
+          'place-hazard-list':'place-hazard-list.html',
           'project-info':'project-info.html','enterprise-info':'enterprise-info.html' };
         window.location.href = map[page] || (page + '.html');
       }
@@ -1110,6 +1221,13 @@
     // ========== QR码弹层 ==========
     function showQrDetail() { document.getElementById('qrOverlay').classList.add('show'); }
     function closeQrDetail() { document.getElementById('qrOverlay').classList.remove('show'); }
+
+    /* ========== 统计行两级下钻（2026-12-29 用户拍板：企业码不直达对象码页，
+       先到场所码列表/危险源码列表，点对象卡再进对应码页）========== */
+    function goCodeList(listType) {
+      try { localStorage.setItem('codeListType', listType); } catch (e) {}
+      safeNavigate('place-hazard-list');
+    }
 
     // ========== 点击二维码/日历日期 → 下钻异常记录（携带当前管控对象名称；日历日期额外携带所点日期） ==========
     function goCodeChange(nameElId, dayKey) {

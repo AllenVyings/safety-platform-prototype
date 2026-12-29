@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>码对象列表</title>
+  <link rel="stylesheet" href="../../css/mobile.css">
+  <style>
+    /* ========== 样式复用自 control-list.html 风险列表区（参考文件驱动改造，逐项对照）==========
+       .cl-search / .cl-filter-area / .cl-filter-row / .cl-filter-tag / .group-card / .group-header /
+       .group-icon / .group-name / .group-person / .group-qr / .group-chevron / .group-children /
+       .children-gutter / .child-card / .child-icon / .child-info / .child-name / .child-person /
+       .child-qr / .independent-info / .hazard-card —— 数值与选择器逐项一致 */
+    .cl-search {
+      width: 100%; padding: 9px var(--wc-gap-xl) 9px 32px; border: 1px solid var(--wc-track-bg); border-radius: var(--wc-btn-radius);
+      background: var(--wc-card-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa3b2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.8-3.8'/%3E%3C/svg%3E") no-repeat var(--wc-gap-lg) center;
+      font-size: var(--wc-font-caption); outline: none; box-sizing: border-box; color: var(--wc-text-primary);
+    }
+    .cl-search::placeholder { color: var(--wc-text-placeholder); }
+    .cl-search-area { padding: 12px var(--wc-page-padding) 0; }
+
+    .cl-filter-area {
+      padding: 12px var(--wc-page-padding);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .cl-filter-row { display: flex; gap: 8px; }
+    .cl-filter-tag {
+      flex: 1; height: 32px; padding: 0 4px; border-radius: 6px; box-sizing: border-box;
+      border: 1px solid var(--brand-blue); color: var(--brand-blue); background: #fff;
+      font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;
+      white-space: nowrap; text-align: center;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .cl-filter-tag.active { background: var(--brand-blue); color: #fff; font-weight: 600; }
+    .cl-filter-tag.category { font-weight: 600; }
+
+    .group-card {
+      margin: 8px var(--wc-page-padding); border-radius: 12px; overflow: hidden;
+      background: linear-gradient(135deg, #e8f0fe 0%, #f0f4ff 100%);
+    }
+    .group-card.expanded .group-chevron { transform: rotate(180deg); }
+    .group-header { display: flex; align-items: center; padding: 14px var(--wc-gap-xl); cursor: pointer; }
+    .group-header:active { opacity: 0.85; }
+    .group-icon { width: 22px; height: 22px; margin-right: 8px; flex-shrink: 0; }
+    .group-icon svg { width: 22px; height: 22px; stroke: var(--brand-blue); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .group-name { flex: 1; font-size: 15px; font-weight: 600; color: var(--wc-text-primary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .group-name .count { font-weight: 400; color: var(--wc-text-secondary); font-size: 13px; }
+    .group-person { font-size: 12px; color: var(--wc-text-placeholder); margin: 0 10px; display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .group-person svg { width: 14px; height: 14px; stroke: var(--wc-text-placeholder); fill: none; stroke-width: 1.5; }
+    .group-qr { width: 36px; height: 36px; flex-shrink: 0; margin-left: 4px; cursor: pointer; }
+    .group-qr svg { width: 36px; height: 36px; color: var(--code-green); }
+    .group-qr.qr-yellow svg { color: var(--code-yellow); }
+    .group-qr.qr-red svg { color: var(--code-red); }
+    .group-chevron { width: 20px; height: 20px; margin-left: 6px; flex-shrink: 0; transition: transform 0.2s; }
+    .group-chevron svg { width: 20px; height: 20px; stroke: var(--wc-text-placeholder); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .group-children { padding: 0 12px 8px; }
+    .group-children.collapsed { display: none; }
+    .children-gutter { display: flex; gap: 0; }
+    .children-line-col { width: 20px; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; position: relative; }
+    .children-line-col .v-line { position: absolute; top: 0; bottom: 0; left: 50%; width: 1.5px; background: #d0d5dd; transform: translateX(-50%); }
+    .child-card {
+      flex: 1; display: flex; align-items: center; padding: 12px 14px;
+      background: var(--wc-card-bg); border-radius: 10px;
+      margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      position: relative;
+    }
+    .child-card:last-child { margin-bottom: 0; }
+    .child-card::before {
+      content: ''; position: absolute; right: 100%; top: 50%;
+      width: 12px; height: 1.5px; background: #d0d5dd;
+    }
+    .child-icon { width: 20px; height: 20px; margin-right: 8px; flex-shrink: 0; }
+    .child-icon svg { width: 20px; height: 20px; stroke: var(--brand-blue); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .child-info { flex: 1; min-width: 0; }
+    .child-name { font-size: 14px; font-weight: 500; color: var(--wc-text-primary); }
+    .child-person { font-size: 11px; color: var(--wc-text-placeholder); margin-top: 2px; display: flex; align-items: center; gap: 3px; }
+    .child-person svg { width: 12px; height: 12px; stroke: var(--wc-text-placeholder); fill: none; stroke-width: 1.5; }
+    .child-qr { width: 32px; height: 32px; flex-shrink: 0; }
+    .child-qr svg { width: 32px; height: 32px; color: var(--code-green); }
+    .child-qr.qr-yellow svg { color: var(--code-yellow); }
+    .child-qr.qr-red svg { color: var(--code-red); }
+    .independent-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .independent-info .group-name { font-size: 15px; font-weight: 600; color: var(--wc-text-primary); }
+    .independent-info .group-person { font-size: 12px; color: var(--wc-text-placeholder); display: flex; align-items: center; gap: 3px; margin: 0; }
+    .hazard-card {
+      margin: 8px var(--wc-page-padding); border-radius: 12px; overflow: hidden;
+      background: linear-gradient(135deg, #e8f0fe 0%, #f0f4ff 100%);
+      display: flex; align-items: center; padding: 14px var(--wc-gap-xl); cursor: pointer;
+    }
+    .hazard-card:active { opacity: 0.85; }
+    .hazard-card .group-icon { margin-right: 8px; flex-shrink: 0; }
+    .hazard-card .group-name { font-size: 15px; font-weight: 600; color: var(--wc-text-primary); }
+    .hazard-card .group-person { font-size: 12px; color: var(--wc-text-placeholder); display: flex; align-items: center; gap: 3px; }
+    .hazard-card .group-qr { margin-left: 4px; flex-shrink: 0; }
+    .phl-empty { text-align: center; padding: 70px var(--wc-page-padding); color: var(--wc-text-placeholder); font-size: 13px; }
+  </style>
+  <script>
+    /* 独立打开（非外壳）：跳回企业码首页 */
+    if (!(window.parent && window.parent !== window)) {
+      location.replace('enterprise-code.html');
+    }
+  </script>
+</head>
+<body>
+  <div class="m-page">
+
+    <!-- 头部：搜索框（管控列表同款；2026-12-29 用户拍板去顶部蓝渐变，整页统一白背景） -->
+    <div class="cl-search-area">
+      <input class="cl-search" id="phlSearch" placeholder="搜索管控对象名称" oninput="phlFilter()">
+    </div>
+
+    <!-- 筛选标签区（管控列表风险列表区同款：类型+码色双行；危险源码列表隐藏场所行——该列表无场所卡） -->
+    <div class="cl-filter-area" id="phlFilterArea">
+      <div class="cl-filter-row" id="phlFilterPlaceRow"></div>
+      <div class="cl-filter-row" id="phlFilterHazardRow"></div>
+    </div>
+
+    <!-- 分组列表（数据驱动渲染） -->
+    <div id="phlList"></div>
+    <div class="phl-empty" id="phlEmpty" style="display:none;">没有匹配的管控对象</div>
+
+    <div style="height:80px;"></div>
+  </div>
+
+  <script src="../../js/shared/district-data.js?v=20261208"></script>
+  <script src="../../js/domain-data.js?v=20261229a"></script>
+  <script src="../../js/key-place-data.js?v=20261208"></script>
+  <script src="../../js/shared/unified-demo-data.js?v=20261229b"></script>
+  <script src="../../js/mobile-session.js?v=20261208"></script>
+  <script>
+    /* ========== 码对象列表（2026-12-29 重做：形态对齐管控列表风险列表区）==========
+       listType 种子分流：place=场所码列表 / hazard=危险源码列表。
+       场所码列表=场所 group-card（有下属危险源可展开 child-card 树线结构）+
+                  独立危险源 hazard-card（无 placeName 的危险源）；
+       危险源码列表=平铺 hazard-card（全部危险源）。
+       数据统一源；点卡/QR 写 selectedCodeObject 种子→navigateTo 对应码页。 */
+    var session = null;
+    try { session = JSON.parse(localStorage.getItem('safety_mobile_session') || 'null'); } catch (e) {}
+    var listType = 'place';
+    try { listType = localStorage.getItem('codeListType') === 'hazard' ? 'hazard' : 'place'; } catch (e) {}
+
+    var PLACE_SVG = '<svg viewBox="0 0 24 24"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg>';
+    var HAZARD_SVG = '<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+    var PERSON_SVG = '<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+    var CHEV_SVG = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+    var QR_SVG = '<svg class="qrcode-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><line x1="14" y1="14" x2="14" y2="14"/><line x1="21" y1="14" x2="21" y2="14"/><line x1="14" y1="21" x2="14" y2="21"/><line x1="21" y1="21" x2="21" y2="21"/><line x1="17" y1="14" x2="17" y2="17"/><line x1="14" y1="17" x2="17" y2="17"/><line x1="17" y1="20" x2="20" y2="20"/><line x1="20" y1="17" x2="20" y2="20"/></svg>';
+
+    var _places = [], _hazards = [];
+
+    function phlEsc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+    }
+    function phlNav(mod) {
+      if (window.parent && window.parent !== window && typeof window.parent.mobileNavNeutral === 'function') {
+        window.parent.mobileNavNeutral(mod);
+      } else {
+        window.location.href = mod + '.html';
+      }
+    }
+    function phlGo(type, name, person) {
+      try { localStorage.setItem('selectedCodeObject', JSON.stringify({ type: type, name: name, person: person || '' })); } catch (e) {}
+      phlNav(type === 'place' ? 'place-code' : (type === 'keyplace' ? 'charge-place' : 'hazard-code'));
+    }
+
+    function phlLoad() {
+      var proj = session && session.mode === 'project';
+      if (proj) {
+        /* 项目会话按当前项目过滤（2026-12-29 用户拍板「两模式不应同套数据」）：
+           UNIFIED_PROJECT_* 为多项目混装池，按当前激活身份的项目名（entName）过滤。
+           取法=MobileSession.getActiveIdentity()（真实外壳 session 形态 identities+activeDomainId
+           无 identity 字段，⭐直读 session.identity 在真实链路是 undefined——判例） */
+        var projName = '';
+        try {
+          var ident = (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity)
+            ? MobileSession.getActiveIdentity() : (session.identity || null);
+          projName = (ident && (ident.entName || ident.name)) || '';
+        } catch (e) {}
+        _places = getUnifiedProjectPlaces().filter(function (x) { return !projName || x.projectName === projName; });
+        _hazards = getUnifiedProjectHazards().filter(function (x) { return !projName || x.projectName === projName; });
+      } else {
+        _places = getUnifiedPlaces();
+        _hazards = getUnifiedHazards();
+      }
+    }
+
+    function phlQrClass(c) { return c === 'red' ? 'qr-red' : (c === 'yellow' ? 'qr-yellow' : ''); }
+
+    /* ---- 场所卡（管控列表 group-card 同款：分组+子卡树线 / 独立卡） ---- */
+    function phlGroupCard(p) {
+      var kids = _hazards.filter(function (h) { return h.placeName === p.name; });
+      var person = p.owner || '';
+      var nameGo = 'phlGo(\'place\',\'' + phlEsc(p.name) + '\',\'' + phlEsc(person) + '\')';
+      if (kids.length) {
+        var childHtml = kids.map(function (h) {
+          return '<div class="child-card" data-color="' + (h.codeColor || 'green') + '" title="进入危险源码" onclick="phlGo(\'hazard\',\'' + phlEsc(h.name) + '\',\'' + phlEsc(h.owner) + '\')">' +
+            '<span class="child-icon">' + HAZARD_SVG + '</span>' +
+            '<div class="child-info">' +
+              '<div class="child-name">' + phlEsc(h.name) + '</div>' +
+              '<div class="child-person">' + PERSON_SVG + phlEsc(h.owner || '') + '</div>' +
+            '</div>' +
+            '<span class="child-qr ' + phlQrClass(h.codeColor) + '">' + QR_SVG + '</span>' +
+          '</div>';
+        }).join('');
+        return '<div class="group-card expanded" data-color="' + (p.codeColor || 'green') + '">' +
+          '<div class="group-header" onclick="toggleGroup(this)">' +
+            '<span class="group-icon">' + PLACE_SVG + '</span>' +
+            '<span class="group-name" style="cursor:pointer;" title="进入场所码" onclick="event.stopPropagation();' + nameGo + '">' + phlEsc(p.name) + '<span class="count">(' + kids.length + ')</span></span>' +
+            '<span class="group-person">' + PERSON_SVG + phlEsc(person) + '</span>' +
+            '<span class="group-qr ' + phlQrClass(p.codeColor) + '" title="进入场所码" onclick="event.stopPropagation();' + nameGo + '">' + QR_SVG + '</span>' +
+            '<span class="group-chevron">' + CHEV_SVG + '</span>' +
+          '</div>' +
+          '<div class="group-children">' +
+            '<div class="children-gutter">' +
+              '<div class="children-line-col"><div class="v-line"></div></div>' +
+              '<div style="flex:1;display:flex;flex-direction:column;">' + childHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }
+      return '<div class="group-card independent" data-color="' + (p.codeColor || 'green') + '">' +
+        '<div class="group-header" style="cursor:pointer;" title="进入场所码" onclick="' + nameGo + '">' +
+          '<span class="group-icon">' + PLACE_SVG + '</span>' +
+          '<div class="independent-info">' +
+            '<span class="group-name">' + phlEsc(p.name) + '</span>' +
+            '<span class="group-person">' + PERSON_SVG + phlEsc(person) + '</span>' +
+          '</div>' +
+          '<span class="group-qr ' + phlQrClass(p.codeColor) + '">' + QR_SVG + '</span>' +
+        '</div>' +
+      '</div>';
+    }
+
+    /* ---- 独立危险源卡（管控列表 hazard-card 同款） ---- */
+    function phlHazardCard(h) {
+      return '<div class="hazard-card" data-color="' + (h.codeColor || 'green') + '" title="进入危险源码" onclick="phlGo(\'hazard\',\'' + phlEsc(h.name) + '\',\'' + phlEsc(h.owner) + '\')">' +
+        '<span class="group-icon">' + HAZARD_SVG + '</span>' +
+        '<div class="independent-info">' +
+          '<span class="group-name">' + phlEsc(h.name) + '</span>' +
+          '<span class="group-person">' + PERSON_SVG + phlEsc(h.owner || '') + '</span>' +
+        '</div>' +
+        '<span class="group-qr ' + phlQrClass(h.codeColor) + '">' + QR_SVG + '</span>' +
+      '</div>';
+    }
+
+    /* ---- 重点场所并入（2026-12-29 用户拍板「场所应包含重点场所数据」）----
+       数据=js/key-place-data.js 台账按主体关联过滤（2026-12-29 用户拍板「只显示关联到本企业，本项目的重点场所，不是全量的」）；
+       basic 会话=keyPlaceMatchesEnterprise 挂靠过滤（管控列表企业视角同款，演示主体天道医药挂 COMM_001/004 各 2 点位）；
+       project 会话=项目视角同口径挂靠过滤（keyplace 台账无项目挂靠字段，演示层按身份 entName 同一匹配函数——无关联项目点位自然空态）；
+       卡=分组卡+child-card 子卡（STAR 图标），点卡→charge-place 重点场所码页 */
+    var STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+    var _keyplaceGroups = [];
+
+    function phlLoadKeyplaces() {
+      _keyplaceGroups = [];
+      if (typeof loadKeyPlaceData !== 'function' || typeof DOMAIN_TABLE_DATA === 'undefined') return;
+      /* 主体关联过滤：取当前激活身份主体名（basic=企业名/project=项目名）；
+         无会话身份兜底统一演示主体（getUnifiedEnterprise，与码页兜底演示口径一致——
+         独立打开/菜单直达时列表仍按演示主体关联过滤，非全量） */
+      var subjectName = '';
+      var proj = session && session.mode === 'project';
+      try {
+        var ident = (typeof MobileSession !== 'undefined' && MobileSession.getActiveIdentity)
+          ? MobileSession.getActiveIdentity() : (session && session.identity) || null;
+        subjectName = (ident && (ident.entName || ident.name)) || '';
+      } catch (e) {}
+      /* 演示主体兜底仅 basic 生效——project 会话无关联点位即空态，不借用演示企业点位 */
+      if (!subjectName && !proj && typeof getUnifiedEnterprise === 'function') {
+        try { var ue = getUnifiedEnterprise(); if (ue && ue.name) subjectName = ue.name; } catch (e) {}
+      }
+      if (!subjectName) return;
+      try {
+        var store = loadKeyPlaceData(DOMAIN_TABLE_DATA);
+        DOMAIN_TABLE_DATA.filter(function (d) { return d.mode === 'special' && String(d.status) === '1'; })
+          .sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); })
+          .forEach(function (sc) {
+            var pts = (store[sc.id] || []).filter(function (p) {
+              if (String(p.status) !== '1') return false;
+              /* 纯主体名全等匹配——不用 keyPlaceMatchesEnterprise（其 ent_tiandao 硬编码豁免
+                 会让项目视角误放行演示企业点位；项目视角无关联点位自然空态） */
+              return (p.enterprises || []).some(function (ent) { return ent.ent_name === subjectName; });
+            });
+            if (pts.length) _keyplaceGroups.push({ subcat: sc, points: pts });
+          });
+      } catch (e) {}
+    }
+
+    function phlKeyplaceGroupCard(grp) {
+      var cards = grp.points.map(function (pt) {
+        var color = pt.code_state || 'green';
+        var person = pt.hazard_handler_name || '';
+        return '<div class="child-card" data-type="keyplace" data-color="' + color + '" title="进入重点场所码" onclick="phlGo(\'keyplace\',\'' + phlEsc(pt.place_name) + '\',\'' + phlEsc(person) + '\')">' +
+          '<span class="child-icon">' + STAR_SVG + '</span>' +
+          '<div class="child-info">' +
+            '<div class="child-name">' + phlEsc(pt.place_name) + '</div>' +
+            '<div class="child-person">' + PERSON_SVG + phlEsc(person) + '</div>' +
+          '</div>' +
+          '<span class="child-qr qr-' + color + '">' + QR_SVG + '</span>' +
+        '</div>';
+      }).join('');
+      return '<div class="group-card expanded" data-type="keyplace" data-color="green">' +
+        '<div class="group-header" onclick="toggleGroup(this)">' +
+          '<span class="group-icon">' + STAR_SVG + '</span>' +
+          '<span class="group-name">' + phlEsc(grp.subcat.name) + '<span class="count">(' + grp.points.length + ')</span></span>' +
+          '<span class="group-chevron">' + CHEV_SVG + '</span>' +
+        '</div>' +
+        '<div class="group-children">' +
+          '<div class="children-gutter">' +
+            '<div class="children-line-col"><div class="v-line"></div></div>' +
+            '<div style="flex:1;display:flex;flex-direction:column;">' + cards + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    /* ---- 渲染 ---- */
+    function phlRender() {
+      phlLoad();
+      phlLoadKeyplaces();
+      var box = document.getElementById('phlList');
+      var html = '';
+      if (listType === 'place') {
+        _places.forEach(function (p) { html += phlGroupCard(p); });
+        /* 无所属场所的危险源（独立危险源）附在场所后（管控列表同款布局） */
+        _hazards.filter(function (h) { return !h.placeName; }).forEach(function (h) { html += phlHazardCard(h); });
+        /* 重点场所分组附后（全量台账，special 小类分组） */
+        _keyplaceGroups.forEach(function (grp) { html += phlKeyplaceGroupCard(grp); });
+        document.getElementById('phlFilterPlaceRow').style.display = '';
+      } else {
+        _hazards.forEach(function (h) { html += phlHazardCard(h); });
+        /* 危险源码列表无场所卡——场所筛选行隐藏（2026-12-29 用户拍板同批，死控件不展示） */
+        document.getElementById('phlFilterPlaceRow').style.display = 'none';
+      }
+      box.innerHTML = html;
+      if (!html) {
+        document.getElementById('phlEmpty').style.display = '';
+      }
+      phlSyncCounts();
+      phlBindFilter();
+      phlFilter(); /* 初始应用默认筛选态（场所列表：危险源 chip 未选中→子卡/独立危险源卡默认隐藏） */
+    }
+
+    /* ---- 筛选 chip 行（管控列表同款：类型行+码色行，计数实时） ---- */
+    function phlTally(nodes) {
+      var c = { all: 0, red: 0, yellow: 0, green: 0 };
+      nodes.forEach(function (n) {
+        c.all += 1;
+        var col = n.getAttribute('data-color');
+        if (c[col] !== undefined) c[col] += 1;
+      });
+      return c;
+    }
+    function phlSyncCounts() {
+      /* 计数口径对齐管控列表 syncRiskCounts：场所行=分组卡（group-card，含 keyplace 分组卡——
+         重点场所并入后属场所范畴）；危险源行=独立危险源卡（hazard-card）+危险源子卡
+         （child-card 且非 keyplace）——keyplace 子卡不重复计入 */
+      var groupCards = Array.prototype.slice.call(document.querySelectorAll('#phlList .group-card'));
+      var places = phlTally(groupCards);
+      var hazards = phlTally(groupCards.reduce(function (acc, card) {
+        if (card.getAttribute('data-type') !== 'keyplace') {
+          Array.prototype.push.apply(acc, Array.prototype.slice.call(card.querySelectorAll('.child-card')));
+        }
+        return acc;
+      }, []).concat(Array.prototype.slice.call(document.querySelectorAll('#phlList .hazard-card'))));
+      phlWriteRow('phlFilterPlaceRow', 'place', places);
+      phlWriteRow('phlFilterHazardRow', 'hazard', hazards);
+    }
+    function phlWriteRow(rowId, type, tally) {
+      var row = document.getElementById(rowId);
+      var isPlace = type === 'place';
+      /* 类型 chip 默认态按列表主体分流（2026-12-29 用户拍板）：场所码列表只「场所」选中、
+         危险源码列表只「危险源」选中——非主体类型默认白底描边未选中 */
+      var catActive = (isPlace === (listType === 'place')) ? ' active' : '';
+      var defs = [
+        { val: 'all', name: isPlace ? '场所' : '危险源', cat: true },
+        { val: 'red', name: '红码' },
+        { val: 'yellow', name: '黄码' },
+        { val: 'green', name: '绿码' }
+      ];
+      row.innerHTML = defs.map(function (d) {
+        return '<span class="cl-filter-tag' + (d.cat ? ' category' + catActive : '') + '" data-type="' + type + '" data-val="' + d.val + '">' + d.name + ' (' + tally[d.val] + ')</span>';
+      }).join('');
+    }
+
+    /* ---- 筛选逻辑（管控列表 applyRiskFilter 同构：类型 chip 单选切换行显隐+码色多选；搜索框即输即筛） ---- */
+    function phlSelectedColors(type) {
+      var colors = [];
+      ['red', 'yellow', 'green'].forEach(function (c) {
+        var tag = document.querySelector('#phlFilterArea .cl-filter-tag[data-type="' + type + '"][data-val="' + c + '"]');
+        if (tag && tag.classList.contains('active')) colors.push(c);
+      });
+      return colors;
+    }
+    function phlMatches(c, selected) { return selected.length === 0 || selected.indexOf(c) >= 0; }
+
+    function phlFilter() {
+      var q = (document.getElementById('phlSearch').value || '').trim().toLowerCase();
+      var placeOn = document.querySelector('#phlFilterArea .cl-filter-tag[data-type="place"][data-val="all"]').classList.contains('active');
+      var hazardOn = document.querySelector('#phlFilterArea .cl-filter-tag[data-type="hazard"][data-val="all"]').classList.contains('active');
+      var placeColors = phlSelectedColors('place');
+      var hazardColors = phlSelectedColors('hazard');
+      var visible = 0;
+
+      document.querySelectorAll('#phlList .group-card').forEach(function (card) {
+        var isKp = card.getAttribute('data-type') === 'keyplace';
+        var textHit = !q || (card.textContent || '').toLowerCase().indexOf(q) >= 0;
+        var show = placeOn && textHit && phlMatches(card.getAttribute('data-color'), placeColors);
+        card.style.display = show ? '' : 'none';
+        var anyChild = false;
+        card.querySelectorAll('.child-card').forEach(function (child) {
+          var cHit = !q || (child.textContent || '').toLowerCase().indexOf(q) >= 0;
+          /* keyplace 子卡跟随父卡显隐+自身码色，不受危险源 chip 控制（管控列表 keyPlaceList 同款语义） */
+          var cShow = isKp
+            ? (show && cHit && phlMatches(child.getAttribute('data-color'), placeColors))
+            : (show && hazardOn && cHit && phlMatches(child.getAttribute('data-color'), hazardColors));
+          child.style.display = cShow ? '' : 'none';
+          if (cShow) anyChild = true;
+        });
+        /* 搜索命中子卡但父卡文本未命中时仍显示父卡容器 */
+        if (!show && (hazardOn || (isKp && placeOn)) && anyChild) card.style.display = '';
+        if (card.style.display !== 'none') visible++;
+      });
+      document.querySelectorAll('#phlList .hazard-card').forEach(function (card) {
+        var textHit = !q || (card.textContent || '').toLowerCase().indexOf(q) >= 0;
+        var show = (listType === 'place' ? hazardOn : true) && textHit && phlMatches(card.getAttribute('data-color'), hazardColors);
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      document.getElementById('phlEmpty').style.display = visible ? 'none' : '';
+    }
+
+    function phlBindFilter() {
+      document.querySelectorAll('#phlFilterArea .cl-filter-tag').forEach(function (tag) {
+        tag.addEventListener('click', function () {
+          if (this.getAttribute('data-val') === 'all') {
+            /* 类型 chip=单选切换（同管控列表） */
+            var type = this.getAttribute('data-type');
+            this.classList.toggle('active');
+          } else {
+            /* 码色 chip=多选独立切换 */
+            this.classList.toggle('active');
+          }
+          phlFilter();
+        });
+      });
+    }
+
+    /* ---- 分组展开/收起（管控列表 toggleGroup 同款） ---- */
+    function toggleGroup(headerEl) {
+      var card = headerEl.closest('.group-card');
+      if (!card) return;
+      card.classList.toggle('expanded');
+      var children = card.querySelector('.group-children');
+      if (children) children.classList.toggle('collapsed');
+    }
+
+    phlRender();
+  </script>
+<script src="../../js/annotations.js?v=20261229a"></script>
+</body>
+</html>

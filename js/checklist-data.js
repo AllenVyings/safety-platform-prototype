@@ -62,3 +62,37 @@ function checklistsOfHazard(hzId) {
   for (var i = 0; i < n; i++) out.push(all[(start + i) % all.length]);
   return out;
 }
+
+/* 移动端检查执行页动态检查项解析（2026-12-29 Q13 做实）：
+   表名 → 检查项序列。CHECKLIST_TABLES 命中走语义映射；未命中（日常安全检查表/
+   施工安全检查表/GOV_CONFIG_DATA 各表等另一套表名体系）走表名哈希确定性派生——
+   同表名刷新稳定、跨表组合不同，手法同 checklistsOfHazard。仅返回启用项。 */
+var CHECKLIST_TABLE_ITEM_IDS = {
+  'CL001': ['CI001', 'CI002', 'CI003', 'CI006', 'CI008', 'CI013', 'CI014'],
+  'CL002': ['CI001', 'CI002', 'CI005', 'CI009', 'CI013', 'CI014'],
+  'CL003': ['CI001', 'CI002', 'CI003', 'CI005', 'CI007', 'CI010', 'CI011', 'CI017'],
+  'CL004': ['CI001', 'CI002', 'CI005', 'CI008', 'CI013', 'CI016'],
+  'CL005': ['CI001', 'CI002', 'CI003', 'CI005', 'CI008', 'CI009', 'CI010', 'CI012', 'CI013'],
+  'CL006': ['CI001', 'CI002', 'CI003', 'CI006', 'CI008', 'CI013'],
+  'CL007': ['CI001', 'CI002', 'CI008', 'CI015', 'CI017'],
+  'CL008': ['CI001', 'CI002', 'CI003', 'CI005', 'CI006', 'CI008', 'CI009', 'CI010', 'CI011', 'CI012', 'CI013', 'CI014']
+};
+
+function checklistTableItemsOf(tableName) {
+  var name = String(tableName || '');
+  var pool = CHECKLIB_ITEMS.filter(function (it) { return it.status === '启用'; });
+  if (!pool.length || !name) return [];
+  var ids;
+  var tbl = CHECKLIST_TABLES.filter(function (t) { return t.name === name; })[0];
+  if (tbl && CHECKLIST_TABLE_ITEM_IDS[tbl.id]) {
+    ids = CHECKLIST_TABLE_ITEM_IDS[tbl.id];
+  } else {
+    var n = 5 + hashStr4(name) % 4; // 5~8 项
+    var start = hashStr4(name + '#items') % pool.length;
+    ids = [];
+    for (var i = 0; i < n; i++) ids.push(pool[(start + i) % pool.length].id);
+  }
+  return ids.map(function (id) {
+    return pool.filter(function (it) { return it.id === id; })[0];
+  }).filter(Boolean);
+}

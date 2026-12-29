@@ -257,7 +257,9 @@
       'domain-area-stats':{section:'管控列表（政府端）-PRD',name:'街道安全码统计'},
       'domain-hazard-stats':{section:'管控列表（政府端）-PRD',name:'隐患统计'},
       'domain-issue-report':{section:'管控列表（政府端）-PRD',name:'问题上报'},
-      'gov-inspect':{section:'码上排查执行-PRD',name:'一键巡查'}
+      'gov-inspect':{section:'码上排查执行-PRD',name:'一键巡查'},
+      /* 码对象列表（2026-12-29 企业码统计行两级下钻中间页；标题随 codeListType 动态在导航包装层处理） */
+      'place-hazard-list':{section:'首页（企业码）-PRD',name:'码对象列表'}
     };
     var tabModules = ['enterprise-code','control-list','workbench','task-list','profile'];
 
@@ -278,7 +280,8 @@
       /* 下钻详情页（G4 双外壳注册补漏 2026-12-23：pageInfo 有条目而 navTitle 缺——中性导航进入时
          navBar 不 show=外壳内无返回键；与 index.html mobilePageInfo navTitle 对齐） */
       'enterprise-info': '企业详情',
-      'project-info': '项目详情'
+      'project-info': '项目详情',
+      'place-hazard-list': '场所码列表'
     };
     function switchTab(idx, mod) {
       tabs.forEach(function(t){t.classList.remove('active');});
@@ -528,6 +531,10 @@
       if(ti >= 0){ tabs.forEach(function(t){t.classList.remove('active');}); tabs[ti].classList.add('active'); }
       // Navigation bar for secondary pages
       var navTitle = pageNavInfo[mod];
+      /* 码对象列表标题按 codeListType 种子动态（2026-12-29 两级下钻：场所码列表/危险源码列表） */
+      if (mod === 'place-hazard-list') {
+        try { navTitle = localStorage.getItem('codeListType') === 'hazard' ? '危险源码列表' : '场所码列表'; } catch (e) {}
+      }
       var navBar = document.querySelector('.nav-bar');
       var tabBar = document.querySelector('.tab-bar');
       if (navTitle) {

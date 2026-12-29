@@ -1312,29 +1312,6 @@ var ANNOTATIONS_CONFIG = {
     }
   ],
 
-  'mobile/check-execute': [
-    {
-      id: 'm-ce-001',
-      selector: '.ce-header',
-      position: 'top-right',
-      title: '检查表执行',
-      category: '交互说明',
-      categoryColor: 'info',
-      description: '按检查表逐项排查。每项可选合格/不合格/不适用。不合格项必填隐患描述+照片。所有项完成后提交。',
-      prdRef: '6.3.5 检查执行'
-    },
-    {
-      id: 'm-ce-002',
-      selector: '.ce-submit',
-      position: 'top-right',
-      title: '提交检查记录',
-      category: '业务规则',
-      categoryColor: 'warning',
-      description: '提交时校验必填项。存在不合格项自动生成隐患记录，进入隐患整改流程。全部合格则检查记录归档，更新码色计算数据。',
-      prdRef: '6.3.5 BR-INS-03 自动转隐患'
-    }
-  ],
-
   'mobile/check-detail': [
     {
       id: 'm-cd-001',

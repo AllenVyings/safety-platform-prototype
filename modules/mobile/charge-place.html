@@ -388,20 +388,26 @@
     function applySelectedCodeObject(type, nameElId, ownerRowId, detailNameSel) {
       var raw = '';
       try { raw = localStorage.getItem('selectedCodeObject'); } catch (e) {}
-      if (!raw) return;
       var obj = null;
-      try { obj = JSON.parse(raw); } catch (e) {}
-      try { localStorage.removeItem('selectedCodeObject'); } catch (e) {}
-      if (!obj || obj.type !== type) return;
-      /* 回写检查目标 inspectTarget：一键巡查页（gov-inspect，gov 会话）读取——本页仅 gov 下钻进入（2026-12-23） */
-      try { localStorage.setItem('inspectTarget', JSON.stringify({ type: type, name: obj.name || '', person: obj.person || '' })); } catch (e) {}
-      if (obj.name) {
+      if (raw) {
+        try { obj = JSON.parse(raw); } catch (e) {}
+        try { localStorage.removeItem('selectedCodeObject'); } catch (e) {}
+        if (!obj || obj.type !== type) obj = null;
+      }
+      /* 回写检查目标 inspectTarget：一键巡查页（gov-inspect，gov 会话）读取——本页仅 gov 下钻进入（2026-12-23）。
+         ⭐无条件按当前页展示对象回写（2026-12-29 修种子残留）：无种子时提前 return 曾致
+         inspectTarget 残留上一跳对象（gov 下钻企业→企业码→重点场所→一键巡查拿到企业主体）。
+         回写置于覆盖渲染之后——读 DOM 拿到的必是最终对象名 */
+      if (obj && obj.name) {
         var nameEl = document.getElementById(nameElId);
         if (nameEl) nameEl.textContent = obj.name;
         var dn = detailNameSel ? document.querySelector(detailNameSel) : null;
         if (dn) dn.textContent = obj.name;
       }
-      if (obj.person && ownerRowId) {
+      var nameText = '';
+      try { nameText = (document.getElementById(nameElId) || {}).textContent || ''; } catch (e) {}
+      try { localStorage.setItem('inspectTarget', JSON.stringify({ type: type, name: nameText || (obj && obj.name) || '', person: (obj && obj.person) || '' })); } catch (e) {}
+      if (obj && obj.person && ownerRowId) {
         var row = document.getElementById(ownerRowId);
         if (row) {
           var td = row.querySelector('td');

@@ -309,7 +309,11 @@
     /* 对象 → 检查表列表（[{name, freq}]，name+freq 去重）
        2026-12-25 口径改造：检查表 = 政府端「领域监管」配置的检查表（GOV_CONFIG_DATA），
        过滤 = 检查表勾选的管控对象（assignedObjects）包含当前对象主体（trim 全等）；
-       无 assignedObjects = 该领域全部对象。旧「场所/危险源 scans 并集」口径废止。 */
+       无 assignedObjects = 该领域全部对象。旧「场所/危险源 scans 并集」口径废止。
+       2026-12-29 再修订（用户拍板）：场所/危险源对象改取**自身扫码配置检查表**（统一源 scans，
+       与该码页「扫码责任人」行同源所见即所查）——先查企业池（UNIFIED_PLACES/HAZARDS）再项目池
+       （UNIFIED_PROJECT_*）；无 scans 数据回退主体领域表（演示可达性兜底，project 危险源无 scans）。
+       企业/项目/重点场所维持领域监管配置表口径不变。 */
     function giCollectChecklists(selObj) {
       var out = [], seen = {};
       function push(name, freq) {
@@ -321,6 +325,23 @@
       }
       if (!selObj || !selObj.type) return out;
       try {
+        /* 场所/危险源：自身扫码配置检查表优先（2026-12-29 用户拍板） */
+        if (selObj.type === 'place' || selObj.type === 'hazard') {
+          var pool = [];
+          if (selObj.type === 'place') {
+            pool = (typeof getUnifiedPlaces === 'function' ? getUnifiedPlaces() : [])
+              .concat(typeof getUnifiedProjectPlaces === 'function' ? getUnifiedProjectPlaces() : []);
+          } else {
+            pool = (typeof getUnifiedHazards === 'function' ? getUnifiedHazards() : [])
+              .concat(typeof getUnifiedProjectHazards === 'function' ? getUnifiedProjectHazards() : []);
+          }
+          var hitObj = pool.filter(function (x) { return x.name === selObj.name; })[0];
+          if (hitObj && hitObj.scans && hitObj.scans.length) {
+            hitObj.scans.forEach(function (s) { push(s.name, s.freq); });
+            return out;
+          }
+          /* 无 scans 数据（如项目危险源）→ 回退主体领域表 */
+        }
         var domainKey = giResolveDomainKey(selObj);
         var cfg = domainKey && typeof GOV_CONFIG_DATA !== 'undefined' ? GOV_CONFIG_DATA[domainKey] : null;
         var subject = giResolveSubjectName(selObj);
