@@ -920,6 +920,19 @@
   .gr-row .nm{flex:1;min-width:0;font-size:var(--mp-h3);font-weight:500;color:#1f2937;letter-spacing:.3px;line-height:1.4}
   .gr-row .ct{flex:none;font-size:11px;color:#64748b}
   .gr-row .ar{flex:0 0 14px;color:#b6c0cd;font-size:22px;line-height:1}
+  /* V1.17 子类展开：图标浅蓝底方块化 + 展开箭头 + 子类行（浅底缩进，› 下转详情） */
+  .gr-ico.box{background:#eaf1ff;border-radius:11px}
+  .gr-ico.box svg{width:26px;height:26px}
+  .gr-row .caret{flex:0 0 16px;color:#4b8cf7;transition:transform .18s}
+  .gr-row .caret svg{width:15px;height:15px;display:block}
+  .gr-row.open .caret{transform:rotate(180deg)}
+  .gr-subs{display:none;flex-direction:column;gap:8px;margin-top:2px}
+  .gr-subs.show{display:flex}
+  .gr-sub{display:flex;align-items:center;gap:12px;background:#f3f7fe;border-radius:10px;padding:10px 12px 10px 14px;cursor:pointer;transition:background .16s}
+  .gr-sub:active{background:#e6effd}
+  .gr-sub .nm{flex:1;min-width:0;font-size:var(--mp-sub);color:#1f2937;line-height:1.4}
+  .gr-sub .ct{flex:none;font-size:11px;color:#64748b}
+  .gr-sub .ar{flex:0 0 14px;color:#b6c0cd;font-size:20px;line-height:1}
   /* 详情覆盖层内容（z 80 同 v3Detail 判例：盖过底栏，‹ 返回为唯一返回） */
   .gr-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
   .gr-stat div{background:#fff;border:1px solid #e6edf8;border-radius:11px;padding:12px 6px;text-align:center}
@@ -955,7 +968,7 @@
       <!-- V1.13b 基层基础视图头部（照片区承载）：视图切换时显示本块、隐藏区名/平台名/口号 -->
       <div class="gr-hero-inner" id="grHeroInner">
         <div class="t">应急管理基层基础</div>
-        <div class="s">10 类基层应急资源台账 · 覆盖 8 个街道，支撑辖区突发事件的先期处置与联动响应。</div>
+        <div class="s">8 类应急管理事项 · 覆盖组织、预案、队伍、场所与物资，支撑辖区突发事件先期处置与联动响应。</div>
         <div class="n" id="grassHeadStats"></div>
       </div>
     </div>
@@ -2508,64 +2521,109 @@ function renderTopicDetail(n){
 
 /* ===== V1.13 底栏三入口：看板视图 ⇄ 基层基础视图（页内切换，底栏/门户头部恒在） ===== */
 
-/* 基层基础 10 类台账（演示口径，V1.12 独立页引擎平移回；真实台账口径挂 PRD §8 G7） */
+/* 基层基础 8 类台账（2026-12-29 真实清单定稿，G7 销项——结构真实/数量拟真；4 类带子类行内展开，4 类直达详情） */
 const GRASS_DATA=[
- {name:"应急队伍",unit:"支",total:36,streets:8,dept:"区应急管理局",update:"2026-12-15",tag:"已纳管",
-  desc:"统筹区级综合救援、街道专职与社区志愿应急力量，实行分级调用与常态化拉练。",
-  items:[["区综合应急救援大队","专职 45 人 · 24 小时值守","全区"],["南头街道应急分队","专职 12 人 · 街道调度","南头街道"],["粤海街道应急分队","专职 10 人 · 街道调度","粤海街道"],["社区志愿应急队伍","18 支 · 网格化布点","8 个街道"]]},
- {name:"应急物资",unit:"处",total:128,streets:8,dept:"区应急管理局",update:"2026-12-14",tag:"在库",
-  desc:"覆盖区、街道、社区三级储备点，统一编码入库、定期盘点与临期轮换。",
-  items:[["区级应急物资储备库","帐篷/折叠床/照明等 12 类","西丽街道"],["南头街道储备点","救生衣/抽水泵/发电机","南头街道"],["沙河街道储备点","防汛沙袋/应急灯","沙河街道"],["社区微型储备柜","86 个 · 网格点位","8 个街道"]]},
- {name:"医疗机构",unit:"家",total:46,streets:8,dept:"区卫生健康局",update:"2026-12-13",tag:"已备案",
-  desc:"纳入突发事件紧急医学救援联动网络，明确床位、急救车辆与专家联络人。",
-  items:[["区级综合医院","急诊床位 120 张 · 24 小时","全区"],["华中科技大学协和深圳医院","创伤救治中心","南山街道"],["街道社康中心","32 家 · 就近救护","8 个街道"],["院前急救站点","12 个 · 救护车 26 台","8 个街道"]]},
- {name:"消防救援站",unit:"座",total:21,streets:8,dept:"区消防救援大队",update:"2026-12-15",tag:"在用",
-  desc:"国家综合性消防救援站与专职队协同布点，按辖区风险等级配置车辆装备。",
-  items:[["特勤消防救援站","举高车/抢险车 8 台","粤海街道"],["南山消防救援站","水罐车/泡沫车 6 台","南山街道"],["西丽消防救援站","抢险救援车 5 台","西丽街道"],["街道专职消防队","8 支 · 与小型消防站联动","8 个街道"]]},
- {name:"避难场所",unit:"处",total:63,streets:8,dept:"区应急管理局",update:"2026-12-12",tag:"可用",
-  desc:"室内外应急避难场所统一标识、容量核定与疏散路线管理，定期开展启用演练。",
-  items:[["区级中心避难场所","可容纳 12000 人","粤海街道"],["公园类室外避难场所","18 处 · 帐篷位 4200 个","8 个街道"],["学校体育馆室内场所","26 处 · 可容纳 8600 人","8 个街道"],["社区临时避险点","18 处 · 就近疏散","8 个街道"]]},
- {name:"应急联动成员单位",unit:"家",total:42,streets:8,dept:"区安委办",update:"2026-12-11",tag:"已联动",
-  desc:"建立跨部门应急联动通讯录与响应清单，明确联络人、值守电话和到场时限。",
-  items:[["区应急管理局","总协调 · 24 小时值守","全区"],["区消防救援大队","抢险救援主力","全区"],["区水务局/区城管局","内涝处置/道路清障","全区"],["各街道办事处","8 家 · 属地先期处置","8 个街道"]]},
- {name:"应急管理委员会",unit:"个",total:9,streets:8,dept:"区应急管理局",update:"2026-12-10",tag:"已成立",
-  desc:"区级与 8 个街道两级应急管理委员会，实行季度会商与重大风险通报机制。",
-  items:[["区应急管理委员会","统筹全区安全生产与防灾减灾","全区"],["南头街道应急管理委员会","属地风险会商","南头街道"],["粤海街道应急管理委员会","重点企业联席","粤海街道"],["街道级委员会","8 个 · 全覆盖","8 个街道"]]},
- {name:"小型消防站",unit:"座",total:87,streets:8,dept:"区消防救援大队",update:"2026-12-15",tag:"在用",
-  desc:"社区小型消防站按「1 分钟出动、3 分钟到场」布点，承担初起火灾扑救与巡查宣传。",
-  items:[["城中村小型消防站","42 座 · 24 小时值守","8 个街道"],["工业园区小型消防站","21 座 · 企业联建","西丽/桃源"],["商业综合体微型站","16 座 · 单位自建","粤海/南山"],["老旧小区微型站","8 座 · 社区托管","南头/沙河"]]},
- {name:"应急巡查专家库",unit:"人",total:156,streets:8,dept:"区应急管理局",update:"2026-12-09",tag:"在库",
-  desc:"按建筑施工、危化、燃气、消防、地质灾害等专业分类，支撑隐患巡查与技术会诊。",
+ {name:"区应急委组织架构",unit:"个",total:9,streets:8,dept:"区应急管理局",update:"2026-12-15",tag:"已成立",
+  desc:"区应急管理委员会统筹全区安全生产与防灾减灾工作，下设办公室与专项指挥机构，实行季度会商与重大风险通报机制，区街两级全覆盖。",
+  items:[["区应急管理委员会","统筹全区安全生产与防灾减灾","全区"],["区应急委办公室","日常工作机构 · 设在区应急管理局","全区"],["专项应急指挥机构","防汛/地质灾害/危化等专项统筹","全区"],["街道应急管理委员会","8 个 · 属地全覆盖","8 个街道"]]},
+ {name:"安全生产事故统计",unit:"起",total:5,streets:8,dept:"区应急管理局",update:"2026-12-14",tag:"2026 年度",
+  desc:"汇集全区生产安全事故统计报表与直报数据，按月度、年度双口径归档，支撑事故趋势分析与防控重点研判。",
+  items:[["2026 年度事故统计年报","生产安全事故 5 起 · 同比下降","全区"],["月度事故统计报表","按月归档 · 含伤情与直接经济损失","全区"],["事故类型分布分析","高处坠落/机械伤害/物体打击等","全区"],["典型事故案例库","12 个案例 · 复盘警示教育","全区"]]},
+ {name:"法规标准库",unit:"类",total:2,streets:8,dept:"区应急管理局",update:"2026-12-13",tag:"现行有效",
+  desc:"收录安全生产领域现行法律法规与重大事故隐患判定标准，提供分类检索与条款摘录，支撑执法检查与隐患定性依据引用。",
+  subs:[
+   {name:"安全生产法律法规",unit:"部",total:36,streets:8,dept:"区应急管理局",update:"2026-12-13",tag:"现行有效",
+    desc:"国家、广东省、深圳市三级现行安全生产法律法规汇编，覆盖法律、行政法规、地方性法规与部门规章。",
+    items:[["《中华人民共和国安全生产法》","2021 年修正版 · 法律层级","国家"],["《广东省安全生产条例》","省级地方性法规","广东省"],["《深圳市安全管理条例》","市级地方性法规","深圳市"],["部门规章与规范性文件","32 件 · 应急管理部等发布","国家"]]},
+   {name:"重大事故隐患判定标准",unit:"项",total:12,streets:8,dept:"区应急管理局",update:"2026-12-13",tag:"现行有效",
+    desc:"按行业领域归集重大事故隐患判定标准，覆盖化工、工贸、消防、建筑施工等领域，支撑现场检查隐患定性。",
+    items:[["化工和危险化学品单位重大事故隐患判定标准","20 条判定情形","危化领域"],["工贸企业重大事故隐患判定标准","64 条判定情形","工贸领域"],["重大火灾隐患判定方法 GB 35181","国家标准","消防领域"],["房屋市政工程重大事故隐患判定标准","施工安全领域","建筑领域"]]}]},
+ {name:"应急预案体系",unit:"级",total:3,streets:8,dept:"区应急管理局",update:"2026-12-12",tag:"已备案",
+  desc:"构建区级总体应急预案、专项应急预案与一页纸简明预案三级预案体系，实行年度评估修订与发布备案管理。",
+  subs:[
+   {name:"区级总体应急预案",unit:"个",total:1,streets:8,dept:"区应急管理局",update:"2026-12-12",tag:"现行版",
+    desc:"全区突发事件应急管理的总纲，明确组织体系、响应分级与保障措施，经区政府常务会议审议发布。",
+    items:[["《南山区突发事件总体应急预案》","2025 年修订版 · 区政府发布","全区"],["组织体系与职责","应急委统一领导 · 部门分工负责","全区"],["响应分级","Ⅰ～Ⅳ 级响应启动条件与程序","全区"]]},
+   {name:"专项应急预案",unit:"个",total:18,streets:8,dept:"各专项牵头部门",update:"2026-12-11",tag:"已备案",
+    desc:"覆盖防汛防台风、地质灾害、危险化学品、大面积停电等专项领域，由牵头部门编制并报区应急委备案。",
+    items:[["防汛防台风应急预案","区水务局牵头","全区"],["危险化学品事故应急预案","区应急管理局牵头","全区"],["地质灾害应急预案","市规划资源局南山局牵头","全区"],["大面积停电事件应急预案","区发展改革局牵头","全区"]]},
+   {name:"一页纸简明预案",unit:"张",total:96,streets:8,dept:"区应急管理局",update:"2026-12-10",tag:"已上图",
+    desc:"重点场所与重大活动点位的一页纸处置卡，正面处置流程、背面通讯录，扫码可查、上墙公示。",
+    items:[["重点场所处置卡","68 张 · 上墙公示","8 个街道"],["重大活动保障卡","16 张 · 一事一卡","全区"],["危化企业岗位处置卡","12 张 · 岗位可达","相关街道"]]}]},
+ {name:"应急管理专家库",unit:"人",total:156,streets:8,dept:"区应急管理局",update:"2026-12-09",tag:"在库",
+  desc:"按建筑施工、危化、燃气、消防、地质灾害等专业分类建立专家库，支撑隐患巡查会诊、应急处置技术支撑与评审论证。",
   items:[["建筑施工专家组","38 人 · 深基坑/高支模","全区"],["危险化学品专家组","29 人 · 工艺/储运","全区"],["消防与电气专家组","42 人 · 高层/电动车","全区"],["燃气及地质灾害专家组","47 人 · 管网/边坡","全区"]]},
- {name:"应急救援演练",unit:"场",total:214,streets:8,dept:"区应急管理局",update:"2026-12-16",tag:"已完成",
-  desc:"年度区级综合演练、街道专项演练与企业桌面推演统一备案，形成复盘整改清单。",
-  items:[["区级综合应急演练","4 场 · 多部门联动","全区"],["街道专项演练","62 场 · 防汛/消防/疏散","8 个街道"],["企业现场处置演练","126 场 · 重点单位","8 个街道"],["桌面推演与复盘","22 场 · 形成整改清单","全区"]]}
+ {name:"应急救援队伍",unit:"类",total:5,streets:8,dept:"区应急管理局",update:"2026-12-15",tag:"已纳管",
+  desc:"统筹区级服务站、小型消防站、城中村微型站、社会应急力量与第一响应人五类力量，实行分级调用与常态化拉练。",
+  subs:[
+   {name:"应急管理服务站",unit:"个",total:9,streets:8,dept:"区应急管理局",update:"2026-12-15",tag:"已运行",
+    desc:"街道应急管理服务站全覆盖，承担辖区应急值守、物资前置与先期处置协调职能。",
+    items:[["区级应急管理服务站","24 小时值守 · 全区枢纽","全区"],["街道应急管理服务站","8 个 · 一街道一站","8 个街道"]]},
+   {name:"小型消防站",unit:"座",total:21,streets:8,dept:"区消防救援大队",update:"2026-12-15",tag:"在用",
+    desc:"国家综合性消防救援站与政府专职站协同布点，按辖区风险等级配置车辆装备，承担辖区灭火救援主责。",
+    items:[["特勤消防救援站","举高车/抢险车 8 台","粤海街道"],["南山消防救援站","水罐车/泡沫车 6 台","南山街道"],["西丽消防救援站","抢险救援车 5 台","西丽街道"],["政府专职消防队","与小型站联勤联动","8 个街道"]]},
+   {name:"城中村微型站",unit:"座",total:42,streets:8,dept:"区消防救援大队",update:"2026-12-14",tag:"在用",
+    desc:"城中村微型消防站按「1 分钟出动、3 分钟到场」布点，配备微型消防车与基础器材，承担初起火灾扑救与巡查宣传。",
+    items:[["白石洲片区微型站","12 座 · 联防联动","沙河街道"],["大冲片区微型站","9 座 · 就近出动","粤海街道"],["城中村全覆盖","42 座 · 24 小时值守","8 个街道"]]},
+   {name:"社会应急力量",unit:"支",total:14,streets:8,dept:"区应急管理局",update:"2026-12-11",tag:"已签约",
+    desc:"与社会应急救援队伍签订联动协议，纳入统一调度平台，参与防汛抢险、水域救援与大型活动保障。",
+    items:[["深圳公益救援志愿队南山分队","水域/山岳救援","全区"],["蓝天救援队南山站","综合搜救","全区"],["企业专职消防队","6 支 · 重点单位自建","相关街道"]]},
+   {name:"第一响应人",unit:"人",total:520,streets:8,dept:"区应急管理局",update:"2026-12-10",tag:"已培训",
+    desc:"面向社区网格员、物业安保与重点单位员工开展急救与初起灾害处置培训，考核合格纳入第一响应人名录。",
+    items:[["社区网格第一响应人","216 人 · 一格多人","8 个街道"],["物业与重点单位响应人","304 人 · 岗位在编","8 个街道"],["年度复训持证","两年一轮 · 复训在编","8 个街道"]]}]},
+ {name:"应急避难场所",unit:"类",total:2,streets:8,dept:"区应急管理局",update:"2026-12-12",tag:"可用",
+  desc:"室内外应急避难场所统一标识、容量核定与疏散路线管理，定期开展启用演练与设施维护。",
+  subs:[
+   {name:"室内应急避难场所",unit:"处",total:26,streets:8,dept:"区应急管理局",update:"2026-12-12",tag:"可用",
+    desc:"依托学校体育馆、社区文体中心等室内场所设置，具备遮蔽与基本生活保障条件，适于台风等恶劣天气避险。",
+    items:[["学校体育馆类","18 处 · 可容纳 8600 人","8 个街道"],["社区文体中心类","8 处 · 就近避险","8 个街道"]]},
+   {name:"室外应急避难场所",unit:"处",total:37,streets:8,dept:"区应急管理局",update:"2026-12-12",tag:"可用",
+    desc:"依托公园、广场、体育场等开敞空间设置，划定棚宿区与疏散通道，配设标识牌与应急供水供电接口。",
+    items:[["区级中心避难场所","可容纳 12000 人","粤海街道"],["公园广场类","22 处 · 帐篷位 4200 个","8 个街道"],["体育场与绿地类","15 处 · 固定标识","8 个街道"]]}]},
+ {name:"应急物资管理",unit:"处",total:128,streets:8,dept:"区应急管理局",update:"2026-12-14",tag:"在库",
+  desc:"覆盖区、街道、社区三级储备点，统一编码入库、定期盘点与临期轮换，支撑突发事件物资紧急调运。",
+  items:[["区级应急物资储备库","帐篷/折叠床/照明等 12 类","西丽街道"],["南头街道储备点","救生衣/抽水泵/发电机","南头街道"],["沙河街道储备点","防汛沙袋/应急灯","沙河街道"],["社区微型储备柜","86 个 · 网格点位","8 个街道"]]}
 ];
 const GRASS_ICONS=[
- '<g fill="#4b8cf7"><circle cx="12" cy="6.5" r="3.1"/><path d="M5.8 20v-4.8a6.2 6.2 0 0 1 12.4 0V20z"/><circle cx="4.6" cy="9.6" r="2.3"/><circle cx="19.4" cy="9.6" r="2.3"/><path d="M1.8 20v-3.2a3 3 0 0 1 3-3M22.2 20v-3.2a3 3 0 0 0-3-3" fill="none" stroke="#4b8cf7" stroke-width="2" stroke-linecap="round"/></g>',
- '<g><rect x="3" y="7" width="18" height="13" rx="2" fill="#4b8cf7"/><path d="M3 11h18" stroke="#fff" stroke-width="1.6"/><path d="M10 7V4.5h4V7" fill="none" stroke="#4b8cf7" stroke-width="2"/><path d="M12 13v5M9.5 15.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>',
- '<g><rect x="4" y="4" width="16" height="17" rx="2" fill="#4b8cf7"/><path d="M12 8v7M8.5 11.5h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 21v-3h8v3" fill="#fff" opacity=".55"/></g>',
- '<g><path d="M12 3l9 7h-2v10H5V10H3z" fill="#4b8cf7"/><rect x="7.5" y="12.5" width="9" height="7.5" rx="1" fill="#fff"/><path d="M12 13.5v4M10 15.5h4" stroke="#4b8cf7" stroke-width="1.4" stroke-linecap="round"/></g>',
- '<g><path d="M12 3l9 7h-2v10H5V10H3z" fill="#4b8cf7"/><circle cx="12" cy="11.5" r="2" fill="#fff"/><path d="M8.5 19v-2.5a3.5 3.5 0 0 1 7 0V19" fill="#fff"/></g>',
- '<g fill="#4b8cf7"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><circle cx="12" cy="12" r="2.2" fill="#7aa9ff"/></g><g stroke="#4b8cf7" stroke-width="1.8" stroke-linecap="round"><path d="M12 7.6v2.2M10 13.6L6.5 16M14 13.6l3.5 2.4"/></g>',
  '<g fill="#4b8cf7"><circle cx="12" cy="7" r="2.4"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M3 21v-1.5a9 9 0 0 1 18 0V21z"/></g>',
- '<g><path d="M12 3l9 7h-2v10H5V10H3z" fill="#4b8cf7"/><path d="M12 11.5c1.3 1.4 2 2.5 2 3.6a2 2 0 0 1-4 0c0-1.1.7-2.2 2-3.6z" fill="#fff"/></g>',
- '<g><path d="M12 2.5l8 3v5.6c0 5-3.4 8.8-8 10.4-4.6-1.6-8-5.4-8-10.4V5.5z" fill="#4b8cf7"/><path d="M9 16l3-7 3 7M10.2 13.6h3.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></g>',
- '<g><path d="M5 3v18" stroke="#4b8cf7" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M6 4h12l-3 4 3 4H6z" fill="#4b8cf7"/><circle cx="17" cy="17" r="2.2" fill="#4b8cf7"/><path d="M14 21v-1.5a3 3 0 0 1 6 0V21z" fill="#4b8cf7"/></g>'];
+ '<g><path d="M5.5 3v18" stroke="#4b8cf7" stroke-width="2" stroke-linecap="round" fill="none"/><path d="M7.5 4h11l-3 4.5 3 4.5h-11z" fill="#4b8cf7"/><path d="M10.5 16.5h3M10.5 19h3" stroke="#4b8cf7" stroke-width="1.8" stroke-linecap="round"/></g>',
+ '<g><path d="M12 2.5l8 3v5.6c0 5-3.4 8.8-8 10.4-4.6-1.6-8-5.4-8-10.4V5.5z" fill="#4b8cf7"/><path d="M9.5 15l2.5-6.5 2.5 6.5M10.4 12.8h3.2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>',
+ '<g fill="#4b8cf7"><circle cx="12" cy="5" r="2.6"/><circle cx="5" cy="18" r="2.6"/><circle cx="19" cy="18" r="2.6"/><circle cx="12" cy="12" r="2.2" fill="#7aa9ff"/></g><g stroke="#4b8cf7" stroke-width="1.8" stroke-linecap="round"><path d="M12 7.6v2.2M10 13.6L6.5 16M14 13.6l3.5 2.4"/></g>',
+ '<g><circle cx="10.5" cy="8" r="3" fill="#4b8cf7"/><path d="M4.5 20v-4a6 6 0 0 1 12 0v4z" fill="#4b8cf7"/><path d="M17.2 4.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" fill="#7aa9ff"/></g>',
+ '<g fill="#4b8cf7"><circle cx="12" cy="6.5" r="3.1"/><path d="M5.8 20v-4.8a6.2 6.2 0 0 1 12.4 0V20z"/><circle cx="4.6" cy="9.6" r="2.3"/><circle cx="19.4" cy="9.6" r="2.3"/><path d="M1.8 20v-3.2a3 3 0 0 1 3-3M22.2 20v-3.2a3 3 0 0 0-3-3" fill="none" stroke="#4b8cf7" stroke-width="2" stroke-linecap="round"/></g>',
+ '<g><path d="M12 3l9 7h-2v10H5V10H3z" fill="#4b8cf7"/><rect x="7.5" y="12.5" width="9" height="7.5" rx="1" fill="#fff"/><path d="M12 13.5v4M10 15.5h4" stroke="#4b8cf7" stroke-width="1.4" stroke-linecap="round"/></g>',
+ '<g><rect x="3" y="7" width="18" height="13" rx="2" fill="#4b8cf7"/><path d="M3 11h18" stroke="#fff" stroke-width="1.6"/><path d="M10 7V4.5h4V7" fill="none" stroke="#4b8cf7" stroke-width="2"/><path d="M12 13v5M9.5 15.5h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>'];
+const GRASS_CARET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function grassIcon(i){return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">'+GRASS_ICONS[i]+'</svg>'}
 function grassKV(k,v){return '<div class="kv"><span>'+k+'</span><b>'+v+'</b></div>'}
 
-/* 基层基础视图渲染（初始化一次：头部三格概要 + 10 类清单行） */
+/* 基层基础视图渲染（V1.17 真实清单：8 类行——带子类行点击展开子类，无子类行直达详情；头部三格=事项类别/下钻事项/覆盖街道） */
 function renderGrassView(){
-  const total=GRASS_DATA.reduce((a,g)=>a+g.total,0);
+  const drillCount=GRASS_DATA.reduce((a,g)=>a+(g.subs?g.subs.length:1),0);
   const head=$("grassHeadStats");
-  if(head)head.innerHTML='<div><b>'+GRASS_DATA.length+'</b><span>台账类别</span></div><div><b>'+total+'</b><span>资源总数</span></div><div><b>8</b><span>覆盖街道</span></div>';
+  if(head)head.innerHTML='<div><b>'+GRASS_DATA.length+'</b><span>事项类别</span></div><div><b>'+drillCount+'</b><span>下钻事项</span></div><div><b>8</b><span>覆盖街道</span></div>';
   const list=$("grassList");
   if(list&&!list.dataset.rendered){
-    list.innerHTML=GRASS_DATA.map((g,i)=>'<div class="gr-row" onclick="openGrassDetail('+i+')" title="查看'+g.name+'详情">'+
-      '<span class="gr-ico">'+grassIcon(i)+'</span><span class="nm">'+g.name+'</span><span class="ct">'+g.total+' '+g.unit+'</span><span class="ar">›</span></div>').join("");
+    list.innerHTML=GRASS_DATA.map((g,i)=>'<div class="gr-cell">'+
+      '<div class="gr-row'+(g.subs?' has-sub':'')+'" onclick="'+(g.subs?'toggleGrassSub('+i+')':'openGrassDetail('+i+')')+'" title="'+(g.subs?'展开'+g.name+'子类':'查看'+g.name+'详情')+'">'+
+      '<span class="gr-ico box">'+grassIcon(i)+'</span><span class="nm">'+g.name+'</span>'+
+      (g.subs?'<span class="caret">'+GRASS_CARET+'</span>':'<span class="ar">›</span>')+
+      '</div>'+
+      (g.subs?'<div class="gr-subs" id="grSubs'+i+'">'+g.subs.map((s,k)=>
+        '<div class="gr-sub" onclick="openGrassDetail('+i+','+k+')" title="查看'+s.name+'详情">'+
+        '<span class="nm">'+s.name+'</span><span class="ar">›</span></div>').join("")+'</div>':'')+
+      '</div>').join("");
     list.dataset.rendered='1';
   }
+}
+/* 子类展开/收起（行内切换，caret 旋转 180°；展开态 .open 驱动） */
+function toggleGrassSub(i){
+  const row=document.querySelector('#grassList .gr-cell:nth-child('+(i+1)+') .gr-row');
+  const subs=$("grSubs"+i);
+  if(!row||!subs)return;
+  const open=!subs.classList.contains("show");
+  subs.classList.toggle("show",open);
+  row.classList.toggle("open",open);
 }
 
 /* 菜单直达种子（V1.13f）：外壳菜单「应急管理基层基础」种 grassViewSeed，门户初始化读取即消费自动切视图 */
@@ -2607,20 +2665,23 @@ function openBoardView(){
   try { if (window.parent && window.parent.updateGovMenuHighlight) window.parent.updateGovMenuHighlight(false); } catch (e) {}
 }
 
-/* 清单行点击：详情覆盖层（z 80 盖过底栏；‹ 返回为唯一返回出口） */
-function openGrassDetail(i){
+/* 清单行点击：详情覆盖层（z 80 盖过底栏；‹ 返回为唯一返回出口）。V1.17 子级入口：openGrassDetail(i) 类别详情 / openGrassDetail(i,k) 子类详情（基本信息区加「所属台账」行） */
+function openGrassDetail(i,k){
   const g=GRASS_DATA[i];
+  const s=(typeof k==='number'&&g.subs)?g.subs[k]:null;
+  const name=s?s.name:g.name;
+  const desc=s?s.desc:g.desc;
   /* V1.13d 头部照领域详情 v3FieldHead 形态（复用 ad-head 全套类）：裸箭头返回+类型名居中+大标题+牵头胶囊副行；描述移基本信息「台账简介」 */
   $("grassDetailHead").innerHTML='<div class="ad-head">'+
     '<div class="ad-topbar">'+
     '<span class="ad-back" onclick="closeGrassDetail()" aria-label="返回"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></span>'+
-    '<span class="ad-top-title">'+g.name+'</span></div>'+
-    '<div class="ad-desc">'+g.desc+'</div></div>'; /* V1.13j：顶栏标题=选中台账名（动态），大标题行删——头部两段=顶栏台账名+描述文本 */ /* V1.13i：头部=台账名+描述文本（图18 形态，描述自基本信息区回归头部）；V1.13h 牵头胶囊删 */
+    '<span class="ad-top-title">'+name+'</span></div>'+
+    '<div class="ad-desc">'+desc+'</div></div>'; /* V1.13j：顶栏标题=选中台账名（动态），大标题行删——头部两段=顶栏台账名+描述文本 */ /* V1.13i：头部=台账名+描述文本（图18 形态，描述自基本信息区回归头部）；V1.13h 牵头胶囊删 */
   $("grassDetailBody").innerHTML='<div class="gr-wrap">'+
-    '<div class="gr-stat"><div><b>'+g.total+'</b><span>总数（'+g.unit+'）</span></div><div><b>'+g.streets+'</b><span>覆盖街道</span></div><div><b>'+g.items.length+'</b><span>重点台账</span></div></div>'+
-    '<div class="gr-d-t">基本信息</div><div class="gr-kv">'+grassKV("牵头单位",g.dept)+grassKV("台账类别","应急管理基层基础")+grassKV("最近更新",g.update)+grassKV("数据口径","演示数据")+'</div>'+
+    '<div class="gr-stat"><div><b>'+(s?s.total:g.total)+'</b><span>总数（'+(s?s.unit:g.unit)+'）</span></div><div><b>'+(s?s.streets:g.streets)+'</b><span>覆盖街道</span></div><div><b>'+(s?s.items.length:g.items.length)+'</b><span>重点台账</span></div></div>'+
+    '<div class="gr-d-t">基本信息</div><div class="gr-kv">'+(s?grassKV("所属台账",g.name):'')+grassKV("牵头单位",s?s.dept:g.dept)+grassKV("台账类别","应急管理基层基础")+grassKV("最近更新",s?s.update:g.update)+grassKV("数据口径","演示数据")+'</div>'+
     '<div class="gr-d-t">明细信息</div>'+
-    g.items.map((it,k)=>'<div class="gr-item"><div class="ico">'+(k+1)+'</div><div class="x"><b>'+it[0]+'</b><span>'+it[1]+' · '+it[2]+'</span></div><span class="tag">'+g.tag+'</span></div>').join("")+
+    (s?s:g).items.map((it,k2)=>'<div class="gr-item"><div class="ico">'+(k2+1)+'</div><div class="x"><b>'+it[0]+'</b><span>'+it[1]+' · '+it[2]+'</span></div><span class="tag">'+(s?s.tag:g.tag)+'</span></div>').join("")+
     '</div>';
   $("grassDetailBody").scrollTop=0;
   $("grassDetail").style.display="flex";
@@ -2809,7 +2870,7 @@ try { v3RenderPeriod(); } catch (e) {}
       window.location.href = mod + '.html';
     }
   </script>
-  <script src="../../js/annotations.js?v=20261229b"></script>
+  <script src="../../js/annotations.js?v=20261229c"></script>
 
   <!-- T-010R2 步骤2b：领域详情页内内嵌覆盖层（设计稿 renderDetail 引擎承载——id 接管 $("scroll") 渲染目标） -->
   <div id="v3Detail" style="position:fixed;inset:0;z-index:80;background:#f2f6fc;display:none;flex-direction:column;">
