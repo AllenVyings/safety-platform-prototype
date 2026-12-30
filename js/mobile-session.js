@@ -45,7 +45,7 @@ var MobileSession = (function() {
     var el = document.createElement('div');
     el.textContent = msg;
     el.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);'
-      + 'background:rgba(0,0,0,0.78);color:#fff;padding:10px 24px;border-radius:8px;'
+      + 'background:rgba(0,0,0,0.78);color:#fff;padding:8px 24px;border-radius:8px;'
       + 'font-size:14px;z-index:9999;white-space:nowrap;';
     document.body.appendChild(el);
     setTimeout(function() { el.remove(); }, 2000);
@@ -295,7 +295,7 @@ function showToast(msg, type, duration) {
   else if (type === 'error') bg = 'var(--danger, #ff4d4f)';
   else if (type === 'info') bg = 'var(--primary, #1677ff)';
   t.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);'
-    + 'background:' + bg + ';color:#fff;padding:10px 24px;border-radius:8px;'
+    + 'background:' + bg + ';color:#fff;padding:8px 24px;border-radius:8px;'
     + 'font-size:14px;z-index:9999;white-space:nowrap;opacity:1;'
     + 'transition:opacity 0.3s;';
   t.textContent = msg;

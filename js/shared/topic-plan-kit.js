@@ -391,7 +391,7 @@ const WEATHER_GOAL_TABLE=[
   /* ---- helper ---- */
 function bodyHTML(b){
   return splitBodyPoints(b).map((p,i)=>
-    '<div class="tp-body"'+(i?' style="margin-top:9px"':'')+'>'+esc(p)+'</div>'
+    '<div class="tp-body"'+(i?' style="margin-top:8px"':'')+'>'+esc(p)+'</div>'
   ).join("");
 }
 function foldHTML(title,body){
@@ -510,9 +510,9 @@ function topicPlanHTML(d,n){
   const customHTML=s.customText?s.customText.map(x=>{
     const isRisk=x.h==="突出风险";
     const body=isRisk
-      ? '<div style="margin-top:5px">'+x.p.map(t=>'<div class="tp-sub">'+esc(stripEnumPrefix(t))+'</div>').join("")+'</div>'
+      ? '<div style="margin-top:4px">'+x.p.map(t=>'<div class="tp-sub">'+esc(stripEnumPrefix(t))+'</div>').join("")+'</div>'
       : (x.h?' '+x.p.map(t=>esc(stripEnumPrefix(t))).join('<br>'):x.p.map(t=>esc(stripEnumPrefix(t))).join('<br>'));
-    return '<div class="tp-body"'+(x.h?' style="margin-bottom:7px"':'')+'>'+
+    return '<div class="tp-body"'+(x.h?' style="margin-bottom:8px"':'')+'>'+
       (x.h?'<b style="color:var(--blue-deep)">【'+esc(x.h)+'】</b>':'')+body+'</div>';
   }).join(""):"";
   const fiveHTML=p.five.map((x,i)=>'<div class="eng-duty"><b>'+(i+1)+'. '+esc(x[0])+'</b><p>'+esc(x[1])+'</p></div>').join("");
@@ -521,7 +521,7 @@ function topicPlanHTML(d,n){
     '<div class="kv"><span>副组长</span><b>'+esc(p.org.deputy)+'</b></div>'+
     '<div class="kv"><span>专班召集人</span><b>'+esc(p.org.convener)+'</b></div>'+
     '<div class="kv"><span>成员单位</span><b style="text-align:right;max-width:66%">'+p.org.members.map(esc).join("、")+'</b></div>'+
-    '<div class="five-sub" style="margin-top:7px">'+esc(p.org.note)+'</div>'):"";
+    '<div class="five-sub" style="margin-top:8px">'+esc(p.org.note)+'</div>'):"";
   const ch3HTML=p.chapter3?p.chapter3.data.map(t=>
     foldHTML(t.t,
       t.sub.map(x=>'<div class="tp-sub">'+stripEnumPrefix(x)+'</div>').join("")+
@@ -538,8 +538,8 @@ function topicPlanHTML(d,n){
     '<div class="sec"><div class="sec-t">一、安全现状及突出风险研判</div>'+
     (customHTML||(
       '<div class="tp-body">'+esc(s.acc)+'</div>'+
-      (statText?'<div class="tp-body" style="margin-top:7px">'+statText+'。</div>':'')+
-      (distText?'<div class="tp-body" style="margin-top:7px">'+distText+'</div>':'')+
+      (statText?'<div class="tp-body" style="margin-top:8px">'+statText+'。</div>':'')+
+      (distText?'<div class="tp-body" style="margin-top:8px">'+distText+'</div>':'')+
       '<div class="eng-chart-t">存在的突出风险问题</div>'+
       '<div class="tp-body">'+riskText+'</div>'
     ))+'</div>'+
@@ -596,14 +596,14 @@ function forcedFoldHTML(items,titles){
 function orgMetaHTML(n,sec){
   const o=ORG_META[n];if(!o)return "";
   const kv=(k,v)=>'<div class="kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
-  let h='<div class="tp-card" style="padding:6px 12px 8px">'+
-    '<div class="eng-chart-t" style="margin:4px 0 2px">领导小组</div>'+
+  let h='<div class="tp-card" style="padding:8px 12px 8px">'+
+    '<div class="eng-chart-t" style="margin:4px 0 4px">领导小组</div>'+
     (o.leader?kv('组长',o.leader):'')+(o.deputy?kv('副组长',o.deputy):'')+
-    '<div class="eng-chart-t" style="margin:11px 0 2px">下设工作专班</div>'+
+    '<div class="eng-chart-t" style="margin:12px 0 4px">下设工作专班</div>'+
     (o.convener?kv('召集人单位',o.convener):'')+
     (o.seat?kv('专班设在',o.seat):'')+
     (o.members?kv('成员单位',o.members):'')+'</div>';
-  if(o.note)h+='<div class="five-sub" style="margin-top:7px">'+esc(o.note)+'</div>';
+  if(o.note)h+='<div class="five-sub" style="margin-top:8px">'+esc(o.note)+'</div>';
   return h;
 }
 function stageTimelineHTML(sec,n){
@@ -695,9 +695,9 @@ function customStatusHTML(s){
   return s.customText.map(x=>{
     const isRisk=x.h==="突出风险";
     const body=isRisk
-      ? '<div style="margin-top:5px">'+x.p.map(t=>'<div class="tp-sub">'+esc(stripEnumPrefix(t))+'</div>').join("")+'</div>'
+      ? '<div style="margin-top:4px">'+x.p.map(t=>'<div class="tp-sub">'+esc(stripEnumPrefix(t))+'</div>').join("")+'</div>'
       : (x.h?' '+x.p.map(t=>esc(stripEnumPrefix(t))).join('<br>'):x.p.map(t=>esc(stripEnumPrefix(t))).join('<br>'));
-    return '<div class="tp-body"'+(x.h?' style="margin-bottom:7px"':'')+'>'+
+    return '<div class="tp-body"'+(x.h?' style="margin-bottom:8px"':'')+'>'+
       (x.h?'<b style="color:var(--blue-deep)">【'+esc(x.h)+'】</b>':'')+body+'</div>';
   }).join("");
 }
@@ -734,7 +734,7 @@ function nanyouBProgressHTML(sec){
     '<div class="sec-sub">（二）投资估算</div><div class="tp-body">'+esc(desc)+'</div>'+table;
 }
 function nanyouBRequestHTML(sec){
-  return sec.body.map((x,j)=>'<div class="tp-body"'+(j?' style="margin-top:9px"':'')+'>'+esc(x)+'</div>').join("");
+  return sec.body.map((x,j)=>'<div class="tp-body"'+(j?' style="margin-top:8px"':'')+'>'+esc(x)+'</div>').join("");
 }
 function toggleProgressForm(){const f=$("prForm");if(f)f.classList.toggle("open")}
 function submitProgressForm(){

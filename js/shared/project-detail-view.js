@@ -154,7 +154,7 @@
       '#pdPage .address-text{flex:1;min-width:0;line-height:28px;}',
       '#pdPage .icon-btn{display:inline-flex;padding:0;background:none;border:none;cursor:pointer;flex-shrink:0;}',
       '#pdPage .tag-list{display:flex;flex-wrap:wrap;gap:var(--spacing-sm);}',
-      '#pdPage .scene-tag{padding:4px 14px;border-radius:var(--radius-sm);font-size:var(--font-size-sm);display:inline-flex;align-items:center;}',
+      '#pdPage .scene-tag{padding:4px 16px;border-radius:var(--radius-sm);font-size:var(--font-size-sm);display:inline-flex;align-items:center;}',
       '#pdPage .scene-tag.category{background:var(--success-light);color:var(--success);}',
       '#pdPage .scene-tag.status{background:var(--info-light);color:var(--info);}',
       '#pdPage .scene-tag.status-warning{background:var(--warning-light);color:var(--warning);}',
@@ -165,7 +165,7 @@
       '#pdPage th{background:var(--bg-tertiary);font-weight:600;color:var(--text-secondary);font-size:var(--font-size-xs);}',
       '#pdPage tr:last-child td{border-bottom:none;}',
       '#pdPage tbody tr:hover{background:transparent;}',
-      '#pdPage .party-type-tag{padding:2px 8px;border-radius:var(--radius-sm);font-size:var(--font-size-xs);}',
+      '#pdPage .party-type-tag{padding:4px 8px;border-radius:var(--radius-sm);font-size:var(--font-size-xs);}',
       '#pdPage .party-type-tag.build{background:var(--primary-light);color:var(--primary);}',
       '#pdPage .party-type-tag.construct{background:var(--success-light);color:var(--success);}',
       '#pdPage .party-type-tag.supervise{background:var(--warning-light);color:var(--warning);}',
@@ -178,7 +178,7 @@
     var map = document.createElement('div');
     map.className = 'modal-overlay';
     map.id = 'pdMapDialog';
-    map.innerHTML = '<div class="modal-dialog"><div class="modal-header"><span class="modal-title" style="display:flex;align-items:center;gap:6px;">' + PIN_SVG + '地图选点</span><button type="button" class="modal-close" id="pdMapClose">×</button></div>'
+    map.innerHTML = '<div class="modal-dialog"><div class="modal-header"><span class="modal-title" style="display:flex;align-items:center;gap:8px;">' + PIN_SVG + '地图选点</span><button type="button" class="modal-close" id="pdMapClose">×</button></div>'
       + '<div class="modal-body" style="padding:0;"><div style="padding:12px 16px;"><input type="text" class="form-input" placeholder="输入地址搜索" style="width:100%;box-sizing:border-box;"></div>'
       + '<div style="position:relative;height:380px;background:#f0f2f5;margin:0 16px;border-radius:var(--radius-sm);overflow:hidden;"><div style="position:absolute;inset:0;background-image:linear-gradient(0deg,rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px);background-size:30px 30px;"></div><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-100%);"><svg width="28" height="28" viewBox="0 0 24 24" fill="#ff4d4f" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></div></div>'
       + '<div style="padding:12px 16px;background:var(--bg-section-alt);display:flex;gap:var(--spacing-lg);font-size:var(--font-size-sm);color:var(--text-secondary);"><span>经度: <strong style="color:var(--text-primary);">113.9398</strong></span><span>纬度: <strong style="color:var(--text-primary);">22.5341</strong></span></div></div>'
