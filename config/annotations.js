@@ -2435,5 +2435,77 @@ var ANNOTATIONS_CONFIG = {
       description: '三行：行业/专业/属地监管单位——企业档案自带字段直取（industryDept/professionalDept/localDept，企业维度事实优先于领域配置默认）。',
       prdRef: '移动端-企业端/首页（企业码）-PRD §3.5（V1.4）'
     }
+  ],
+
+  'mobile/place-hazard-list': [
+    {
+      id: 'm-phl-001', selector: '.cl-search-area', position: 'top-right',
+      title: '搜索框', category: '交互说明', categoryColor: 'info',
+      description: '「搜索管控对象名称」即输即筛（phlFilter），放大镜线性图标——管控列表 cl-search 同款复用。页面整页白背景（无蓝渐变头部，2026-12-29 拍板）。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.8（V1.5a）'
+    },
+    {
+      id: 'm-phl-002', selector: '#phlFilterArea', position: 'top-right',
+      title: '筛选 chip 双行', category: '交互说明', categoryColor: 'info',
+      description: '类型 chip 单选+码色 chip 多选（管控列表风险列表区同款）。默认态按列表主体分流（V1.5b）：场所码列表只「场所」选中、「危险源」未选中（连带子卡/独立危险源卡默认隐藏，点亮恢复）；危险源码列表只「危险源」选中且场所行隐藏（该列表无场所卡）。计数实时：场所行=分组卡数（含 keyplace 关联分组卡），危险源行=独立危险源卡+危险源子卡（keyplace 子卡不计入）。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.8（V1.5b）'
+    },
+    {
+      id: 'm-phl-003', selector: '#phlList', position: 'top-right',
+      title: '对象卡三形态', category: '数据约束', categoryColor: 'success',
+      description: '分组卡=浅蓝渐变+类型图标+名称(子级数)+负责人+码色 QR+展开 chevron，展开后下属危险源子卡=白卡+树线（管控列表 toggleGroup 同款，整卡点击=展开/收起不导航）；独立场所卡=无子级平铺；独立危险源卡=无所属场所的危险源。点卡名/QR/子卡→写 selectedCodeObject 种子进对应码页；重点场所子卡（星形图标，主体关联过滤——basic=2 组 4 点位/project 按项目匹配）→charge-place。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.8（V1.6c）'
+    },
+    {
+      id: 'm-phl-004', selector: '.m-page', position: 'top-right',
+      title: '数据口径与空态', category: '业务规则', categoryColor: 'warning',
+      description: '按会话模式取统一源：basic/other=企业池 UNIFIED_PLACES/HAZARDS，project=项目池按当前激活身份项目名过滤（取法=MobileSession.getActiveIdentity()，直读 session.identity 在真实外壳恒 undefined）。重点场所并入=主体关联过滤（enterprises[].ent_name 纯全等，supersede 全量口径；project 无关联即空态不借演示主体）。筛选/搜索无匹配显示空态文案。独立打开（非外壳）跳回企业码。',
+      prdRef: '移动端-企业端/首页（企业码）-PRD §3.8（V1.6b/c）'
+    }
+  ],
+
+  'mobile/gov-inspect': [
+    {
+      id: 'm-gi-001', selector: '#giFab', position: 'top-right',
+      title: '现场检查悬浮按钮', category: '交互说明', categoryColor: 'info',
+      description: '右下角 FAB 常显（含无对象空态页——空态可发起，提交对象走统一源兜底）。点击写显式种子 checkExecuteMode=free 进入检查执行 free 模式（非检查表检查：无检查项 Tab，隐患录入/拍照签名/AI 分析与表单模式一致）。gov 会话一键巡查语义下的非检查表检查入口。',
+      prdRef: '移动端-政府端/码上排查执行-PRD §3.2（V1.5）'
+    }
+  ],
+
+  'mobile/check-list': [
+    {
+      id: 'm-cl-003', selector: '#clFab', position: 'top-right',
+      title: '现场检查悬浮按钮', category: '交互说明', categoryColor: 'info',
+      description: '右下角 FAB 常显（含无对象空态页——空态可发起，提交对象走统一源兜底）。点击写显式种子 checkExecuteMode=free 进入检查执行 free 模式（非检查表检查）。企业码上排查语义下的现场检查入口，与 gov-inspect FAB 同构。',
+      prdRef: '移动端-企业端/码上排查-PRD §3.2（V1.5）'
+    }
+  ],
+
+  'mobile/domain-hazard-stats': [
+    {
+      id: 'm-dh-001', selector: '#dhBody', position: 'top-right',
+      title: '四段结构与合计口径', category: '交互说明', categoryColor: 'info',
+      description: '企业看板④「隐患情况」下钻页（合计口径，页内不按等级过滤）。四段：①隐患数据（总数块+一般/重大双卡整改进度条）②隐患类型分析③排名（标题随模式：企业/项目/场所排名）④区域统计。数字与看板④同口径一致（按领域小类过滤+时间档继承看板当前档，页内无时间档 UI）。无传参独立打开=插画空态。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD（V1.16 新增）'
+    },
+    {
+      id: 'm-dh-002', selector: '#dhBody .st-card:first-of-type', position: 'top-right',
+      title: '双指标切换', category: '交互说明', categoryColor: 'info',
+      description: '②③④三段各有「隐患数|整改率」双指标切换（dashSeg 点击重渲染），默认隐患数（2026-12-18 拍板：参考图整改率选中态废止）。隐患数=右值/条长按总数占比；整改率=右值百分比/条长按率值，明细行随切换换算。排名行=领域内主体对象全量占行（隐患归属=主体投影，同看板口径可溯源），无数据行 0 占行。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD（V1.16）'
+    },
+    {
+      id: 'm-dh-003', selector: '#dhNav', position: 'top-right',
+      title: '模式分叉与返回', category: '业务规则', categoryColor: 'warning',
+      description: 'mode 随看板入口：basic=企业排名/project=项目排名/special=场所排名（实拍确认）；主体锚点=领域内该类型对象首条动态落定。返回=回看板保持状态：小类经 selectedDomainSubcat 写回恢复、时间档经 doHzRange 持久镜像恢复、Tab=统计看板为默认态天然保持；外壳内走 mobileBack（返回弹回下钻直接来源）。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD AC-GOV-CL-18/19（V1.20）'
+    },
+    {
+      id: 'm-dh-004', selector: '#dhBody', position: 'top-right',
+      title: '空态', category: '验收标准', categoryColor: 'danger',
+      description: '无 domainHazardDrill 传参（种子读取即消费，独立打开）→ 插画空态「未获取到领域小类上下文/请从企业看板「隐患情况」进入」+自绘返回头。必须从看板④入口进入才有数据。',
+      prdRef: '移动端-政府端/管控列表（政府端）-PRD AC-GOV-CL-18'
+    }
   ]
 };
